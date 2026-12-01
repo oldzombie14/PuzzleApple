@@ -19,6 +19,7 @@ namespace PuzzleApple.V5.Outdoor
         public WorldSentenceEffects world;
         public MusicTrack music;
         public Transform exit, chapterFrame;
+        [SerializeField] Mesh introWordMesh, chapterWordMesh;
         public ChapterWordMarker IntroWord {get;private set;}
         public ChapterWordMarker ChapterWord {get;private set;}
         [Min(1)] public float airSpawnDistance=8;
@@ -26,7 +27,7 @@ namespace PuzzleApple.V5.Outdoor
         [Range(1,64)] public int spawnAttempts=32;
         [Min(0)] public float spawnClearance=.06f;
         public WorldEntry Entry {get;private set;}
-        public SessionAudio Audio {get;private set;}
+        public SessionAudio Audio => Entry ? Entry.MusicPlayer : null;
         public bool Active {get;private set;}
         bool ownsMaterials;
         Material groundMaterial, luminousGround;
@@ -99,15 +100,14 @@ namespace PuzzleApple.V5.Outdoor
             var openingCenter=new Vector3((left.max.x+right.min.x)*.5f,(sill.max.y+lintel.min.y)*.5f,(sill.center.z+lintel.center.z)*.5f);
             var pictureCenter=FrameBounds(chapterFrame,chapterFrame.GetComponentInChildren<MeshFilter>()).center;
             IntroWord=new GameObject("Intro core word").AddComponent<ChapterWordMarker>();
-            IntroWord.transform.SetParent(frame,false);IntroWord.Build("light",1.03f,openingCenter,stateSource);
+            IntroWord.transform.SetParent(frame,false);IntroWord.Build("light",introWordMesh,1.03f,openingCenter,stateSource);
             ChapterWord=new GameObject("Chapter I core word").AddComponent<ChapterWordMarker>();
-            ChapterWord.transform.SetParent(chapterFrame,false);ChapterWord.Build("mirror",.64f,pictureCenter,stateSource);
+            ChapterWord.transform.SetParent(chapterFrame,false);ChapterWord.Build("mirror",chapterWordMesh,.64f,pictureCenter,stateSource);
             // The V5 copies are assets. Runtime cloud projection must never dirty them.
             PrepareResources();
             RenderSettings.sun=sun;RenderSettings.skybox=environment.daySky;
             var camera=entry.player.view.GetComponent<Camera>();camera.clearFlags=CameraClearFlags.Skybox;camera.farClipPlane=1500;
             var data=camera.GetComponent<UnityEngine.Rendering.Universal.UniversalAdditionalCameraData>();if(data)data.renderPostProcessing=true;
-            Audio=entry.gameObject.AddComponent<SessionAudio>();Audio.Play(music);
             // Keep one board, its acquisition IDs, notes and sentences across the passage.
             SentenceSceneBindings.BindOutdoor(this);
         }

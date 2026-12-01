@@ -77,8 +77,8 @@ namespace PuzzleApple.V5.Editor
             Check(state.HasEffect(Cognition.CognitionSignal.LightMove) && entry.board.Panel.IsOpen,"observing a star grants the example");
             yield return new WaitForSeconds(.2f);
             Check(sphere.position==start && journey.DoorProgress==0,"closed first door isolates the sphere");
-            state.TryAcquireSentence("tutorial.check.door","positive door");
-            yield return Until(() => journey.DoorProgress>=1);
+            state.TryAcquireSentence("tutorial.check.door","positive door",out var opening);
+            yield return Until(() => journey.DoorProgress>=1 && state.Find(opening.Id)==null);
             var small=journey.Root.Find("Move tutorial small sphere 1");
             before=small.position;
             yield return new WaitForSeconds(.25f);
@@ -133,7 +133,8 @@ namespace PuzzleApple.V5.Editor
             Check(sphere.position==before && smallBefore==small.position,
                 "relighting alone leaves the tutorial lamps still");
             yield return CheckBlockedApproach(entry);
-            // The barrier trial also reaches corridor stars. Relight them so its command can finish.
+            // With the temporary obstacles removed, let the gather command release the period first.
+            yield return ChargeDoorChecks.Wait(()=>!state.JudgementLocked,"gather finishes after the barrier is removed",65);
             var relight=VitruvianChecks.Say(entry.board,"positive","light");
             yield return ChargeDoorChecks.Wait(()=>state.Find(relight.Id)==null &&
                 !state.Groups.Any(g=>g.RuleId=="light.move.door"),"all approach targets settle before entering the next room",65);
@@ -242,7 +243,7 @@ namespace PuzzleApple.V5.Editor
                     lampBody.position=j.Root.TransformPoint(new Vector3(4,2+i*.5f,j.RoomStart+10));
                 }
                 Physics.SyncTransforms();
-                p.view.LookAt(j.Root.Find("Room far wall"));p.AdoptCurrentView();
+                p.view.LookAt(j.Root.Find("Room far wall").position+j.Root.right*(j.roomSize.x*.3f));p.AdoptCurrentView();
                 Check(o.FindTarget()==null,"bare mural cannot start observation");
                 body.position=j.Root.TransformPoint(new Vector3(0,3,j.RoomStart+10));Physics.SyncTransforms();
                 p.view.LookAt(body.position+j.Root.right*.25f);p.AdoptCurrentView();

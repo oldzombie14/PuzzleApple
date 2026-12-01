@@ -48,6 +48,7 @@ namespace PuzzleApple.V5
     // writing the live state that a resumed driver will advance from.
     internal sealed class SentenceOutputChannel
     {
+        internal System.Action<Cognition.CognitionState.Group, SentenceTargets> DescribeTargets;
         readonly object source;
         System.Type stateType;
         SentenceStateOutput command;

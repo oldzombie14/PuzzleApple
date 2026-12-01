@@ -42,9 +42,11 @@ namespace PuzzleApple.V5.Editor
                     && history.drawer.localScale == Vector3.one, "drawer slides right by its full width");
                 Check(history.IsOpen && board.Surface.gameObject.activeInHierarchy, "history coexists with workspace");
                 entry.sentenceRuntime.presentation.enabledShots=false;
+                entry.chamberLight.HoldCurrentState();
+                Check(entry.chamberLight.TryRestoreState(new EmissionState(0)), "the on command starts with a dark lamp");
+                state.TryAcquireSentence("history.check.invalid", "world light");
                 state.TryAcquireSentence("history.check.valid", "positive light");
                 state.TryAcquireSentence("history.check.conflict", "negative light");
-                state.TryAcquireSentence("history.check.invalid", "world light");
                 Check(state.History.Any(h => h.Effective) && state.History.Any(h => !h.Effective), "both evaluations recorded");
                 var first = state.Groups.First(g => g.RuleId == "light.on");
                 state.ReturnToLibrary(first.Id, first.Words[0].Id, true);
@@ -83,7 +85,11 @@ namespace PuzzleApple.V5.Editor
                 yield return new WaitForSecondsRealtime(.45f);
                 Check(!history.IsVisible && panelRect.anchoredPosition.x < before.x, "both panels finish closing");
                 panel.Toggle(); yield return new WaitForSecondsRealtime(.3f);
-                Check(panel.IsOpen && !history.IsOpen && state.History.Count > 0, "reopen preserves history and resets drawer");
+                Check(panel.IsOpen && history.IsOpen && history.IsVisible && state.History.Count > 0, "reopen restores the expanded drawer");
+                history.toggle.onClick.Invoke();
+                panel.Toggle();
+                panel.Toggle();
+                Check(!history.IsOpen, "a manually closed drawer stays closed across a quick Tab toggle");
                 Result = "PASS: evaluation history, manual reversal, removal retention, live drag callbacks, strike-through, native scrolling, sequential close and reopen";
             }
             finally { Application.runInBackground = background; }

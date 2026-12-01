@@ -5,8 +5,13 @@ using PuzzleApple.V5.Cognition;
 
 namespace PuzzleApple.V5
 {
+    public interface IMirrorSentenceTarget
+    {
+        bool MirrorWouldChange(CognitionSignal signal);
+    }
+
     [DefaultExecutionOrder(60)]
-    public sealed class MirrorStructure : MonoBehaviour
+    public sealed class MirrorStructure : MonoBehaviour, IMirrorSentenceTarget
     {
         public ChapterRoom room;
         public Transform[] originals;
@@ -21,6 +26,7 @@ namespace PuzzleApple.V5
         [Min(.01f)] public float seamFlashSeconds=.2f;
         [Min(.1f)] public float rippleSeconds=.8f;
         const float PlaneTolerance=.005f;
+        public bool MirrorWouldChange(CognitionSignal signal)=>(signal==CognitionSignal.MirrorCopy || signal==CognitionSignal.MirrorMove) && HasTargets;
         public bool HasTargets {
             get {
                 if(originals==null)return false;
@@ -52,8 +58,8 @@ namespace PuzzleApple.V5
         bool cutting,foldedCopy;
         readonly HashSet<long> retiring=new HashSet<long>();
         MaterialPropertyBlock ink;
-        Material entranceRim;
-        float rimProgress=-1;
+        Material frameFinish;
+        float rimProgress=-1,lastGlow=-1;
         WorldEntry Entry=>room.Entry;
         void Start()
         {
@@ -63,13 +69,13 @@ namespace PuzzleApple.V5
             foreach(var source in originals){
                 var owner=source.GetComponent<SentenceOwnership>();
                 if(!owner)owner=source.gameObject.AddComponent<SentenceOwnership>();owner.room=room;
-                if(interior)foreach(var surface in source.GetComponentsInChildren<MeshRenderer>()){
+                foreach(var surface in source.GetComponentsInChildren<MeshRenderer>()){
                     if(surface.sharedMaterial.HasProperty("_ReflectionTex"))continue;
-                    if(!entranceRim){
-                        entranceRim=new Material(surface.sharedMaterial);
-                        entranceRim.EnableKeyword("_EMISSION");
+                    if(!frameFinish){
+                        frameFinish=new Material(surface.sharedMaterial);
+                        if(interior)frameFinish.EnableKeyword("_EMISSION");
                     }
-                    surface.sharedMaterial=entranceRim;
+                    surface.sharedMaterial=frameFinish;
                 }
                 var t=new Twin{source=source};
                 t.root=new GameObject(source.name+" reflection").transform;t.root.SetParent(transform,false);
@@ -114,21 +120,28 @@ namespace PuzzleApple.V5
                 material.SetFloat("_PanelGroundY",room.box.floorPanel.position.y);
             }
         }
-        void UpdateEntranceRim()
+        void UpdateFrameFinish()
         {
-            if(!entranceRim || rimProgress==room.box.Progress)return;
-            rimProgress=room.box.Progress;
+            float glow=Entry.sentenceRuntime.MirrorGlow(room.Space);
+            float progress=room.box?room.box.Progress:1;
+            if(!frameFinish || rimProgress==progress && lastGlow==glow)return;
+            lastGlow=glow;
+            rimProgress=progress;
+            if(!room.box){
+                frameFinish.SetFloat("_MirrorFrameGlow",glow);
+                return;
+            }
             float closed=1-Mathf.SmoothStep(0,1,rimProgress);
             var color=Color.Lerp(new Color(.055f,.055f,.055f),Color.white,closed);
-            var glow=Color.white*(closed*.72f);
-            entranceRim.SetColor("_BaseColor",color);
-            entranceRim.SetColor("_EmissionColor",glow);
-            if(sinkingFinishes.TryGetValue(entranceRim,out var cut)){
+            var emission=Color.white*(closed*.72f+glow);
+            frameFinish.SetColor("_BaseColor",color);
+            frameFinish.SetColor("_EmissionColor",emission);
+            if(sinkingFinishes.TryGetValue(frameFinish,out var cut)){
                 cut.SetColor("_BaseColor",color);
-                cut.SetColor("_EmissionColor",glow);
+                cut.SetColor("_EmissionColor",emission);
             }
         }
-        void OnDestroy(){foreach(var material in sinkingFinishes.Values)Destroy(material);if(entranceRim)Destroy(entranceRim);}
+        void OnDestroy(){foreach(var material in sinkingFinishes.Values)Destroy(material);if(frameFinish)Destroy(frameFinish);}
         public bool IsMirror(Collider c)
         {
             if(splitter && c.transform.IsChildOf(splitter))return true;
@@ -177,7 +190,7 @@ namespace PuzzleApple.V5
         }
         void LateUpdate(){
             if(!room.Entry || !Entry.outdoor.InChapter || twins.Count==0)return;
-            UpdateEntranceRim();
+            UpdateFrameFinish();
             var runtime=Entry.sentenceRuntime;var space=room.Space;var board=Entry.board;
             bool box=room.box && !room.box.Opened;
             bool copy=runtime.HasEffect(CognitionSignal.MirrorCopy,space) && HasTargets;

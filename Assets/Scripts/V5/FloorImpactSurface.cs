@@ -46,7 +46,7 @@ namespace PuzzleApple.V5
         public bool HasWalls=>walls.Count>0;
         sealed class WallInk
         {
-            public Collider collider;public Material material;public int plane;
+            public Transform surface;public Material material;public int plane;
         }
         readonly System.Collections.Generic.List<WallInk> walls=new System.Collections.Generic.List<WallInk>();
         readonly Vector4[] hits=new Vector4[16];
@@ -74,8 +74,8 @@ namespace PuzzleApple.V5
         {
             foreach(Transform child in journey.Root)
             {
-                if(child.name!="Room far wall"&&child.name!="Room side wall"&&child.name!="Door wall"&&child.name!="Door lintel"&&child.name!="Room ceiling")continue;
-                var wall=new WallInk{collider=child.GetComponent<Collider>(),material=new Material(floorMaterial),plane=child.name=="Room ceiling"?0:child.name=="Room side wall"?2:1};
+                if(child.name!="Room far wall"&&child.name!="Room side wall"&&child.name!="Door wall"&&child.name!="Room ceiling")continue;
+                var wall=new WallInk{surface=child,material=new Material(floorMaterial),plane=child.name=="Room ceiling"?0:child.name=="Room side wall"?2:1};
                 wall.material.SetFloat("_Plane",wall.plane);wall.material.SetVector("_Hole",Vector4.zero);
                 bool mural=showMural && child.name=="Room far wall"&&muralNormal;
                 wall.material.SetFloat("_MuralEnabled",mural?1:0);
@@ -97,7 +97,7 @@ namespace PuzzleApple.V5
         {
             foreach(var wall in walls)
             {
-                if(wall.collider!=surface)continue;
+                if(!surface || wall.surface!=surface.transform)continue;
                 RecordImpact(point);WallImpactCount++;
                 EmitSquares(point,normal);return true;
             }

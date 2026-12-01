@@ -12,7 +12,7 @@ namespace PuzzleApple.V5
         Image symbol,traveller;
         RawImage halo;
         Texture2D haloTexture;
-        PeriodGlyph guide;
+        RectTransform guide;
         void Awake()
         {
             var dots = new GameObject("Remaining light instances", typeof(RectTransform), typeof(CanvasRenderer), typeof(LightDotsGraphic));
@@ -21,13 +21,14 @@ namespace PuzzleApple.V5
             rect.SetParent(symbol.transform, false);
             rect.anchorMin = rect.anchorMax = new Vector2(.5f, 1);
             rect.pivot = new Vector2(.5f, 0);
-            rect.anchoredPosition = Vector2.zero;
+            rect.anchoredPosition = Vector2.up * 5;
             rect.sizeDelta = new Vector2(34, 5);
             counter=dots.GetComponent<LightDotsGraphic>();
             counter.raycastTarget=false;
         }
         public void AwaitArrival()=>counter.canvasRenderer.SetAlpha(0);
         public void Introduce(CognitionBoard board)=>StartCoroutine(Arrival(board));
+        const float IntroductionTempo = .62f;
         IEnumerator Arrival(CognitionBoard board)
         {
             var panel=board.Panel;
@@ -53,7 +54,7 @@ namespace PuzzleApple.V5
                 }
                 haloTexture.Apply(false,true);
                 halo.texture=haloTexture;
-                for(float t=0;t<1.25f;t+=Time.unscaledDeltaTime){
+                for(float t=0;t<1.25f;t+=Time.unscaledDeltaTime*IntroductionTempo){
                     if(!panel.IsOpen||board.IsDragging)yield break;
                     float fly=Mathf.SmoothStep(0,1,Mathf.InverseLerp(.2f,1f,t));
                     rect.position=Vector3.Lerp(canvas.TransformPoint(canvas.rect.center),symbol.rectTransform.TransformPoint(symbol.rectTransform.rect.center),fly);
@@ -64,24 +65,34 @@ namespace PuzzleApple.V5
                     yield return null;
                 }
                 traveller.gameObject.SetActive(false);
-                for(float t=0;t<.45f;t+=Time.unscaledDeltaTime){
+                for(float t=0;t<.45f;t+=Time.unscaledDeltaTime*IntroductionTempo){
                     if(!panel.IsOpen||board.IsDragging)yield break;
                     counter.canvasRenderer.SetAlpha(Mathf.SmoothStep(0,1,t/.45f));
                     yield return null;
                 }
                 counter.canvasRenderer.SetAlpha(1);
-                // Use the period prompt's ring as a moving, non-interactive drag hint.
-                guide=new GameObject("Light drag prompt",typeof(RectTransform),typeof(PeriodGlyph)).GetComponent<PeriodGlyph>();
-                guide.transform.SetParent(canvas,false);
-                guide.ring=true;guide.diameter=board.punctuation.diameter*2;
-                guide.raycastTarget=false;
+                guide=new GameObject("Light drag prompt",typeof(RectTransform)).GetComponent<RectTransform>();
+                guide.SetParent(canvas,false);
+                guide.sizeDelta=canvas.rect.size*2;
+                var trail=guide.gameObject.AddComponent<LightDragTrail>();
+                trail.raycastTarget=false;
+                var dot=new GameObject("Pointer",typeof(RectTransform),typeof(PeriodGlyph)).GetComponent<PeriodGlyph>();
+                dot.transform.SetParent(guide,false);
+                dot.diameter=board.punctuation.diameter;
+                dot.raycastTarget=false;
                 float elapsed=0;
                 while(panel.IsOpen&&!board.IsDragging&&PlayerInstance.Remaining==PlayerInstance.Limit){
-                    float u=Mathf.Clamp01(Mathf.Repeat(elapsed,2.1f)-.45f);
-                    guide.rectTransform.position=Vector3.Lerp(symbol.rectTransform.TransformPoint(symbol.rectTransform.rect.center),
-                        canvas.TransformPoint(canvas.rect.center+Vector2.down*canvas.rect.height*.16f),Mathf.SmoothStep(0,1,u));
-                    guide.canvasRenderer.SetAlpha(Mathf.Min(u*8,(1-u)*8,1)*.8f);
-                    elapsed+=Time.unscaledDeltaTime;
+                    float phase=Mathf.Repeat(elapsed,2.2f)-.4f;
+                    var start=symbol.rectTransform.TransformPoint(symbol.rectTransform.rect.center);
+                    var end=canvas.TransformPoint(canvas.rect.center+Vector2.down*canvas.rect.height*.16f);
+                    float flight=.9f,hold=.3f;
+                    float fade=Mathf.Clamp01(1-(phase-flight)/hold);
+                    Vector2 travel=canvas.InverseTransformVector(end-start);
+                    guide.position=start+canvas.TransformVector(trail.Draw(travel,phase/flight,dot.diameter*.5f));
+                    float opacity=phase<0 ? 0 : .35f*fade;
+                    dot.canvasRenderer.SetAlpha(opacity);
+                    trail.canvasRenderer.SetAlpha(opacity);
+                    elapsed+=Time.unscaledDeltaTime*IntroductionTempo;
                     yield return null;
                 }
             }finally{Finish();}
@@ -94,6 +105,53 @@ namespace PuzzleApple.V5
             if(haloTexture)Destroy(haloTexture);
         }
         void OnDestroy()=>Finish();
+    }
+
+    // One tapered, feathered ribbon follows the same arc as the solid pointer.
+    [RequireComponent(typeof(CanvasRenderer))]
+    internal sealed class LightDragTrail : MaskableGraphic
+    {
+        const int Segments=32;
+        Vector2 travel,head;
+        float phase,radius;
+        Vector2 Point(float time)
+        {
+            float u=Mathf.SmoothStep(0,1,time);
+            return travel*u+Vector2.up*(18*Mathf.Sin(Mathf.PI*u));
+        }
+        public Vector2 Draw(Vector2 delta,float time,float headRadius)
+        {
+            travel=delta;phase=time;radius=headRadius;
+            head=Point(time);
+            SetVerticesDirty();
+            return head;
+        }
+        protected override void OnPopulateMesh(VertexHelper mesh)
+        {
+            mesh.Clear();
+            float start=Mathf.Clamp01(phase-.22f),end=Mathf.Clamp01(phase);
+            if(end<=start)return;
+            for(int i=0;i<=Segments;i++){
+                float t=Mathf.Lerp(start,end,i/(float)Segments);
+                float strength=Mathf.SmoothStep(0,1,1-(phase-t)/.22f)*Mathf.SmoothStep(0,1,(t-start)/.035f);
+                Vector2 tangent=(Point(t+.002f)-Point(t-.002f)).normalized;
+                Vector2 across=new Vector2(-tangent.y,tangent.x)*radius*Mathf.Sqrt(strength)*1.35f;
+                Vector2 center=Point(t)-head;
+                for(int k=-3;k<=3;k++){
+                    float x=k/3f;
+                    float profile=1-x*x;
+                    var tint=color;
+                    tint.a*=strength*profile*profile*.86f;
+                    mesh.AddVert(center+across*x,tint,Vector2.zero);
+                }
+                if(i==0)continue;
+                for(int k=0;k<6;k++){
+                    int a=(i-1)*7+k;
+                    mesh.AddTriangle(a,a+1,a+7);
+                    mesh.AddTriangle(a+1,a+8,a+7);
+                }
+            }
+        }
     }
 
     internal sealed class LightDotsGraphic : MaskableGraphic

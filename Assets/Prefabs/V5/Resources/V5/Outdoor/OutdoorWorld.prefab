@@ -1012,6 +1012,8 @@ MonoBehaviour:
   music: {fileID: 11400000, guid: d58e0430dd9c94a4381016c3d41060e6, type: 2}
   exit: {fileID: 5173131694363476724}
   chapterFrame: {fileID: 6875520211745917559}
+  introWordMesh: {fileID: 4794491833852347795, guid: dab5fbc13fd84884583bbad864d91e27, type: 3}
+  chapterWordMesh: {fileID: -8194206225119839670, guid: c718c5c6bf24734458cd98e079a6e64f, type: 3}
   airSpawnDistance: 8
   spawnSearchRadius: 2
   minimumLampSpacing: 1.2

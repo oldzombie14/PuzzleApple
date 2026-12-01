@@ -7,7 +7,7 @@ namespace PuzzleApple.V5
     {
         public PassageJourney journey;
         public Vector3 direction;
-        public float speed=1.2f;
+        LampBody lampBody;
         public Light glow;
         Rigidbody body;
         RoomLightGathering gathering;
@@ -78,17 +78,19 @@ namespace PuzzleApple.V5
             motionColliders=GetComponentsInChildren<Collider>();body=GetComponent<Rigidbody>();body.useGravity=false;body.constraints=RigidbodyConstraints.FreezeRotation;
             body.interpolation=RigidbodyInterpolation.Interpolate;body.collisionDetectionMode=CollisionDetectionMode.ContinuousDynamic;
         }
-        void Start()
+        internal void Initialize(PassageJourney owner, RoomLightGathering group, int slot, LampBody lamp)
         {
-            if (direction == Vector3.zero) direction = Random.onUnitSphere;
-            gathering=journey.GetComponent<RoomLightGathering>();
-            if(!gathering){gathering=journey.gameObject.AddComponent<RoomLightGathering>();gathering.journey=journey;}
-            Physics.IgnoreCollision(GetComponent<SphereCollider>(),journey.entry.player.GetComponent<CharacterController>());
+            journey = owner;
+            gathering = group;
+            SlotIndex = slot;
+            lampBody = lamp;
+            Physics.IgnoreCollision(sphere, journey.entry.player.GetComponent<CharacterController>());
         }
-        void FixedUpdate()
+
+        void Start(){if(direction==Vector3.zero)direction=lampBody.StartDirection();}
+
+        internal void Step(bool drift, bool free, bool toFloor, SentenceMotion gather)
         {
-            if(!journey||!journey.Root)return;
-            if(!journey.enabled)return;
             var floor=journey.floorSurface;
             var passage=journey.entry.outdoor;
             if(passage&&floor&&floor.HoleProgress>0)
@@ -109,15 +111,15 @@ namespace PuzzleApple.V5
                 }
             }
             if(journey.LampsLit){
-                if((journey.FarRoomMotionOutput?.HasMotion(SentenceMotion.LightToFloor)==true)||(journey.FarRoomMotionOutput?.HasMotion(SentenceMotion.LightToDoor)==true)||(journey.FarRoomMotionOutput?.HasMotion(SentenceMotion.LightToLight)==true))parked=true;
-                if((journey.FarRoomMotionOutput?.HasMotion(SentenceMotion.Light)==true))parked=false;
-                if(docked && ((journey.FarRoomMotionOutput?.HasMotion(SentenceMotion.Light)==true) || (journey.FarRoomMotionOutput?.HasMotion(SentenceMotion.LightToFloor)==true) || (journey.FarRoomMotionOutput?.HasMotion(SentenceMotion.LightToLight)==true)))docked=false;
+                if (toFloor || gather != default) parked=true;
+                if (drift) parked=false;
+                if (docked && (drift || toFloor || gather == SentenceMotion.LightToLight)) docked=false;
             }
             if(docked){Hover();return;}
             if(journey.EndingDoor && journey.EndingDoor.Paused){if(!body.isKinematic){body.linearVelocity=Vector3.zero;body.isKinematic=true;}return;}
-            if(gathering&&gathering.Step(this,body,motionColliders))return;
-            if(journey.floorMotion && journey.floorMotion.Active){journey.floorMotion.Step(this,body,motionColliders);return;}
-            if(parked||!journey.LampsMoving){if(!body.isKinematic){body.linearVelocity=Vector3.zero;body.isKinematic=true;}return;}
+            if(gathering&&gathering.Step(this,body,motionColliders,gather))return;
+            if(toFloor){journey.floorMotion.Step(this,body,motionColliders);return;}
+            if(parked||!free){if(!body.isKinematic){body.linearVelocity=Vector3.zero;body.isKinematic=true;}return;}
             if(body.isKinematic)body.isKinematic=false;
             // Bounds also seal the doorway for lamps without blocking the player.
             var local=journey.Root.InverseTransformPoint(body.position);
@@ -141,7 +143,7 @@ namespace PuzzleApple.V5
                 if(local[axis]>hi[axis]){local[axis]=hi[axis];d[axis]=-Mathf.Abs(d[axis]);corrected=true;}
             }
             if(corrected){body.position=journey.Root.TransformPoint(local);direction=journey.Root.TransformDirection(d).normalized;BounceCount++;}
-            body.linearVelocity=direction*speed;
+            body.linearVelocity=direction*lampBody.driftSpeed;
         }
         void OnCollisionEnter(Collision c)
         {
@@ -156,7 +158,7 @@ namespace PuzzleApple.V5
         void Reflect(Collision c)
         {
             foreach(var contact in c.contacts)
-                if(Vector3.Dot(direction,contact.normal)<-.001f){direction=Vector3.Reflect(direction,contact.normal).normalized;BounceCount++;}
+                if (LampBody.Bounce(ref direction, contact.normal)) BounceCount++;
         }
     }
 }

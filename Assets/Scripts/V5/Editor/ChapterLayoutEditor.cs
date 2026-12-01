@@ -23,7 +23,6 @@ namespace PuzzleApple.V5.Editor
                 if(t)DestroyImmediate(t.gameObject);
         }
         static void Y(Transform t,float y){var p=t.position;p.y=y;t.position=p;}
-        static void LocalZ(Transform t,float z){var p=t.localPosition;p.z=z;t.localPosition=p;}
         public static string Apply(){
             if(EditorApplication.isPlayingOrWillChangePlaymode)throw new InvalidOperationException("Apply in Edit mode.");
             var settings=AssetDatabase.LoadAssetAtPath<ChapterLayoutSettings>(SettingsPath);
@@ -38,7 +37,7 @@ namespace PuzzleApple.V5.Editor
                     scenes[i]=EditorSceneManager.OpenScene(path,OpenSceneMode.Additive);
                 }
                 var gallery=scenes[0];var garden=scenes[1];var vitruvian=scenes[2];
-                var chapter=Room(gallery);var gardenRoom=Room(garden);var vitruvianRoom=Room(vitruvian);
+                var chapter=Room(gallery);var gardenRoom=Room(garden);
                 var content=Find(gallery,"ChapterI content");float oldScale=content.lossyScale.x;
                 var corridor=Find(gallery,"Corridor");
                 var prefab=PrefabUtility.GetOutermostPrefabInstanceRoot(corridor.gameObject);
@@ -52,20 +51,6 @@ namespace PuzzleApple.V5.Editor
                 chapter.paintingSpot=fixture.GetComponentInChildren<Light>(true);
                 chapter.paintingLens=fixture.GetComponentsInChildren<Renderer>(true).First(r=>r.sharedMaterial.HasProperty("_EmissionColor") && r.sharedMaterial.GetColor("_EmissionColor").maxColorComponent>0);
 
-                // Shorten the room in its original local units before uniform scaling.
-                var vFloor=vitruvianRoom.floor.transform;
-                float shortening=vFloor.localScale.z-18;
-                if(Mathf.Abs(shortening)>.001f){
-                    var root=vitruvianRoom.transform;
-                    foreach(Transform t in root){
-                        if(t.name=="Floor"||t.name=="Ceiling"||t.name.StartsWith("Side wall")){
-                            LocalZ(t,t.localPosition.z-shortening*.5f);var size=t.localScale;size.z-=shortening;t.localScale=size;
-                        }else if(t.name=="Room fill"){
-                            LocalZ(t,t.localPosition.z-shortening*.5f);var b=vitruvianRoom.roomFill.interior;var size=b.size;size.z-=shortening;b.size=size;vitruvianRoom.roomFill.interior=b;
-                        }else if(t.name=="Figure wall"||t.name.StartsWith("Vitruvian_" )||t.name=="Vitruvian instruments")LocalZ(t,t.localPosition.z-shortening);
-                        else if(t.name.StartsWith("Ceiling light")||t.name=="Sculpture spotlight")LocalZ(t,t.localPosition.z*18/(18+shortening));
-                    }
-                }
                 // The sill is specified above the actual gallery floor, independently of scale.
                 float currentSill=Find(gallery,"Left wall below frame").GetComponent<Renderer>().bounds.max.y;
                 float targetBeforeScale=chapter.floor.bounds.max.y+settings.sillHeight*oldScale/settings.uniformScale;

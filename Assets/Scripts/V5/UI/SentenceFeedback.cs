@@ -15,6 +15,8 @@ namespace PuzzleApple.V5
         public Material rippleMaterial;
         public AudioClip rippleSound;
         [Range(0,1)] public float rippleVolume=.45f;
+        public AudioClip characterPlaceSound;
+        [Range(0,1)] public float characterPlaceVolume=.9f;
         [Range(0,31)] public int effectLayer=31;
         public float duration=1.5f;
         [Tooltip("Time between the starts of sustained ripples.")]
@@ -42,6 +44,7 @@ namespace PuzzleApple.V5
             rippleAudio.playOnAwake=false;
             rippleAudio.loop=false;
             rippleAudio.spatialBlend=0;
+            board.DragPlaced+=PlayCharacterPlace;
             var root=new GameObject("Sentence feedback rendering");root.transform.SetParent(transform,false);
             stage=root.transform;stage.position=new Vector3(0,0,-10000);
             var cameraObject=new GameObject("Sentence feedback camera",typeof(Camera));cameraObject.transform.SetParent(stage,false);
@@ -97,6 +100,14 @@ namespace PuzzleApple.V5
         {
             if (rippleAudio && rippleSound && sounded.Add(group.Established))
                 rippleAudio.PlayOneShot(rippleSound,rippleVolume);
+        }
+        internal void PlaySymbolCollect(AudioClip clip,float volume)
+        {
+            rippleAudio.PlayOneShot(clip,volume);
+        }
+        void PlayCharacterPlace()
+        {
+            if(characterPlaceSound)rippleAudio.PlayOneShot(characterPlaceSound,characterPlaceVolume);
         }
         static float WordOpacity(SentenceResponse response)=>response==SentenceResponse.Local?1:
             response==SentenceResponse.Remote?.62f:CognitionBoard.ConflictAlpha;
@@ -188,6 +199,10 @@ namespace PuzzleApple.V5
             Destroy(root);
             if(ownsPulse)pulsing.Remove(groupId);
         }
-        void OnDestroy(){if(texture){texture.Release();Destroy(texture);}}
+        void OnDestroy()
+        {
+            if(board)board.DragPlaced-=PlayCharacterPlace;
+            if(texture){texture.Release();Destroy(texture);}
+        }
     }
 }

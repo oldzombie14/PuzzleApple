@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using System.Linq;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 using PuzzleApple.V5.Cognition;
 using PuzzleApple.V5.Outdoor;
 
@@ -31,15 +32,36 @@ namespace PuzzleApple.V5.Editor
             e.OpenWorld(-1);
             yield return Until(()=>e.room.Opened && !e.Busy && e.outdoor.Prepared,"prepare outdoor frame");
             e.board.Panel.SetOpen(false);
-            yield return WhiteAscentChecks.Leave(e);
-            var world=e.outdoor.World;
-            var region=world.GetComponent<WorldDropRegion>();
-            var outdoorLamp=world.field.Spawn(world.exit.position+Vector3.up,0,InstanceShape.Cube,region);
-            yield return ChapterChecks.Cross(e,world.chapterFrame);
-            yield return Traverse(e,true);
-            yield return ChapterChecks.WalkToMirror(e,e.outdoor.Chapter);
-            yield return Until(()=>e.outdoor.IsOutside,"gallery mirror returns to the open field");
-            Check(PlayerInstance.Remaining==3 && outdoorLamp,"outdoor instance survives both spaces");
+            int switches=0;
+            string uncovered=null;
+            void OnSwitch(Scene from,Scene to)
+            {
+                bool white=from==e.gameObject.scene || to.name=="ChapterI";
+                var curtain=e.blackBackground;
+                if(!e.outdoor.Transitioning || !e.player.CinematicLocked || !e.board.Panel.InputBlocked ||
+                    !curtain.isActiveAndEnabled || curtain.color!=(white?Color.white:Color.black))
+                    uncovered=from.name+" to "+to.name;
+                switches++;
+            }
+            SceneManager.activeSceneChanged+=OnSwitch;
+            try
+            {
+                yield return WhiteAscentChecks.Leave(e);
+                var world=e.outdoor.World;
+                var region=world.GetComponent<WorldDropRegion>();
+                var outdoorLamp=world.field.Spawn(world.exit.position+Vector3.up,0,InstanceShape.Cube,region);
+                yield return ChapterChecks.Cross(e,world.chapterFrame);
+                yield return Traverse(e,true);
+                var hiddenField=e.outdoor.Lesson.Field;
+                Check(PlayerInstance.Remaining==PlayerInstance.Limit && hiddenField.PlayerCount==0,"gallery arrival reclaims lesson instances");
+                yield return ChapterChecks.WalkToMirror(e,e.outdoor.Chapter);
+                yield return Until(()=>e.outdoor.IsOutside && !e.outdoor.Transitioning,"gallery mirror returns to the open field");
+                Check(PlayerInstance.Remaining==PlayerInstance.Limit && !outdoorLamp && hiddenField.PlayerCount==0,"return to field with clean capacity and no previous instance");
+                Check(switches==4 && uncovered==null,"all four scene changes are opaque with the correct colour and input locked: "+uncovered);
+                Check(!e.player.CinematicLocked && !e.board.Panel.InputBlocked && !e.blackBackground.gameObject.activeSelf,
+                    "mirror return restores input and removes the curtain");
+            }
+            finally{SceneManager.activeSceneChanged-=OnSwitch;}
             Result="PASS: frame, mirror takeover, global budget, charge, slot recovery, failed ride, respawn, ascent and gallery return";
         }
         public static IEnumerator Traverse(WorldEntry e,bool exerciseFailure=false)
@@ -47,27 +69,37 @@ namespace PuzzleApple.V5.Editor
             var pass=e.outdoor;
             yield return Until(()=>pass.InLesson && !pass.Transitioning,"enter mirror lesson");
             var lesson=pass.Lesson;var state=e.board.State;var player=e.player;
+            if(exerciseFailure){
+                yield return Until(()=>pass.Chapter && pass.Garden && pass.Vitruvian,"read the gallery during the lesson");
+                Check(!pass.Chapter.gameObject.activeInHierarchy && !pass.Garden.gameObject.activeInHierarchy &&
+                    !pass.Vitruvian.gameObject.activeInHierarchy && SceneManager.GetActiveScene()==lesson.gameObject.scene,
+                    "prefetched rooms stay dormant while the lesson owns the scene");
+            }
             if(!state.HasAcquired(lesson.mirrorLesson.acquisitionId)){
-                var mirror=lesson.transform.Find("Mirror chamber/Reflected mirror");
+                var mirror=lesson.transform.Find("Mirror chamber/Original mirror");
                 player.view.LookAt(mirror.position);player.AdoptCurrentView();
                 e.board.Panel.SetOpen(false);Cursor.lockState=CursorLockMode.Locked;
                 yield return null;
-                Check(e.chamberLight.TryCollect(),"click the reflected mirror");
+                Check(e.chamberLight.TryCollect(),"turn back and collect the entry mirror");
                 yield return Until(()=>state.Groups.Any(g=>g.Effective && g.RuleId=="mirror.mirror"),"world mirror sentence taken over");
                 var group=state.Groups.First(g=>g.RuleId=="mirror.mirror");
                 state.ReturnToLibrary(group.Id,0,true);
-                yield return Until(()=>!mirror.gameObject.activeSelf,"removing the sentence fades out the image");
+                var imageMirror=lesson.transform.Find("Mirror chamber/Reflected mirror");
+                yield return Until(()=>!imageMirror.gameObject.activeSelf && mirror.gameObject.activeSelf,"the mirror behind the arrival survives disassembly");
                 e.board.Panel.SetOpen(false);
             }
             CognitionState.Group Say(params string[] words)=>VitruvianChecks.Say(e.board,words);
-            Say("mirror","light");
+            var mirrorLights=Say("mirror","light");
             yield return Until(()=>lesson.Energy==2,"reflect the original cube");
             if(exerciseFailure){
                 var field=lesson.Field;
                 var capacity=PlayerInstance.Remaining;
-                Check(capacity==3,"outdoor lamp still owns its slot");
+                Check(capacity==PlayerInstance.Limit && pass.World.field.PlayerCount==0,"chapter entry reclaims outdoor lamps");
                 yield return Until(()=>!e.sentenceRuntime.presentation.Playing && !e.board.Panel.InputBlocked,
                     "mirror presentation releases editing");
+                state.Unsay(mirrorLights.Id);
+                yield return Until(()=>lesson.Energy==1 && lesson.transform.Find("Mirror chamber/Reflected lamps").childCount==0,
+                    "remove reflected lamps before dropping a new light");
                 player.Teleport(lesson.transform.TransformPoint(new Vector3(0,.08f,1.4f)),Quaternion.Euler(0,104,0));
                 e.board.Panel.SetOpen(true);
                 yield return Until(()=>e.board.Panel.FullyOpen && !e.board.Panel.InputBlocked,"open library for a world drop");
@@ -77,24 +109,58 @@ namespace PuzzleApple.V5.Editor
                 var created=field.ActiveLamps.FirstOrDefault(l=>l.GetComponent<PlayerInstance>());
                 Check(created,"shape choice created a lamp in the box");
                 e.board.Panel.SetOpen(false);
+                yield return Until(()=>lesson.Energy==2 && created.RevealAmount==1,"the newly dropped original lights before mirroring");
+                Say("mirror","light");
                 yield return Until(()=>lesson.Energy==4,"newly placed lamp and image charge the door");
+                var images=lesson.transform.Find("Mirror chamber/Reflected lamps");
+                var mirroredPosition=lesson.transform.InverseTransformPoint(created.transform.position);
+                mirroredPosition.z=-mirroredPosition.z;
+                var image=images.GetComponentsInChildren<MeshRenderer>().OrderBy(r=>Vector3.Distance(r.transform.position,
+                    lesson.transform.TransformPoint(mirroredPosition))).First();
+                yield return Until(()=>created.RevealAmount==1 && image.sharedMaterial==created.surface.sharedMaterial &&
+                    image.sharedMaterial.IsKeywordEnabled("_EMISSION") && image.sharedMaterial.GetColor("_EmissionColor").maxColorComponent>1 &&
+                    image.GetComponentInChildren<Light>().intensity>0,"created mirror lamp has the original HDR surface and local light");
                 var far=field.transform.TransformPoint(new Vector3(-2,1,-1.5f));
                 var second=field.Spawn(far,0,InstanceShape.Sphere,lesson.Region);
                 var third=field.Spawn(far+Vector3.forward,0,InstanceShape.Octahedron,lesson.Region);
-                Check(second && third && !field.Spawn(far,0,InstanceShape.Cube,lesson.Region),"four shared slots including outdoor");
+                var fourth=field.Spawn(far+Vector3.back,0,InstanceShape.Cube,lesson.Region);
+                Check(second && third && fourth && !field.Spawn(far,0,InstanceShape.Cube,lesson.Region),"all four slots are available inside the new chapter");
                 Check(lesson.Energy==4,"out-of-range lamps do not charge");
                 var gather=Say("light","move","door");
                 yield return Until(()=>state.Find(gather.Id)==null && lesson.Energy>=6,"known directed command gathers remote lamps");
-                foreach(var lamp in new[]{created,second,third})lamp.GetComponent<PlayerInstance>().Recover(0);
+                foreach(var lamp in new[]{created,second,third,fourth})lamp.GetComponent<PlayerInstance>().Recover(0);
                 yield return Until(()=>PlayerInstance.Remaining==capacity && lesson.Energy==2,"recovering originals releases slots and images");
             }
+            // Exercise the far side of the proximity sensor before charging the door.
+            player.Teleport(lesson.transform.TransformPoint(new Vector3(-1.2f,.08f,0)),lesson.transform.rotation);
+            yield return Until(()=>lesson.Openness==0,"close the door outside its proximity sensor");
             Say("light","door");
+            var slab=lesson.transform.Find("Mirror chamber/Charge door/Charge door slab").GetComponent<Renderer>();
+            var ink=new MaterialPropertyBlock();
+            yield return Until(()=>{
+                slab.GetPropertyBlock(ink);
+                float glow=ink.GetFloat("_ChargeDoorEmission");
+                return glow>0 && glow<e.journey.EndingDoor.doorEmission;
+            },"mirror lesson door fades in");
             yield return Until(()=>lesson.Energy==4 && lesson.Charge==1,"two lamps and illuminated door fill charge");
-            var open=Say("positive","door");
-            yield return Until(()=>lesson.Openness==1 && state.Find(open.Id)==null,"on door opens charged leaf");
+            Check(slab.sharedMaterial==e.journey.roomMaterial && slab.sharedMaterial.GetFloat("_Smoothness")==0,
+                "lesson uses the matte white Intro charge door finish");
+            ChargeDoorChecks.CheckDoorAppearance(e.journey,slab.transform.parent,slab.transform,false,lesson.doorSlabMaterial);
+            Check(lesson.Openness==0,"full charge waits for the rider to approach");
             e.board.Panel.SetOpen(false);
-            var deck=lesson.GetComponentsInChildren<BoxCollider>().First(c=>lesson.lift.IsDeck(c));
-            player.Teleport(deck.bounds.center+Vector3.up*.26f,Quaternion.Euler(0,90,0));
+            var deck=lesson.GetComponentsInChildren<BoxCollider>().Where(c=>lesson.lift.IsDeck(c))
+                .OrderBy(c=>(c.bounds.center-lesson.Ground.bounds.center).sqrMagnitude).First();
+            var dock=deck.bounds.center;
+            Check(Mathf.Abs(deck.bounds.min.x-lesson.Ground.bounds.max.x-e.journey.platformDockGap)<.003f,"dock gap matches the Intro platform");
+            player.Teleport(lesson.transform.TransformPoint(new Vector3(lesson.chamberSize*.5f-.45f,.08f,0)),lesson.transform.rotation*Quaternion.Euler(0,90,0));
+            yield return Until(()=>lesson.Openness==1,"approaching the charged door raises it without a sentence");
+            player.Teleport(lesson.transform.TransformPoint(new Vector3(-1.2f,.08f,0)),lesson.transform.rotation);
+            yield return Until(()=>lesson.Openness==0,"stepping beyond the proximity radius closes the charged door");
+            player.Teleport(lesson.transform.TransformPoint(new Vector3(lesson.chamberSize*.5f-.22f,.08f,0)),lesson.transform.rotation*Quaternion.Euler(0,90,0));
+            yield return Until(()=>lesson.Openness==1 && player.GetComponent<CharacterController>().isGrounded,"ready to jump through open door");
+            var walk=typeof(FirstPersonController).GetMethod("AdvanceMovement",System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic);
+            for(int i=0;i<120;i++)
+                walk.Invoke(player,new object[]{i<68?Vector2.up:Vector2.zero,true,1f/120,i==0});
             yield return Until(()=>player.StandingOn(deck),"board the floor");
             var star=lesson.GetComponentsInChildren<MeshFilter>().First(s=>s.name=="Rising star" &&
                 Vector3.Distance(s.transform.position,player.view.position)<28 && s.transform.position.x>player.view.position.x+2 &&
@@ -107,9 +173,10 @@ namespace PuzzleApple.V5.Editor
                 yield return Until(()=>pass.Transitioning && pass.InLesson && player.transform.position.y<lesson.lift.whiteLayerHeight,
                     "random ride dissolves below the veil and the fall fades to black");
                 yield return Until(()=>!pass.Transitioning && player.transform.position.y>-.1f &&
-                    Vector3.Distance(player.transform.position,lesson.transform.TransformPoint(new Vector3(4.95f,0,0)))<1.1f,"recover at replacement board");
+                    Vector3.Distance(player.transform.position,dock)<1.1f,"recover at replacement board");
                 state.ReturnToLibrary(drift.Id,0,true);
             }
+            if(exerciseFailure)lesson.Field.Spawn(lesson.transform.TransformPoint(new Vector3(-2,1,-1.5f)),0,InstanceShape.Cube,lesson.Region);
             Say("floor","mirror","light");
             if(exerciseFailure){
                 yield return Until(()=>player.transform.position.y>1 && !pass.Transitioning,"rise with the replacement floor");
@@ -124,6 +191,7 @@ namespace PuzzleApple.V5.Editor
             }
             yield return Until(()=>pass.InChapter && !pass.InLesson && !pass.Transitioning,"ride through white into gallery");
             Check(Vector3.Distance(e.player.transform.position,pass.Chapter.arrival.position)<1,"arrive at the original mirror spawn");
+            Check(pass.Chapter.box.Opened && pass.Chapter.box.movingColliders.All(c=>!c.enabled),"white fade reveals the open gallery");
             state.ClearWorkspace();
         }
     }

@@ -14,10 +14,8 @@ namespace PuzzleApple.V5.Outdoor
         public bool Completed {get;private set;}
         public float Glow {get;private set;}
         Vector3 origin;
-        public void Build(string id,float width,Vector3 frameCenter,OpeningLight lamp){
+        public void Build(string id,Mesh mesh,float width,Vector3 frameCenter,OpeningLight lamp){
             word=id;
-            var prefab=Resources.Load<GameObject>(id=="light"?"V5/AscentLight":"V5/ChapterMirror");
-            var mesh=prefab.GetComponentInChildren<MeshFilter>().sharedMesh;
             gameObject.AddComponent<MeshFilter>().sharedMesh=mesh;
             source=lamp;
             surface=gameObject.AddComponent<MeshRenderer>();

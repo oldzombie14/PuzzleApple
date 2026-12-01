@@ -30,6 +30,7 @@ namespace PuzzleApple.V5.Cognition
                 else if (subject == c.light && c.light) signal = CognitionSignal.IlluminateLight;
                 else if (subject == c.door && c.door) signal = CognitionSignal.IlluminateDoor;
                 else if (subject == c.floor && c.floor) signal = CognitionSignal.IlluminateFloor;
+                else if (subject == c.mirror && c.mirror) signal = CognitionSignal.IlluminateMirror;
                 else return false;
             }
             else if (intent.Action == SentenceAction.Move)

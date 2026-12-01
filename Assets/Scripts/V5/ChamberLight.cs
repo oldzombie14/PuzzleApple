@@ -56,7 +56,8 @@ namespace PuzzleApple.V5
         }
         public bool TransitionEnabled {get;private set;}
         public bool Collecting {get;private set;}
-        [Min(0)] public float moveSpeed=1.2f;
+        LampBody lampBody;
+        public float moveSpeed => lampBody.driftSpeed;
         Rigidbody motionBody;
         OuterRoomEdges edges;
         ObservableBehaviour cubeMotion;
@@ -107,7 +108,8 @@ namespace PuzzleApple.V5
             motionBody.useGravity=false;motionBody.constraints=RigidbodyConstraints.FreezeRotation;
             motionBody.interpolation=RigidbodyInterpolation.Interpolate;motionBody.isKinematic=true;
             var own=GetComponent<Collider>();if(own)Physics.IgnoreCollision(own,entry.player.GetComponent<CharacterController>());
-            moveDirection=new Vector3(.6f,.65f,.45f).normalized;
+            lampBody=GetComponent<LampBody>();
+            moveDirection=lampBody.StartDirection();
             roomMin=new Vector3(-14,0,-14);roomMax=new Vector3(14,15.92f,14);
             edges=FindObjectsByType<OuterRoomEdges>(FindObjectsSortMode.None).FirstOrDefault(e=>e.surfaces?.Length==6 && !e.GetComponentInParent<PassageJourney>());
             if(edges&&edges.surfaces!=null)
@@ -156,8 +158,7 @@ namespace PuzzleApple.V5
         }
         void Bounce(Vector3 normal,Vector3 point,bool shell)
         {
-            if(Vector3.Dot(moveDirection,normal)>=0)return;
-            moveDirection=Vector3.Reflect(moveDirection,normal).normalized;
+            if(!LampBody.Bounce(ref moveDirection,normal))return;
             if(shell&&Brightness>.001f&&edges&&entry.journey&&entry.journey.floorSurface)
                 edges.Impact(point,normal,entry.journey.floorSurface);
         }
@@ -172,11 +173,13 @@ namespace PuzzleApple.V5
         {
             return LookedAtWord()=="light";
         }
+        bool CanShowAim => entry.Entered && !entry.ConfirmingExit && !Collecting &&
+            entry.player.CanInteractWithWorld && (!entry.Busy || entry.OpeningReticleVisible);
         string LookedAtWord()=>LookedAtWord(out _,out _);
         string LookedAtWord(out Renderer emitter,out Collider target)
         {
             emitter=null;target=null;
-            if(!entry.Entered||entry.Busy||entry.ConfirmingExit||Collecting||!entry.room.Opened||!entry.player.CanInteractWithWorld)return null;
+            if(!CanShowAim || (!entry.room.Opened && !entry.OpeningReticleVisible))return null;
             var view=entry.player.view;
             if(entry.outdoor&&entry.outdoor.IsOutside)return entry.outdoor.World.LookedAtWord(new Ray(view.position,view.forward),out emitter,out target);
             var ray = new Ray(view.position, view.forward);
@@ -186,9 +189,9 @@ namespace PuzzleApple.V5
             if(emitter)return "light";
             target=hit.collider;
             if(!target)return null;
-            if(entry.outdoor&&entry.outdoor.InChapter)return entry.outdoor.CurrentRoom.WordAt(hit.collider,out emitter);
+            if(entry.outdoor&&entry.outdoor.InChapter)return entry.outdoor.CurrentRoom.WordAt(hit,out emitter);
             if(entry.journey){var word=entry.journey.WordAt(hit.collider,hit.distance);if(word!=null){if(word=="light")emitter=hit.collider.GetComponent<Renderer>();return word;}}
-            if(hit.distance<=7 && entry.board.State.Knows("floor") && edges && edges.surfaces.Contains(hit.collider.GetComponent<Renderer>()) && hit.normal.y>.9f && hit.point.y<RoomCentre.y)return "floor";
+            if(entry.board.State.Knows("floor") && edges && edges.surfaces.Contains(hit.collider.GetComponent<Renderer>()) && hit.normal.y>.9f && hit.point.y<RoomCentre.y)return "floor";
             if((!entry.journey||!entry.journey.BeyondChamber)&&Brightness>0&&hit.collider.GetComponentInParent<ChamberLight>()==this){emitter=surface;return "light";}
             return null;
         }
@@ -227,17 +230,19 @@ namespace PuzzleApple.V5
             var mouse=Mouse.current;
             AdvancePointer(mouse!=null&&mouse.leftButton.wasPressedThisFrame,
                 mouse!=null&&mouse.leftButton.isPressed,mouse!=null&&mouse.leftButton.wasReleasedThisFrame,Time.unscaledDeltaTime);
-            string word=LookedAtWord();bool target=word!=null || entry.journey && entry.journey.Ascent && entry.journey.Ascent.LookingAtSymbol();
+            string word=LookedAtWord(out _,out var hit);bool target=word!=null || CanShowAim && entry.journey && entry.journey.Ascent && entry.journey.Ascent.LookingAtSymbol();
             bool showingKnown=knownSymbol&&knownSymbol.gameObject.activeSelf;
             bool action=observer&&observer.Showing;
             hoverEye.gameObject.SetActive((target||action)&&!showingKnown);
-            var color=eyeColor;color.a*=(target?entry.board.State.Knows(word):action&&observer.Known)?knownEyeAlpha:1;hoverEye.color=color;
-            if(reticle)reticle.SetActive(entry.Entered&&!entry.Busy&&!entry.ConfirmingExit&&!Collecting&&entry.player.CanInteractWithWorld&&!target&&!action&&!showingKnown);
+            bool known = target ? entry.board.State.Knows(word) : action && observer.Known;
+            if (known && word=="door" && ChargeDoorAt(hit)) known=entry.journey.EndingDoor.LessonAcquired;
+            var color=eyeColor;color.a*=known?knownEyeAlpha:1;hoverEye.color=color;
+            if(reticle)reticle.SetActive(CanShowAim&&!target&&!action&&!showingKnown);
         }
         // Ordinary nouns collect on press; observable targets reserve release for click/hold arbitration.
         public void AdvancePointer(bool pressed,bool held,bool released,float deltaTime)
         {
-            if(entry.journey && entry.journey.Ascent && entry.journey.Ascent.LookingAtSymbol()){
+            if(!entry.Busy && entry.journey && entry.journey.Ascent && entry.journey.Ascent.LookingAtSymbol()){
                 if(pressed){altarPressed=true;pointerGesture=false;pressedWord=null;pointerDuration=0;}
                 if(altarPressed && (held||released))pointerDuration+=deltaTime;
                 if(released && altarPressed){altarPressed=false;if(pointerDuration<clickDuration)entry.journey.Ascent.Ignite();}
@@ -266,8 +271,16 @@ namespace PuzzleApple.V5
             }
             else if(!held) {pointerGesture=false;pressedWord=null;}
         }
+        bool ChargeDoorAt(Collider hit)
+        {
+            var journey=entry.journey;
+            return hit && journey && journey.EndingDoor &&
+                (hit.GetComponentInParent<PassageEntranceDoor>() || journey.EndingDoor.Owns(hit));
+        }
+
         public bool TryCollect()
         {
+            if(entry.Busy)return false;
             string word=LookedAtWord(out var emitter,out var target);if(word==null)return false;
             if(knownFeedback!=null){StopCoroutine(knownFeedback);knownFeedback=null;knownSymbol.gameObject.SetActive(false);}
             if(word=="mirror" && entry.outdoor && entry.outdoor.InLesson && entry.outdoor.Lesson.CollectMirror())return true;
@@ -280,16 +293,33 @@ namespace PuzzleApple.V5
                     litDoor=target.GetComponentInParent<Outdoor.ThresholdDoor>()==world.door && world.doors.appearance.SentenceLit;
                 }else if(entry.journey){
                     var j=entry.journey;
-                    var sensor=target.GetComponentInParent<PassageEntranceDoor>();
-                    if(sensor || j.EndingDoor && j.EndingDoor.Owns(target)){
+                    if(ChargeDoorAt(target)){
                         if(j.EndingDoor.TryCollectLesson())return true;
-                        litDoor=sensor ? sensor.Energy>0 : j.EndingDoor.DoorGlow>0;
+                        var sensor=target.GetComponentInParent<PassageEntranceDoor>();
+                        litDoor=sensor ? sensor.DoorGlow>0 : j.EndingDoor.DoorGlow>0;
                     }else{
                         litDoor=j.WhiteDoorMotionOutput?.EmitsLight==true;
                     }
                 }
             }
-            if(entry.board.State.Knows(word)){ShowKnownVocabulary(word,litDoor?"light":null);return true;}
+            if(entry.board.State.Knows(word)){
+                bool litFloor=false;
+                if(word=="floor"){
+                    var space=entry.journey.PlayerSpace;
+                    if((space & PassageJourney.LightSpace.All)!=0){
+                        space=entry.journey.FloorSpace(target);
+                        if(space==0)space=PassageJourney.LightSpace.Chamber;
+                    }
+                    litFloor=entry.sentenceRuntime.Emits(SentenceCapabilityCatalog.Default.floor,space);
+                }
+                bool litMirror = word=="mirror" && entry.sentenceRuntime.MirrorGlow(entry.journey.PlayerSpace)>0;
+                if(litMirror && entry.outdoor.InChapter){
+                    var mirrors=entry.outdoor.CurrentRoom.mirrors;
+                    if(mirrors && mirrors.splitter && target.transform.IsChildOf(mirrors.splitter))litMirror=false;
+                }
+                ShowKnownVocabulary(word,litDoor||litFloor||litMirror?"light":null);
+                return true;
+            }
             if(word=="light")
             {
                 var library=entry.board.GetComponentInChildren<WordLibrary>(true);

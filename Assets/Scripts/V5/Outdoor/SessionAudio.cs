@@ -5,7 +5,7 @@ using UnityEngine.UI;
 
 namespace PuzzleApple.V5.Outdoor
 {
-    // Lives in the retained P4_Systems scene, alongside the session and listener.
+    // The persistent WorldEntry owns both voices across area changes.
     [DisallowMultipleComponent]
     public sealed class SessionAudio : MonoBehaviour
     {
@@ -67,7 +67,7 @@ namespace PuzzleApple.V5.Outdoor
             }
         }
 
-        public void Play(MusicTrack track)
+        public void Play(MusicTrack track, float maxFadeOutSeconds = float.PositiveInfinity)
         {
             if (track && !track.clip) track = null;
             if (current == track) return;
@@ -96,7 +96,7 @@ namespace PuzzleApple.V5.Outdoor
                 voice.elapsed = 0;
                 voice.duration = entering
                     ? (track.fadeIn ? track.fadeInSeconds : 0)
-                    : (voice.track.fadeOut ? voice.track.fadeOutSeconds : 0);
+                    : (voice.track.fadeOut ? Mathf.Min(voice.track.fadeOutSeconds, maxFadeOutSeconds) : 0);
                 if (voice.duration <= 0) voice.source.volume = voice.target;
             }
         }

@@ -176,9 +176,12 @@ MonoBehaviour:
   createdLampPoints: 1
   reflectionPoints: 1
   doorPoints: 2
-  recognitionRadius: 2.4
+  chamberSize: 8.4
   chargeSeconds: 1.2
   panelMaterial: {fileID: 2100000, guid: 5f82e255123ce4a45bc972949157f8c3, type: 2}
+  mirrorModel: {fileID: 919132149155446097, guid: 241d30ae91980ea40bd452d3a3ef2d48, type: 3}
+  mirrorFrameMaterial: {fileID: 2100000, guid: 537396cea3944bd2b2cd0df311e36ac8, type: 2}
+  doorSlabMaterial: {fileID: 2100000, guid: 20ef48b86b4b13a449ed4bd5890dd5de, type: 2}
   mirrorMaterial: {fileID: 2100000, guid: e3e924d056ef40f5a4a98836d6db1737, type: 2}
   mirrorLesson: {fileID: 11400000, guid: 40694a787ae14c50b30230f4810790c4, type: 2}
   lift: {fileID: 1845957670}

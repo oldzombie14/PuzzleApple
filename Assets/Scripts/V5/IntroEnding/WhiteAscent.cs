@@ -2,7 +2,6 @@ using System.Collections;
 using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
-using UnityEngine.UI;
 
 namespace PuzzleApple.V5
 {
@@ -18,11 +17,14 @@ namespace PuzzleApple.V5
         [Min(1)] public float safetyWallHeight=3;
         [Min(1)] public float fallRecoveryDepth=8;
         public AudioClip igniteClip,swellClip,flashClip;
+        [Range(0,1)] public float igniteVolume=.17f;
         public bool Completed {get;private set;}
         public bool Playing {get;private set;}
         public float WhiteAmount {get;private set;}
         public Transform Symbol {get;private set;}
         public Transform Landing {get;private set;}
+        BoxCollider slope;
+        internal bool IsFloor(Collider hit)=>hit==slope || Landing && hit.transform==Landing;
         public float TopZ {get;private set;}
         ChargeDoor door;
         PassageJourney journey;
@@ -32,7 +34,7 @@ namespace PuzzleApple.V5
         Transform horizon,plinth;
         readonly LineRenderer[] symbolRipples=new LineRenderer[2];
         AltarParticles particles;
-        Image flash;
+
         Volume volume,daylight;
         Bloom stairBloom;
         LiftGammaGain stairGain;
@@ -50,6 +52,7 @@ namespace PuzzleApple.V5
             float stairWidth=d.MouthWidth; // carry the width of the approach through the entire flight
             // Stair tops use a separate continuous ramp collider for the character capsule.
             var neighbours=new MaterialPropertyBlock();
+            neighbours.SetFloat("_WalkableTread",1);
             for(int i=0;i<count;i++){
                 var block=door.Block("White tread",new Vector3(0,(i+.5f)*stepRise,StairStart+(i+.5f)*stepRun),new Vector3(stairWidth,stepRise,stepRun),steps,false);
                 neighbours.SetVector("_TreadNeighbours",new Vector4(i>0?1:0,i<count-1?1:0,0,0));
@@ -62,9 +65,12 @@ namespace PuzzleApple.V5
             var along=new Vector3(0,baseY,count*stepRun);
             ramp.localRotation=Quaternion.LookRotation(along);
             ramp.localPosition=new Vector3(0,baseY*.5f,StairStart+count*stepRun*.5f)-ramp.localRotation*Vector3.up*.1f;
-            ramp.GetComponent<BoxCollider>().size=new Vector3(stairWidth,.2f,along.magnitude);
+            slope=ramp.GetComponent<BoxCollider>();
+            slope.size=new Vector3(stairWidth,.2f,along.magnitude);
             Landing=door.Block("Upper landing",new Vector3(0,baseY-.3f,TopZ+1.8f),new Vector3(stairWidth,.6f,3.65f),steps,true);
             Landing.SetParent(transform,true);
+            neighbours.SetVector("_TreadNeighbours",Vector4.zero);
+            Landing.GetComponent<Renderer>().SetPropertyBlock(neighbours);
             for(int side=-1;side<=1;side+=2){
                 var wall=new GameObject("Stair safety wall",typeof(BoxCollider)).transform;
                 wall.SetParent(transform,false);wall.localRotation=ramp.localRotation;
@@ -123,7 +129,7 @@ namespace PuzzleApple.V5
             }
             particles=Symbol.gameObject.AddComponent<AltarParticles>();
             particles.Build(starMesh.sharedMesh,j.lampMaterial);
-            flash=Instantiate(j.entry.blackBackground,j.entry.blackBackground.transform.parent);flash.name="Ascent white flash";flash.color=Color.clear;flash.raycastTarget=false;flash.gameObject.SetActive(false);
+
             // The room's wide bloom would spill across the black tread edges and stars on white.
             var upperLight=new GameObject("White stair daylight");upperLight.transform.SetParent(transform,false);
             daylight=upperLight.AddComponent<Volume>();daylight.isGlobal=true;daylight.priority=110;daylight.weight=0;
@@ -180,75 +186,70 @@ namespace PuzzleApple.V5
             horizon.gameObject.SetActive(showHorizon && WhiteAmount>.98f);
             if(Completed && !Playing && upstairs && local.y>baseY && local.z>=TopZ+.6f)StartCoroutine(Depart(false));
         }
-        IEnumerator Fade(float from,float to,float duration,bool white){
-            for(float t=0;t<duration;t+=Time.unscaledDeltaTime){
-                float k=Mathf.SmoothStep(0,1,t/duration),a=Mathf.Lerp(from,to,k);
-                flash.color=new Color(white?1:0,white?1:0,white?1:0,a);
-                if(white && to==1){
-                    // Ignition has already settled the exposure so the diamonds stay visible.
-                    exposure.postExposure.value=4*a;volume.weight=1;
-                }else volume.weight=white?a:0;
+        IEnumerator IgniteSymbol(){
+            var p=journey.entry.player;
+            var voice=door.GetComponent<AudioSource>();
+            if(igniteClip)journey.entry.feedback.PlaySymbolCollect(igniteClip,igniteVolume);
+            if(swellClip)voice.PlayOneShot(swellClip);
+            var facing=Quaternion.LookRotation(Vector3.ProjectOnPlane(Symbol.position-p.view.position,Vector3.up));
+            particles.Ignite();
+            foreach(var ring in symbolRipples){
+                ring.transform.position=Symbol.position;
+                ring.transform.rotation=Quaternion.LookRotation(Symbol.position-p.view.position,p.view.up);
+            }
+
+            for(float t=0;t<2.8f;t+=Time.unscaledDeltaTime){
+                float k=Mathf.SmoothStep(0,1,t/2.8f);
+                for(int i=0;i<symbolRipples.Length;i++){
+                    float u=(t-.24f*i)/1.35f;
+                    var ripple=symbolRipples[i];bool active=u>=0 && u<1;
+                    if(active && !ripple.enabled)particles.Scatter(p.view,i);
+                    ripple.enabled=active;
+                    ripple.transform.localScale=Vector3.one*Mathf.Lerp(.06f,1.35f,u);
+                    ripple.widthMultiplier=.028f*(1-Mathf.Clamp01(u));
+                }
+                // Retain the stair gain through ignition; only the white flash adds exposure.
+                volume.weight=0;daylight.weight=1;
+                mark.SetColor("_Face",Color.white*(1+5*k));mark.SetColor("_Edge",Color.Lerp(Color.black,Color.white,k));
+                Symbol.rotation=Quaternion.Slerp(Symbol.rotation,facing,Time.unscaledDeltaTime*3);
                 yield return null;
             }
-            flash.color=new Color(white?1:0,white?1:0,white?1:0,to);volume.weight=white?to:0;
-            if(white && to==1)exposure.postExposure.value=4;
+            if(flashClip)voice.PlayOneShot(flashClip);
         }
-        IEnumerator Depart(bool first){
-            Playing=true;
-            var entry=journey.entry;var p=entry.player;var panel=entry.board.Panel;
-            bool move=p.MovementLocked,look=p.CinematicLocked,input=panel.InputBlocked;
-            entry.sentenceRuntime.presentation.Cancel();panel.SetOpen(false);
-            p.MovementLocked=p.CinematicLocked=panel.InputBlocked=true;
-            var voice=door.GetComponent<AudioSource>();
-            try{
-                flash.transform.SetAsLastSibling();flash.color=Color.clear;flash.gameObject.SetActive(true);
-                if(first){
-                    if(igniteClip)voice.PlayOneShot(igniteClip);
-                    if(swellClip)voice.PlayOneShot(swellClip);
-                    var facing=Quaternion.LookRotation(Vector3.ProjectOnPlane(Symbol.position-p.view.position,Vector3.up));
-                    particles.Ignite();
-                    foreach(var ring in symbolRipples){
-                        ring.transform.position=Symbol.position;
-                        ring.transform.rotation=Quaternion.LookRotation(Symbol.position-p.view.position,p.view.up);
-                    }
 
-                    for(float t=0;t<2.8f;t+=Time.unscaledDeltaTime){
-                        float k=Mathf.SmoothStep(0,1,t/2.8f);
-                        for(int i=0;i<symbolRipples.Length;i++){
-                            float u=(t-.24f*i)/1.35f;
-                            var ripple=symbolRipples[i];bool active=u>=0 && u<1;
-                            if(active && !ripple.enabled)particles.Scatter(p.view,i);
-                            ripple.enabled=active;
-                            ripple.transform.localScale=Vector3.one*Mathf.Lerp(.06f,1.35f,u);
-                            ripple.widthMultiplier=.028f*(1-Mathf.Clamp01(u));
-                        }
-                        // Retain the stair gain through ignition; only the white flash adds exposure.
-                        volume.weight=0;daylight.weight=1;flash.color=Color.clear;
-                        mark.SetColor("_Face",Color.white*(1+5*k));mark.SetColor("_Edge",Color.Lerp(Color.black,Color.white,k));
-                        Symbol.rotation=Quaternion.Slerp(Symbol.rotation,facing,Time.unscaledDeltaTime*3);
-                        yield return null;
-                    }
-                    if(flashClip)voice.PlayOneShot(flashClip);
-                }
-                yield return Fade(0,1,first?.8f:.2f,first);
-                if(first)yield return new WaitForSecondsRealtime(.6f);
-                while(!entry.outdoor.Prepared)yield return null;
-                entry.outdoor.ArriveFromAscent();
-                entry.outdoor.World.IntroWord.SetCompleted();
-                Completed=true;WhiteAmount=0;veil.enabled=false;plinth.gameObject.SetActive(false);Symbol.gameObject.SetActive(false);horizon.gameObject.SetActive(false);
-                yield return Fade(1,0,first?3:.2f,first);
+        internal IEnumerator ArriveOutdoors(){
+            var route=journey.entry.outdoor;
+            yield return route.Prepare();
+            if(!route.Prepared)yield break;
+            route.ArriveFromAscent();
+            route.World.IntroWord.SetCompleted();
+            Completed=true;WhiteAmount=0;veil.enabled=false;plinth.gameObject.SetActive(false);Symbol.gameObject.SetActive(false);horizon.gameObject.SetActive(false);
+        }
+
+        IEnumerator Depart(bool first){
+            var entry=journey.entry;
+            if(entry.outdoor.Transitioning)yield break;
+            Playing=true;
+            try{
+                yield return entry.outdoor.Transitions.Run(entry,first?Color.white:Color.black,first?.8f:.2f,first?3:.2f,
+                    ArriveOutdoors(),first?IgniteSymbol():null,first?UpdateFlash:null,first?.6f:0);
             }finally{
-                volume.weight=0;flash.gameObject.SetActive(false);p.AdoptCurrentView();
-                p.MovementLocked=move;p.CinematicLocked=look;panel.InputBlocked=input;p.RestoreGameplayCursor();p.SuppressInteractionThisFrame();Playing=false;
+                volume.weight=0;
+                Playing=false;
             }
-            if(first){
+            if(first && entry.outdoor.IsOutside){
+                var panel=entry.board.Panel;
                 panel.SetOpen(true);
                 var library=panel.GetComponent<WordLibrary>();
                 if(library)library.IntroduceLight();
             }
         }
+        void UpdateFlash(float alpha){
+            // During cover, raise exposure. Once outdoors, fade out the fully exposed volume.
+            if(!Completed){exposure.postExposure.value=4*alpha;volume.weight=1;}
+            else volume.weight=alpha;
+        }
         void OnDestroy(){
-            if(flash)Destroy(flash.gameObject);
             if(profile){foreach(var part in profile.components)Destroy(part);Destroy(profile);}
             if(daylightProfile){foreach(var part in daylightProfile.components)Destroy(part);Destroy(daylightProfile);}
             if(steps)Destroy(steps);if(mark)Destroy(mark);if(haze)Destroy(haze);if(rippleInk)Destroy(rippleInk);if(veilMaterial)Destroy(veilMaterial);

@@ -37,9 +37,10 @@ namespace PuzzleApple.V5.Editor
                 Check(Mathf.Abs(room.transform.lossyScale.x-.8f)<.001f,"uniform chapter scale");
             }
             Check(Mathf.Abs(g.floor.bounds.max.y-c.floor.bounds.max.y-(p.jumpHeight-.15f))<.002f,"garden sill above actual floor");
-            Check(Mathf.Abs(v.floor.bounds.max.y-g.floor.bounds.max.y)<.002f && Mathf.Abs(v.floor.bounds.size.z-14.4f)<.002f,"room depth and flush floors");
+            Check(Mathf.Abs(v.floor.bounds.max.y-g.floor.bounds.max.y)<.002f && Mathf.Abs(v.floor.bounds.size.z-3.25f)<.002f,"room depth and flush floors");
             Check(Vector3.Distance(Vector3.Scale(c.boxFill.interior.size,c.boxFill.transform.lossyScale),Vector3.one*6)<.001f,"arrival box remains six metres");
             Check(Mathf.Abs(p.WalkMultiplier-1)<.001f,"arrival walking speed unchanged");
+            yield return ChapterChecks.FoldGalleryForCheck(e);
             VitruvianChecks.Say(e.board,"positive","world");
             while(!c.box.Opened){
                 foreach(var surface in c.box.GetComponentsInChildren<MeshRenderer>()){
@@ -71,7 +72,7 @@ namespace PuzzleApple.V5.Editor
             Check(sculpture.Length>0,"sculpture retains collision");
             Bump(p,sculpture.First(x=>x.name=="Vitruvian_Body_15k_Relaxed"),"sculpture");
             Bump(p,v.puzzle.upper.GetComponentInChildren<Collider>(),"corner mirror mechanism");
-            Check(Mathf.Abs(Vector3.Distance(v.puzzle.ball.transform.position,v.puzzle.pivot.position)-v.puzzle.height*v.puzzle.navelRatio*.8f)<.002f,"orb radius follows scale");
+            Check(Mathf.Abs(Vector3.Distance(v.puzzle.ball.transform.position,v.puzzle.pivot.position)-v.puzzle.height*v.puzzle.navelRatio*v.puzzle.transform.lossyScale.x)<.002f,"orb radius follows scale");
             VitruvianChecks.Capture(p,c.arrival.position+Vector3.up*1.55f,c.floor.bounds.center+Vector3.up*4,"chapter-scaled-gallery");
             VitruvianChecks.Capture(p,v.transform.TransformPoint(new Vector3(0,2,1)),v.puzzle.transform.TransformPoint(Vector3.up*5),"chapter-scaled-vitruvian");
             Result="PASS: removed art, uniform scale, flush jump sills, six metre box, folding bounds, smooth speed, room collisions and scaled orbit";

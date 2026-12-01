@@ -24,6 +24,15 @@ namespace PuzzleApple.V5.Outdoor
             placed.Add(this);
             CountChanged?.Invoke();
         }
+        public static void ReclaimForTransition()
+        {
+            foreach (var item in new System.Collections.Generic.List<PlayerInstance>(placed)) {
+                item.field.Remove(item.lamp);
+                item.ReturnSlot();
+                item.gameObject.SetActive(false);
+                Destroy(item.gameObject);
+            }
+        }
         public void Recover(float delay){
             if(Recovering)return;
             Recovering=true;
@@ -34,6 +43,7 @@ namespace PuzzleApple.V5.Outdoor
             lamp.enabled=false;lamp.glow.enabled=false;
             StartCoroutine(Dissolve(delay));
         }
+        void OnDisable() { if (Recovering) Destroy(gameObject); }
         IEnumerator Dissolve(float delay){
             if(delay>0)yield return new WaitForSecondsRealtime(delay);
             var size=transform.localScale;float visible=lamp.RevealAmount;

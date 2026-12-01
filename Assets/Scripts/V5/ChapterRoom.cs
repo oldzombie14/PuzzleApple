@@ -15,6 +15,7 @@ namespace PuzzleApple.V5
         public Transform paintingFixture;
         public Renderer paintingLens;
         public Light paintingSpot;
+        public FramedPainting framedPainting;
         public bool floatingLamp;
         Vector3 hoverOrigin;
         float hoverPhase;
@@ -61,7 +62,8 @@ namespace PuzzleApple.V5
             bounds.Expand(new Vector3(2*motor.skinWidth,-.2f,2*motor.skinWidth));
             return boxFill.Contains(bounds.min) && boxFill.Contains(bounds.max);
         }
-        Vector3 direction=new Vector3(-.6f,-.65f,.45f).normalized;
+        Vector3 direction;
+        LampBody lampBody;
         MaterialPropertyBlock properties;
         Color emission;
         RoomLighting introLighting;
@@ -70,7 +72,15 @@ namespace PuzzleApple.V5
         {
             Entry=owner;
             paintings=gameObject.scene.GetRootGameObjects().SelectMany(root=>root.GetComponentsInChildren<ChapterPaintingLight>(true)).ToArray();
-            if(lamp)hoverOrigin=lamp.position;
+            if(lamp)
+            {
+                if (!lampBody)
+                {
+                    lampBody=lamp.GetComponent<LampBody>();
+                    direction=lampBody.StartDirection();
+                }
+                hoverOrigin=lamp.position;
+            }
             if(box)introLighting=FindFirstObjectByType<RoomLighting>(FindObjectsInactive.Include);
             foreach(var root in gameObject.scene.GetRootGameObjects())
                 foreach(var source in root.GetComponentsInChildren<Light>(true))
@@ -99,6 +109,7 @@ namespace PuzzleApple.V5
             if(luminous)emission=luminous.sharedMaterial.GetColor("_EmissionColor");
             if(lamp)Physics.IgnoreCollision(lamp.GetComponent<Collider>(),entry.player.GetComponent<CharacterController>());
             SentenceSceneBindings.BindChapter(this);
+            if (framedPainting) framedPainting.Bind(this);
         }
         public bool LightWouldChange(bool on)=>lights.Exists(l=>(l.inside||box&&box.Progress>0)&&(on?l.level<.999f:l.level>.001f));
         public void SetLight(bool on)
@@ -213,6 +224,16 @@ namespace PuzzleApple.V5
             }
             properties.Clear();
         }
+        public string WordAt(RaycastHit hit, out Renderer lightSurface)
+        {
+            if (framedPainting && hit.collider == framedPainting.pickSurface)
+            {
+                // The sun is already exposed in the canvas texture. Keep the normal reticle-centred snapshot.
+                lightSurface = null;
+                return framedPainting.WordAt(hit.textureCoord);
+            }
+            return WordAt(hit.collider, out lightSurface);
+        }
         public string WordAt(Collider hit,out Renderer lightSurface)
         {
             lightSurface=null;
@@ -281,7 +302,7 @@ namespace PuzzleApple.V5
                 return;
             }
             Vector3 travel=descend?Vector3.down:direction;
-            float step=entry.chamberLight.moveSpeed*Time.fixedDeltaTime;
+            float step=lampBody.driftSpeed*Time.fixedDeltaTime;
             if(descend && MotionOutput!=null && floor){
                 float toFloor=lamp.position.y-floor.bounds.max.y;
                 step=MotionOutput.DirectedStep(step,Mathf.Max(0,toFloor),Time.fixedDeltaTime);
@@ -289,7 +310,7 @@ namespace PuzzleApple.V5
             if(lamp.SweepTest(travel,out var hit,step+.015f,QueryTriggerInteraction.Ignore))
             {
                 step=Mathf.Clamp(hit.distance-.015f,0,step);
-                if(wander)direction=Vector3.Reflect(direction,hit.normal).normalized;
+                if(wander)LampBody.Bounce(ref direction,hit.normal);
             }
             lamp.MovePosition(lamp.position+travel*step);
         }

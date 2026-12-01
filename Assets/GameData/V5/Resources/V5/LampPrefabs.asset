@@ -1,0 +1,22 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ea98292570a94e240bd0a3f60837e521, type: 3}
+  m_Name: LampPrefabs
+  m_EditorClassIdentifier: Assembly-CSharp::PuzzleApple.V5.LampPrefabs
+  cube: {fileID: 4323309686463059610, guid: 49d246440c1baa74d867f6b350efbccd, type: 3}
+  sphere: {fileID: 3644132982981423412, guid: 652536e0d06abba419c0066339ccf0e4, type: 3}
+  octahedron: {fileID: 5731966092256601384, guid: c58b4102d23445d4288825d0f6c3d1d7, type: 3}
+  tutorialExitSphere: {fileID: 6875787863942646556, guid: a88fe60634e008349a55ea40f3d8d490, type: 3}
+  driftingCube: {fileID: 998162419351619492, guid: c257ed35cde54a241a60b15b79a28027, type: 3}
+  createdCube: {fileID: 8958088427887025659, guid: a09639d55ec9993438cd54c441f45091, type: 3}
+  createdSphere: {fileID: 5941823940133777721, guid: 3d1a8ceda50e60341aeccf2ba6a7c9a3, type: 3}
+  createdOctahedron: {fileID: 9100886057940681001, guid: 4b76167ee48b0e64bbd3dd6e5f94628e, type: 3}

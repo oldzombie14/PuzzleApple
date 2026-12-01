@@ -14,10 +14,25 @@ Shader "PuzzleApple/V5/World Surface"
         [HideInInspector] _UseInkRoomBounds("Shared inner ink boundary",Float)=0
         [HideInInspector] _InkRoomMin("Inner ink minimum",Vector)=(0,0,0,0)
         [HideInInspector] _InkRoomMax("Inner ink maximum",Vector)=(0,0,0,0)
+        [HideInInspector] _InkDoorway("Floor doorway axis and half-width",Vector)=(0,0,0,0)
+        [HideInInspector] _HandledDoorFloor("Doorway floor half-width and inner lip (local)",Vector)=(0,0,0,0)
+        [HideInInspector] _DoorLining("Door jamb or lintel",Float)=0
+        [HideInInspector] _HandledDoorMouth("Door opening half-width and lintel (local)",Vector)=(0,0,0,0)
+        [HideInInspector] _HingeWallCut("Jamb normal and hinge axis offset",Vector)=(0,0,0,0)
         _InkColor("Edge ink multiplier",Color)=(0,0,0,1)
         [Enum(Scene surface,0,Corridor surface,1,Room effects,2)] _SurfaceMode("Surface effects",Float)=0
+        [HideInInspector] _PlatformPathWeight("Platform in corridor",Float)=0
+        [HideInInspector] _PlatformPathLevel("Platform path brightness",Float)=1
+        [HideInInspector] _PlatformFloorGlow("Whole platform illumination",Float)=0
+        [HideInInspector] _PlayableFloor("Floor illumination (1 top, 2 whole platform)",Float)=0
+        [HideInInspector] _MirrorFrameGlow("Mirror frame emission",Float)=0
         _CorridorFill("Corridor visibility fill",Range(0,1))=.35
         _CorridorLight("Corridor lighting",Range(0,1))=1
+        [HideInInspector] _PassageFloorBlend("Open end reaches, floor length and wall depth (metres)",Vector)=(0,0,0,0)
+        [HideInInspector] _StairBlendAxis("Distance from first tread",Vector)=(0,0,0,0)
+        [HideInInspector] _StairBlendLength("Stair to path transition (metres)",Float)=0
+        [HideInInspector] _StairRoomSample("Room lighting at the stair opening",Vector)=(0,0,0,0)
+        [HideInInspector] _JoinedTread("Back edge continues into the landing",Float)=0
         _CorridorPureWhite("Pure white corridor trial",Range(0,1))=0
         _LightSteps("Room lighting bands",Range(2,8))=4
         _LightStepBlend("Room lighting band strength",Range(0,1))=0
@@ -36,6 +51,8 @@ Shader "PuzzleApple/V5/World Surface"
         [HideInInspector] _Dissolve("Surface fade",Range(0,1))=0
         [HideInInspector] _RoomExitWidth("Far doorway opening",Float)=0
         [HideInInspector] _ChargeDoorEmission("Charge door emission",Float)=0
+        _ChargeDoorEmissionTint("Lit charge door tint",Color)=(1,1,1,1)
+        [HideInInspector] _DoorDiffuseFill("Door diffuse fill",Range(0,1))=0
         [HideInInspector] _NicheFillAnchor("Room-side fill sample",Vector)=(0,0,0,0)
         [HideInInspector] _IsDoorLeaf("Door leaf",Float)=0
         [HideInInspector] _TwoSidedDoor("Matching door faces",Float)=0
@@ -48,6 +65,8 @@ Shader "PuzzleApple/V5/World Surface"
         [HideInInspector] _BumpScale("Normal scale",Float)=1
         [HideInInspector] _OcclusionStrength("Occlusion",Float)=1
         [HideInInspector] _LiningShade("Passage lining shade",Range(0,1))=0
+        [HideInInspector] _BlackExitSill("Track exit in floor coordinates",Vector)=(0,0,0,0)
+        [HideInInspector] _BracketNotch("Bracket inside elbow",Vector)=(0,0,0,0)
         [HideInInspector] _RoomShellInward("Room interior face",Vector)=(0,0,0,0)
         [HideInInspector] _PassageCover("Fading aperture cover",Float)=0
         [HideInInspector] _PassageOpacity("Aperture opacity",Range(0,1))=1
@@ -88,17 +107,24 @@ Shader "PuzzleApple/V5/World Surface"
             #define _ENVIRONMENTREFLECTIONS_OFF
             #include "Packages/com.unity.render-pipelines.universal/Shaders/LitInput.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/Shaders/LitForwardPass.hlsl"
+            float4 _BlackExitSill,_BracketNotch;
             float4 _RoomShellInward,_InteriorNormal,_PanelSize,_InteriorTint,_InteriorEdgeMin,_InteriorEdgeMax;
             float _ClosedWeight,_DarkLevel,_SeamCore,_CoreWidthPixels;
             #include "SentenceGlow.hlsl"
-            float _LiningShade,_PlayableFloor;
+            float _LiningShade,_PlayableFloor,_MirrorFrameGlow;
             float _EdgeWidth,_SculptureRelief;
             float _UseInkRoomBounds;
+            float4 _HandledDoorFloor,_HandledDoorMouth,_HingeWallCut;
+            float _DoorLining;
             float _PassageCover,_PassageOpacity,_CorridorLight;
             float4 _PassageOrigin,_PassageRight,_PassageUp,_PassageSize;
-            float4 _InkRoomMin,_InkRoomMax;
+            float4 _PassageFloorBlend;
+            float4 _StairBlendAxis,_StairRoomSample;
+            float _JoinedTread,_StairBlendLength;
+            float4 _InkRoomMin,_InkRoomMax,_InkDoorway;
             float4 _InkColor,_NicheFillAnchor;
-            float _ChargeDoorEmission;
+            half4 _ChargeDoorEmissionTint;
+            float _ChargeDoorEmission,_DoorDiffuseFill,_PlatformPathWeight,_PlatformPathLevel,_PlatformFloorGlow;
             // Per-room diffuse fill from RoomLightBalance (world AABBs, linear colour).
             float4 _RoomFillMin[4],_RoomFillMax[4],_RoomFillColor[4];
             float _RoomFillCount;
@@ -110,6 +136,27 @@ Shader "PuzzleApple/V5/World Surface"
             }
             #include "WorldSurfaceEffects.hlsl"
             #include "BoxImmersionRipple.hlsl"
+            #include "SurfaceInk.hlsl"
+            half3 MatteLighting(InputData lighting, SurfaceData surface)
+            {
+                half3 color=UniversalFragmentPBR(lighting,surface).rgb;
+                float peak=max(color.r,max(color.g,color.b));
+                if(peak>.65)color*=(.65+.3*(1-exp(-(peak-.65)/.3)))/peak;
+                return color;
+            }
+            float HingeInk(float3 p, float3 normalOS, float3 positionWS)
+            {
+                // The caps meet the side of Unity's cylinder at local y = +/-1.
+                float capRim=InkDistancePx(.5-length(p.xz));
+                float end=InkDistancePx(1-abs(p.y));
+                float3 viewOS=TransformWorldToObjectDir(GetWorldSpaceViewDir(positionWS),false);
+                float facing=dot(normalOS.xz,viewOS.xz)/max(length(viewOS.xz),1e-6);
+                float contour=InkDistancePx(facing*facing);
+                // Ink the line where the fixed cylinder enters the jamb.
+                float3 fromAxis=positionWS-TransformObjectToWorld(float3(0,p.y,0));
+                contour=min(contour,InkDistancePx(dot(fromAxis,_HingeWallCut.xyz)+_HingeWallCut.w));
+                return SurfaceStroke(abs(normalOS.y)>.5 ? capRim : min(end,contour),_EdgeWidth);
+            }
             void InteriorFragment(Varyings input,out half4 result:SV_Target)
             {
                 UNITY_SETUP_INSTANCE_ID(input);
@@ -121,6 +168,10 @@ Shader "PuzzleApple/V5/World Surface"
                     clip(min(_PassageSize.x*.5-abs(x),min(y,_PassageSize.y-y)));
                 }
                 float3 p=TransformWorldToObject(input.positionWS);
+                if(_BlackExitSill.x>0 && abs(p.x)<=_BlackExitSill.x && p.z>=_BlackExitSill.y){
+                    result=half4(0,0,0,1);
+                    return;
+                }
                 float3 normalOS=TransformWorldToObjectNormal(input.normalWS);
                 // Exterior and thickness faces occlude the interior just like the black corridor surround.
                 if(dot(_RoomShellInward.xyz,_RoomShellInward.xyz)>.5 && dot(normalOS,_RoomShellInward.xyz)<.5)
@@ -150,13 +201,12 @@ Shader "PuzzleApple/V5/World Surface"
                 InitializeInputData(input,surface.normalTS,lighting);
                 InitializeBakedGIData(input,lighting);
                 ApplyRoomFill(_NicheFillAnchor.w>.5?_NicheFillAnchor.xyz:input.positionWS,lighting);
-                result=UniversalFragmentPBR(lighting,surface);
-                // Roll off close point-light hotspots on matte surfaces. Keep HDR bloom
-                // on the dedicated lamp shaders rather than turning white walls into lamps.
-                float peak=max(result.r,max(result.g,result.b));
-                if(peak>.65)result.rgb*=(.65+.3*(1-exp(-(peak-.65)/.3)))/peak;
+                lighting.bakedGI+=_DoorDiffuseFill;
+                bool whitePath=_SurfaceMode==1&&!roomFace&&_CorridorPureWhite>.5;
+                result=half4(1,1,1,1);
+                if(!whitePath)result.rgb=MatteLighting(lighting,surface);
                 if(_LiningShade>0)result.rgb=(result.rgb+FloorSentenceGlow(input.positionWS))*_LiningShade;
-                if((dot(_RoomShellInward.xyz,_RoomShellInward.xyz)>.5||_PlayableFloor>.5)&&input.normalWS.y>.9)result.rgb+=FloorSentenceGlow(input.positionWS);
+                if(_SurfaceMode!=1 && (dot(_RoomShellInward.xyz,_RoomShellInward.xyz)>.5||_PlayableFloor>.5)&&input.normalWS.y>.9)result.rgb+=FloorSentenceGlow(input.positionWS);
                 if(_SurfaceMode==2||roomFace)
                 {
                     float luminance=dot(result.rgb,float3(.2126,.7152,.0722));
@@ -170,19 +220,60 @@ Shader "PuzzleApple/V5/World Surface"
                     // Ink and carving stay crisp instead of being swallowed by lighting bands.
                     if(_SurfaceMode==2)result.rgb*=RoomSurfaceEffects(input.positionWS);
                 }
-                if(_SurfaceMode==1&&!roomFace&&_CorridorPureWhite>.5)result.rgb=1;
+                float pathLight=_CorridorLight;
+                float roomWeight=0;
+                float3 roomFloorSample=input.positionWS;
+                bool passageFloor=_SurfaceMode==1 && _PlayableFloor>.5 && normalOS.y>.9 && _PassageFloorBlend.z>0;
+                float stairDistance=dot(input.positionWS,_StairBlendAxis.xyz)+_StairBlendAxis.w;
+                if(_StairBlendLength>0 && _PlayableFloor>.5 && input.normalWS.y>.9 && stairDistance<_StairBlendLength && (_SurfaceMode!=1 || passageFloor))
+                {
+                    half3 pathFinish=result.rgb;
+                    if(_SurfaceMode!=1)
+                    {
+                        pathFinish=1;
+                        if(_CorridorPureWhite<.5)
+                        {
+                            surface.emission=_CorridorFill;
+                            pathFinish=MatteLighting(lighting,surface);
+                        }
+                    }
+                    roomFloorSample=_StairRoomSample.xyz;
+                    ApplyRoomFill(roomFloorSample,lighting);
+                    surface.emission=0;
+                    half3 roomFloor=MatteLighting(lighting,surface);
+                    roomWeight=1-smoothstep(0,_StairBlendLength,stairDistance);
+                    result.rgb=lerp(pathFinish*pathLight,roomFloor,roomWeight);
+                    if(_SurfaceMode!=1 && input.normalWS.y>.9)result.rgb+=FloorSentenceGlow(input.positionWS);
+                    pathLight=1;
+                }
+                else if(passageFloor)
+                {
+                    bool nearStart=p.z<0;
+                    float reach=nearStart?_PassageFloorBlend.x:_PassageFloorBlend.y;
+                    float distance=(.5-abs(p.z))*_PassageFloorBlend.z;
+                    if(reach>0 && distance<reach)
+                    {
+                        // Sample the same room fill across the mouth, keeping direct lights at the actual floor pixel.
+                        float3 axis=TransformObjectToWorldDir(float3(0,0,nearStart?-1:1));
+                        roomFloorSample=input.positionWS+axis*(distance+_PassageFloorBlend.w);
+                        ApplyRoomFill(roomFloorSample,lighting);
+                        surface.emission=0;
+                        half3 roomFloor=MatteLighting(lighting,surface);
+                        roomWeight=1-smoothstep(0,reach,distance);
+                        result.rgb=lerp(result.rgb*pathLight,roomFloor,roomWeight);
+                        pathLight=1;
+                    }
+                }
                 if(_RoundOutline>.5 && _RoundOutline<1.5)
                 {
                     float key=dot(normalize(normalOS),normalize(float3(-.55,.75,-.38)));
                     // The handle has exactly two tones with a hard light/shadow boundary.
-                    result.rgb=step(0,key);
+                    result.rgb*=step(0,key);
                 }
                 if(_IsDoorLeaf>1.5)result.rgb+=.60*max(DoorSentenceGlow(3), DoorSentenceGlow(4));
-                else if(_SurfaceMode==1)
-                {
-                    if(_IsDoorLeaf>.5)result.rgb+=(2.25*max(DoorSentenceGlow(1),DoorSentenceGlow(2)));
-                    else if(normalOS.y>.9)result.rgb+=FloorSentenceGlow(input.positionWS);
-                }
+                else if(_IsDoorLeaf>.5)result.rgb+=2.25*max(DoorSentenceGlow(1),DoorSentenceGlow(2));
+                if(_PlatformPathWeight>0)result.rgb=lerp(result.rgb,_PlatformPathLevel.xxx,_PlatformPathWeight);
+                result.rgb+=_P5FloorGlowStrength*_PlatformFloorGlow;
                 float3 inward=TransformObjectToWorldNormal(_InteriorNormal.xyz);
                 float interior=step(.99,dot(normalize(input.normalWS),normalize(inward)));
                 // Cube object coordinates travel with each folding panel. Distances are metres,
@@ -192,6 +283,11 @@ Shader "PuzzleApple/V5/World Surface"
                 float3 face=abs(normalOS);
                 float2 q=face.y>.5?p.xz:(face.x>.5?p.zy:p.xy);
                 float d=min(.5-abs(q.x),.5-abs(q.y));
+                // The walking surface continues through the opening without a transverse seam.
+                if(passageFloor && ((p.z<0?_PassageFloorBlend.x:_PassageFloorBlend.y)>0 || (p.z<0 && _StairBlendLength>0)))d=.5-abs(q.x);
+                // The back of the top tread and the sill share a plane. Keep its front and side edges.
+                if(_JoinedTread>.5 && face.y>.5 && p.z>0)
+                    d=.5-abs(q.x);
                 if(_SculptureRelief>0){
                     float key=dot(normalize(normalOS),normalize(float3(-.48,.72,.5)));
                     result.rgb*=lerp(1,lerp(.36,1.4,smoothstep(-.85,.8,key)),_SculptureRelief);
@@ -210,21 +306,54 @@ Shader "PuzzleApple/V5/World Surface"
                     float3 boundary=min(input.positionWS-_InkRoomMin.xyz,_InkRoomMax.xyz-input.positionWS);
                     float3 n=abs(normalize(input.normalWS));
                     d=n.y>.5?min(boundary.x,boundary.z):(n.x>.5?min(boundary.y,boundary.z):min(boundary.x,boundary.y));
+                    if(n.y>.5 && _InkDoorway.w>0){
+                        float3 offset=input.positionWS-(_InkRoomMin.xyz+_InkRoomMax.xyz)*.5;
+                        d=max(d,_InkDoorway.w-abs(dot(offset,_InkDoorway.xyz)));
+                    }
                 }
-                float inkPixel=max(length(float2(ddx(d),ddy(d))),.000001);
                 // Each adjacent face supplies half the total screen-space stroke.
-                float ink=(_UseInkRoomBounds>.5?saturate(_EdgeWidth*.5+.5-abs(d)/inkPixel):
-                    1-smoothstep(0,max(fwidth(d)*_EdgeWidth,.000001),d))*step(.001,_EdgeWidth);
-                if(_IsDoorLeaf>1.5 && normalOS.z<-.5)
+                float ink=SurfaceStroke(InkDistancePx(d),.5*_EdgeWidth);
+                if(dot(_HingeWallCut.xyz,_HingeWallCut.xyz)>.5)ink=HingeInk(p,normalOS,input.positionWS);
+                else if((_IsDoorLeaf==1 && _RoundOutline<.5) || _DoorLining>0)
+                {
+                    float edge=min(InkDistancePx(.5-abs(q.x)),InkDistancePx(.5-abs(q.y)));
+                    ink=face.z>.5 ? SurfaceStroke(edge,_DoorLining>0 ? .5*_EdgeWidth : _EdgeWidth) : 0;
+                }
+                else if(_HandledDoorMouth.x>0 && face.z>.5){
+                    // At an oblique view the room face may completely occlude one face of the lining.
+                    float2 pixel=InkPixelSize(p.xy);
+                    float2 beyond=float2(abs(p.x)-_HandledDoorMouth.x,p.y-_HandledDoorMouth.y);
+                    ink=max(ink,SurfaceStroke(length(max(beyond/pixel,0)),.65*_EdgeWidth));
+                }
+                else if(_HandledDoorFloor.x>0 && face.y>.5){
+                    float jamb=abs(p.x)-_HandledDoorFloor.x;
+                    float jambPx=InkDistancePx(jamb);
+                    if(_UseInkRoomBounds>.5 && p.z<0){
+                        // Floor-wall ink turns into the cut and follows each jamb to the recessed door.
+                        if(jamb<0)ink=0;
+                        if(p.z<=_HandledDoorFloor.y && jamb<=0)ink=max(ink,SurfaceStroke(jambPx,.65*_EdgeWidth));
+                    }
+                    if(_SurfaceMode==1 && p.z>0)
+                        ink=SurfaceStroke(InkDistancePx(.5-abs(q.x)),.5*_EdgeWidth);
+                }
+                else if(_IsDoorLeaf>1.5 && normalOS.z<-.5)
                 {
                     // A continuous hairline where the slab meets the reveal, including at oblique angles.
-                    float2 dx=ddx(p.xy),dy=ddy(p.xy);
-                    float2 pixels=(.5-abs(p.xy))/max(sqrt(dx*dx+dy*dy),1e-6);
-                    ink=.7*saturate(1.8*_ScaledScreenParams.y/720+.5-min(pixels.x,pixels.y));
+                    float2 pixels=(.5-abs(q))/InkPixelSize(q);
+                    float width=1.8*_ScaledScreenParams.y/720;
+                    ink=.7*SurfaceStroke(min(pixels.x,pixels.y),width);
+                }
+                if(_BracketNotch.w>0 && face.x>.5){
+                    // On the broad L-shaped sides, outline the two real edges of the inside elbow.
+                    float2 pixel=InkPixelSize(p.yz);
+                    float outer=min((.5-abs(p.y))/pixel.x,(.5-abs(p.z))/pixel.y);
+                    float inner=length(max(float2(p.y-_BracketNotch.x,_BracketNotch.y-p.z)/pixel,0));
+                    ink=SurfaceStroke(min(outer,inner),.5*_EdgeWidth);
                 }
                 if(!roomFace)result.rgb*=lerp(float3(1,1,1),_InkColor.rgb,ink);
-                if((_RoundOutline<.5||_RoundOutline>1.5)&&!(_SurfaceMode==1&&!roomFace&&_CorridorPureWhite>.5))result.rgb=MixFog(result.rgb,lighting.fogCoord);
-                result.rgb+=_ChargeDoorEmission;
+                if(!whitePath)result.rgb=MixFog(result.rgb,lighting.fogCoord);
+                result.rgb+=_ChargeDoorEmission*_ChargeDoorEmissionTint.rgb;
+                result.rgb+=_MirrorFrameGlow;
                 float3 edges=min(p-_InteriorEdgeMin.xyz,_InteriorEdgeMax.xyz-p)*_PanelSize.xyz;
                 float3 axis=abs(_InteriorNormal.xyz);
                 float distance=axis.x>.5?min(edges.y,edges.z):(axis.y>.5?min(edges.x,edges.z):min(edges.x,edges.y));
@@ -240,7 +369,14 @@ Shader "PuzzleApple/V5/World Surface"
                 result.rgb=lerp(result.rgb,localLight,saturate(_ClosedWeight)*interior);
                 if(input.normalWS.y>.9 && abs(input.positionWS.y-_P5BoxWavePhase.y)<.18)
                     result.rgb=BoxImmersionRipple(result.rgb,input.positionWS.xz);
-                if(_SurfaceMode==1&&!roomFace)result.rgb*=_CorridorLight;
+                if(_SurfaceMode==1&&!roomFace){
+                    result.rgb*=pathLight;
+                    if(_IsDoorLeaf<.5 && _PlayableFloor>.5 && (normalOS.y>.9 || _PlayableFloor>1.5)){
+                        float glow=FloorSentenceGlow(input.positionWS);
+                        if(roomWeight>0)glow=lerp(glow,FloorSentenceGlow(roomFloorSample),roomWeight);
+                        result.rgb+=glow*lerp(1,_InkColor.rgb,ink);
+                    }
+                }
                 result.a=saturate(1-_Dissolve);
                 if(_PassageCover>.5)result.a*=_PassageOpacity;
             }

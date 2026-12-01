@@ -72,9 +72,13 @@ namespace PuzzleApple.V5.Cognition
         public void OnPointerDown(PointerEventData e)
         {
             if (board.Panel.InputBlocked) return;
-            start = board.ScreenToBoard(e.position);
             if (RemoveSelectedAt(e)) return;
-            if (e.button != PointerEventData.InputButton.Left) return;
+            if (e.button == PointerEventData.InputButton.Left) PressBackground(e.position);
+        }
+
+        internal void PressBackground(Vector2 screen)
+        {
+            start = board.ScreenToBoard(screen);
             moveSelection = Selected >= 0 && SelectionBounds().Contains(start);
             if (!moveSelection) Clear();
         }
@@ -115,7 +119,7 @@ namespace PuzzleApple.V5.Cognition
         Rect Bounds(int id, bool includePadding = false)
         {
             var root = board.GroupRect(id);
-            var bounds = includePadding ? board.SelectionFrameBounds(id) : board.GroupContentBounds(id);
+            var bounds = includePadding ? board.SelectionFrameBounds(id) : board.GroupContentBounds(id,fitToInkHeight:true);
             Vector2 min = board.Surface.InverseTransformPoint(root.TransformPoint(bounds.min));
             Vector2 max = board.Surface.InverseTransformPoint(root.TransformPoint(bounds.max));
             return Rect.MinMaxRect(min.x, -max.y, max.x, -min.y);

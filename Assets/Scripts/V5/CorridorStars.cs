@@ -19,8 +19,19 @@ namespace PuzzleApple.V5
             Bounds tunnel, road;
             public StarLight light = new StarLight { size = 1, targetOn = true };
             public float height;
+            public const float FadeInSeconds = 1.5f;
+            public float fadeOutSeconds;
             public float Opacity => Mathf.SmoothStep(0,1,light.size/.3f);
             public float FlightOpacity => flightOpacity;
+            public float FitAtEndWall(float clearance, Vector3 corridorAxis, float haloRadius)
+            {
+                float radius = renderer.localBounds.extents.magnitude;
+                if (halo) radius = Mathf.Max(radius, .707107f * haloRadius);
+                // A billboard parallel to the wall needs little depth clearance.
+                if (faces == null) radius *= Vector3.Cross(shape.forward, corridorAxis).magnitude;
+                float fadeWidth = height * Mathf.Max(.25f, radius);
+                return Mathf.Clamp01(clearance / fadeWidth);
+            }
             public void SetFlightBounds(float pathLength, float pathWidth, float doorHeight)
             {
                 // Reserve space for the fully grown star at any orientation.
@@ -68,13 +79,16 @@ namespace PuzzleApple.V5
                 travel=0;
                 UpdateRoadContact();
             }
-            public float AdvanceFlight(bool moving, float delta, float visualDelta)
+            public float AdvanceFlight(bool moving, float delta, float visualDelta, Vector3 viewer)
             {
                 if (moving) travel = Mathf.Min(roadContact,travel+speed*delta);
                 shape.localPosition = home + direction * travel;
-                // Crossing the tunnel boundary starts a one-metre fade. Inside it,
-                // only an imminent road contact can attenuate the flight.
+                // Fade beyond the tunnel only once the star also leaves the near field.
+                // Road contact still fades at any distance from the viewer.
+                const float nearFlightRadius = 12f;
                 float outside = Mathf.Sqrt(tunnel.SqrDistance(shape.localPosition));
+                if (outside > 0)
+                    outside = Mathf.Min(outside, Vector3.Distance(shape.position, viewer) - nearFlightRadius);
                 float target = (1-Mathf.SmoothStep(0,1,outside)) *
                     Mathf.SmoothStep(0,1,(roadContact-travel)/.65f);
                 flightOpacity = Mathf.MoveTowards(flightOpacity,target,visualDelta);
@@ -117,12 +131,12 @@ namespace PuzzleApple.V5
 
             public float TwinkleSize()
             {
-                const float ramp = 1.5f;
                 // The dark hold straddles the wrap; split the non-ramping time
                 // equally between full brightness and darkness.
-                float halfDarkHold = (light.period - 2*ramp) * .25f;
-                float fromDark = Mathf.Min(light.age,light.period-light.age) - halfDarkHold;
-                return Mathf.SmoothStep(0,1,fromDark/ramp);
+                float halfDarkHold = (light.period - FadeInSeconds - fadeOutSeconds) * .25f;
+                float rising = (light.age - halfDarkHold) / FadeInSeconds;
+                float falling = (light.period - halfDarkHold - light.age) / fadeOutSeconds;
+                return Mathf.SmoothStep(0,1,Mathf.Min(rising, falling));
             }
         }
 
@@ -187,7 +201,17 @@ namespace PuzzleApple.V5
         bool parked;
         Vector3 GatherPoint(int id){
             float angle=(id+.5f)*Mathf.PI*2/stars.Length;
-            return new Vector3(Mathf.Sin(angle)*(journey.PathWidth*.5f+.4f),2+Mathf.Cos(angle)*1.75f,journey.pathLength-.7f-(id%3)*.12f);
+            var door = journey.Door;
+            float depth = .7f + (id % 3) * .12f;
+            // When the leaf opens into Room2, gather at the part still reachable from the corridor.
+            float along = door.localPosition.x + Mathf.Sin(angle)*(door.localScale.x*.5f+.4f);
+            float intoRoom = Vector3.Dot(door.right,journey.Root.forward);
+            if(intoRoom>0) along=Mathf.Min(along,depth/intoRoom);
+            Vector3 point = door.parent.position + door.right*along
+                + door.up * (door.localPosition.y+.1f+Mathf.Cos(angle)*(door.localScale.y*.5f-.15f)) - door.forward*depth;
+            var local = transform.InverseTransformPoint(point);
+            local.z = Mathf.Min(local.z, journey.WhiteDoorZ - depth);
+            return local;
         }
         public bool NeedsGather{
             get{
@@ -198,7 +222,8 @@ namespace PuzzleApple.V5
         }
         MaterialPropertyBlock glow;
         public StarGlowStyle glowStyle;
-        Material haloInk;
+        Material haloInk, softStarInk;
+        float haloBoundsRadius;
         PassageJourney journey;
         Vector4 depthPlane;
         float visibleLength;
@@ -224,13 +249,15 @@ namespace PuzzleApple.V5
         public bool WouldChange(bool on) => Settling(on);
         public bool Settling(bool on) => Brightness!=(on?1:0) || SwitchPending(on);
         public ObservableBehaviour Observation { get; private set; }
+        internal PassageJourney.LightSpace Space {get;private set;}
         public bool Moving => journey && journey.entry.sentenceRuntime && !journey.entry.sentenceRuntime.MotionFrozen &&
-            journey.DemonstrationLampMoving(MotionOutput,true,-1,this==journey.Stars?PassageJourney.LightSpace.FirstPath:PassageJourney.LightSpace.ReturnPath);
+            journey.DemonstrationLampMoving(MotionOutput,true,-1,Space);
 
         public void Bind(PassageJourney owner, float startZ, float doorHeight, float entranceThickness,
-            Material pathMaterial, Material edgeMaterial)
+            Material pathMaterial, Material edgeMaterial, PassageJourney.LightSpace space)
         {
             journey = owner;
+            Space = space;
             pathInk = pathMaterial;
             edgeInk = edgeMaterial;
             Observation = gameObject.AddComponent<ObservableBehaviour>();
@@ -238,6 +265,7 @@ namespace PuzzleApple.V5
             transform.SetParent(owner.Root, false);
             transform.localPosition = Vector3.forward * startZ;
             glow = new MaterialPropertyBlock();
+            glow.SetFloat("_FogInfluence", 0);
             var axis = transform.forward;
             float near = entranceThickness * .5f;
             depthPlane = new Vector4(axis.x,axis.y,axis.z,-Vector3.Dot(axis,transform.position)-near);
@@ -246,7 +274,6 @@ namespace PuzzleApple.V5
             glow.SetFloat("_CorridorLength",visibleLength);
             var renderers = GetComponentsInChildren<MeshRenderer>(true);
             if(!glowStyle)glowStyle=StarGlowStyle.Load();
-            haloInk=new Material(Resources.Load<Shader>("V5/StarHalo"));
             stars = new Star[renderers.Length];
             var hulls = new Dictionary<Mesh,Plane[]>();
             for (int i = 0; i < renderers.Length; i++)
@@ -257,9 +284,12 @@ namespace PuzzleApple.V5
                     shape = renderer.transform,
                     home = renderer.transform.localPosition,
                     renderer = renderer,
-                    height = renderer.transform.localScale.y,
-                    light = new StarLight { period = Random.Range(5.5f, 8.5f), size = 1, targetOn = true }
+                    height = renderer.transform.localScale.y
                 };
+                star.fadeOutSeconds = Mathf.Lerp(1.5f, 3f, Mathf.InverseLerp(.37f, 1.4f, star.height));
+                // Preserve the original random 1.25–2.75 second bright and dark holds.
+                float holdSeconds = Random.Range(1.25f, 2.75f);
+                star.light.period = 2 * holdSeconds + Star.FadeInSeconds + star.fadeOutSeconds;
                 var mesh = renderer.GetComponent<MeshFilter>().sharedMesh;
                 if (mesh.bounds.size.z > .001f)
                 {
@@ -280,7 +310,16 @@ namespace PuzzleApple.V5
                     star.shape.localRotation = Quaternion.Euler(0,(i*137.5f)%360,0);
                 }
                 star.light.age = Random.Range(0f, star.light.period);
-                star.halo=StarGlowStyle.CreateHalo(star.shape,haloInk);
+                if (star.faces == null && glowStyle && glowStyle.diamondHalo)
+                {
+                    if (!softStarInk) softStarInk = StarGlowStyle.CreateSoftStarMaterial();
+                    renderer.sharedMaterial = softStarInk;
+                }
+                else
+                {
+                    if (!haloInk) haloInk = new Material(Resources.Load<Shader>("V5/StarHalo"));
+                    star.halo = StarGlowStyle.CreateHalo(star.shape,haloInk);
+                }
                 star.light.size = star.TwinkleSize();
                 star.SetFlightBounds(owner.pathLength,owner.PathWidth,doorHeight);
                 stars[i] = star;
@@ -301,13 +340,27 @@ namespace PuzzleApple.V5
             if(edgeInk)edgeInk.SetFloat("_Visibility",Mathf.Lerp(.09f,1,level));
         }
         void LateUpdate() => UpdateStars(true);
+        void UpdateSoftStarStyle()
+        {
+            if (!softStarInk || !glowStyle) return;
+            float radius = Mathf.Max(1, glowStyle.haloRadius);
+            glowStyle.SetSoftHalo(glow);
+            if (radius == haloBoundsRadius) return;
+            haloBoundsRadius = radius;
+            foreach (var star in stars)
+            {
+                if (star.halo) continue;
+                star.renderer.localBounds = glowStyle.SoftStarBounds(star.shape.GetComponent<MeshFilter>().sharedMesh.bounds);
+            }
+        }
         void UpdateStars(bool advance)
         {
             EmissionLevel = 0;
             if(!journey || stars==null)return;
+            UpdateSoftStarStyle();
             bool visible=journey.isActiveAndEnabled&&
                 (!journey.entry.portableClosure||!journey.entry.portableClosure.Isolated);
-            Color emission=Color.white*((glowStyle?glowStyle.emission:1f)*journey.entry.sentenceRuntime.LampBoost(this==journey.Stars?PassageJourney.LightSpace.FirstPath:PassageJourney.LightSpace.ReturnPath));
+            Color emission=Color.white*((glowStyle?glowStyle.emission:1f)*journey.entry.sentenceRuntime.LampBoost(Space));
             var view=journey.entry.player.view;
             float finishFraction=LightOutput?.FinishFraction??0;
             if (advance && TransitionEnabled)
@@ -321,9 +374,11 @@ namespace PuzzleApple.V5
                 if(parked)foreach(var s in stars)s.ResumeFlight();
                 parked=false;
             }
-            bool moving = visible && Moving && On && !parked;
+            bool moving = visible && Moving && !parked;
             bool approachingDoor=advance && gather && On && !journey.EndingDoor.Paused;
             float gatherFraction=approachingDoor?MotionOutput.DirectedStep(0,1,Time.deltaTime):0;
+            var corridorAxis = transform.forward;
+            float haloRadius = glowStyle ? glowStyle.haloRadius : 1;
             for(int i=0;i<stars.Length;i++)
             {
                 var star=stars[i];
@@ -334,22 +389,30 @@ namespace PuzzleApple.V5
                     float step=Mathf.Max(4*Time.deltaTime,gatherFraction*Vector3.Distance(position,target));
                     star.shape.localPosition=Vector3.MoveTowards(position,target,step);
                 }
-                if(!visible){star.renderer.enabled=star.halo.enabled=false;continue;}
+                if(!visible){
+                    star.renderer.enabled=false;
+                    if(star.halo)star.halo.enabled=false;
+                    continue;
+                }
                 float flight = parked ? 1 : star.FlightOpacity;
-                if (advance && !parked) flight = star.AdvanceFlight(moving,Time.deltaTime,Time.unscaledDeltaTime);
-                float reveal=star.Opacity*flight;
-                star.shape.localScale=Vector3.one*(star.height*star.light.size*Mathf.Lerp(.4f,1,flight));
+                if (advance && !parked) flight = star.AdvanceFlight(moving && (On || star.light.size > 0),Time.deltaTime,Time.unscaledDeltaTime,view.position);
                 Vector3 fromView=star.shape.position-view.position;
                 if(star.faces==null && fromView.sqrMagnitude>.000001f)
                     star.shape.rotation=Quaternion.LookRotation(fromView,Vector3.up);
+                float depth = Vector3.Dot(corridorAxis, star.shape.position) + depthPlane.w;
+                float fit = star.FitAtEndWall(Mathf.Min(depth, visibleLength-depth), corridorAxis, haloRadius);
+                star.shape.localScale=Vector3.one*(star.height*star.light.size*Mathf.Lerp(.4f,1,flight)*fit);
+                float reveal=star.Opacity*flight*Mathf.SmoothStep(0,1,fit);
                 glow.SetColor("_EmissionColor",emission);
                 glow.SetFloat("_FacetStrength",star.faces!=null?1:0);
                 glow.SetColor("_BaseColor",new Color(0,0,0,reveal));
                 star.renderer.SetPropertyBlock(glow);
                 star.renderer.enabled=reveal>.005f;
                 if (star.renderer.enabled) EmissionLevel = Mathf.Max(EmissionLevel, reveal);
-                if(glowStyle)glowStyle.DrawHalo(star.halo,star.renderer.enabled,glow);
-                star.halo.transform.rotation=Quaternion.LookRotation(fromView,Vector3.up);
+                if(star.halo){
+                    if(glowStyle)glowStyle.DrawHalo(star.halo,star.renderer.enabled,glow);
+                    star.halo.transform.rotation=Quaternion.LookRotation(fromView,Vector3.up);
+                }
             }
         }
 
@@ -380,7 +443,7 @@ namespace PuzzleApple.V5
             }
             return best;
         }
-        void OnDestroy(){if(haloInk)Destroy(haloInk);}
+        void OnDestroy(){if(haloInk)Destroy(haloInk);if(softStarInk)Destroy(softStarInk);}
 
         static bool HitSolid(Star star,Ray ray,float reach,out float enter)
         {

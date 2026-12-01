@@ -16,7 +16,8 @@ namespace PuzzleApple.V5
             j.Stars.LightOutput=BindLight(registry, j.Stars, j.Stars, () => Space.FirstPath, () => j.Stars.Brightness, () => j.Stars.EmissionLevel > 0, stateType:typeof(CorridorStars.LightState));
             j.Tutorial.LightOutput=BindLight(registry, j.Tutorial, j.Tutorial, () => Space.SphereRoom, () => j.Tutorial.SphereBrightness, stateType:typeof(MoveTutorialRoom.LightState));
             j.Tutorial.RegisterSentenceSubjects(registry,j.Tutorial.LightOutput);
-            j.ReturnStars.LightOutput=BindLight(registry, j.ReturnStars, j.ReturnStars, () => Space.ReturnPath, () => j.ReturnStars.Brightness, () => j.ReturnStars.EmissionLevel > 0, stateType:typeof(CorridorStars.LightState));
+            foreach(var stars in new[]{j.ReturnStars,j.ApproachStars})
+                stars.LightOutput=BindLight(registry,stars,stars,()=>stars.Space,()=>stars.Brightness,()=>stars.EmissionLevel>0,stateType:typeof(CorridorStars.LightState));
             j.RailRoom.LightOutput=BindLight(registry,j.RailRoom,j.RailRoom,()=>Space.RailRoom,()=>j.RailRoom.Brightness,stateType:typeof(EmissionState));
             j.FarLightOutput=BindLight(registry, j.Root, j.FarRoom, () => Space.FarRoom, () => j.Brightness, stateType:typeof(EmissionState));
             foreach (var lamp in j.Lamps) BindLightSubject(registry, lamp, () => Space.FarRoom, () => j.Brightness,j.FarLightOutput);
@@ -26,16 +27,23 @@ namespace PuzzleApple.V5
             j.WhiteDoorOutput=BindDoor(registry, j.Door, j.WhiteDoor, () => j.WhiteDoorSpaces, catalog.hinge, () => j.DoorProgress, open => j.DoorProgress != (open ? 1 : 0), stateType:typeof(HingeState));
             foreach(var lift in new[]{j.GarageDoor,j.GarageExitDoor,j.EntranceDoor})
                 SentenceEntity.Bind(registry,lift,lift,()=>lift.ControlSpaces).WithProperty(catalog.door)
-                    .WithProperty(catalog.light,()=>lift.Energy>0);
+                    .WithProperty(catalog.light,()=>lift.DoorGlow>0);
             SentenceEntity.Bind(registry,j.EndingDoor,j.EndingDoor,()=>j.EndingDoor.ControlSpaces)
                 .WithProperty(catalog.door).WithProperty(catalog.light,()=>j.EndingDoor.DoorGlow>0);
             SentenceMotionBindings.BindIntro(entry);
-            SentenceFocusBindings.BindIntro(entry);
+            entry.chamberLight.LightOutput.Channel.DescribeTargets = entry.chamberLight.MotionOutput.Channel.DescribeTargets =
+                SentenceTargetFilter.Object(entry.chamberLight.GetComponent<LampBody>().subject, entry.chamberLight, entry.chamberLight.surface.gameObject);
+            j.Tutorial.LightOutput.Channel.DescribeTargets = j.Tutorial.MotionOutput.Channel.DescribeTargets = j.Tutorial.DescribeTargets;
+            j.WhiteDoorOutput.Channel.DescribeTargets = j.WhiteDoorMotionOutput.Channel.DescribeTargets =
+                SentenceTargetFilter.Object(SentenceSubject.WhiteDoor, j.Door);
+            if (j.Platform) j.Platform.MotionOutput.Channel.DescribeTargets =
+                SentenceTargetFilter.Object(SentenceSubject.RailPlatform, j.Platform);
         }
 
         public static void BindChapter(ChapterRoom room)
         {
             var registry = room.Entry.Entities;
+            if(room.mirrors)BindMirrors(room.Entry,room.mirrors,room.mirrors,()=>room.Space);
             room.LightOutput=BindLight(registry, room, room, () => room.Space, () => room.Brightness, stateType:typeof(ChapterRoom.LightState));
             room.RegisterSentenceSubjects(registry,room.LightOutput);
             SentenceMotionBindings.BindChapter(room);
@@ -50,6 +58,13 @@ namespace PuzzleApple.V5
             }
         }
 
+        internal static void BindMirrors(WorldEntry entry, Component owner, IMirrorSentenceTarget mirrors, Func<Space> space)
+        {
+            var properties = SentenceCapabilityCatalog.Default;
+            SentenceEntity.Bind(entry.Entities,owner,mirrors,space).WithProperty(properties.mirror)
+                .WithProperty(properties.light,()=>entry.sentenceRuntime.MirrorGlow(space())>0);
+        }
+
         public static void BindOutdoor(Outdoor.OutdoorWorld world)
         {
             var registry = world.Entry.Entities;
@@ -58,7 +73,8 @@ namespace PuzzleApple.V5
             world.doors.appearance.DoorOutput=BindDoor(registry, world.door, world, () => Space.Outdoor, SentenceCapabilityCatalog.Default.emission, () => world.doors.appearance.Brightness,
                 on => world.door.Revealed && world.doors.appearance.Brightness != (on ? 1 : 0), world.doors.appearance, typeof(EmissionState));
             SentenceMotionBindings.BindOutdoor(world);
-            SentenceFocusBindings.BindOutdoor(world);
+            world.doors.appearance.DoorOutput.Channel.DescribeTargets = world.doors.MotionOutput.Channel.DescribeTargets =
+                SentenceTargetFilter.Object(SentenceSubject.OutdoorDoor, world.door);
         }
 
         public static SentenceStateOutput BindLight(SentenceEntityRegistry registry, Component lifetime,

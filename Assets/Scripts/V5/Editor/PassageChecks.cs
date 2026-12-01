@@ -58,20 +58,45 @@ namespace PuzzleApple.V5.Editor
                     setup.FindProperty("secondStars").objectReferenceValue=UnityEngine.Object.Instantiate(journey.ReturnStars,j.transform);
                     setup.ApplyModifiedPropertiesWithoutUndo();
                     testPassage=new GameObject("Temporary passage test");var h=testPassage.AddComponent<WallPassage>();h.lamp=e.chamberLight;h.journey=j;h.walls=new[]{testWall.transform};h.width=source.width;h.height=source.height;h.sillHeight=source.sillHeight;h.edgeMaterial=source.edgeMaterial;
+                    // WallPassage.Start binds the new room's sentence targets through the active journey.
+                    e.journey=j;lighting.journey=j;
                     yield return null;yield return null;
-                    e.journey=j;lighting.journey=j;j.enabled=true;
+                    j.enabled=true;
                     Check(Mathf.Abs(h.Entrance.localPosition.x)<.001f,"centred opening on wall "+wall);
-                    var stairLamp=h.Entrance.Find("Entrance stairs/Light from corridor");
-                    Check(stairLamp && Mathf.Abs(stairLamp.localPosition.x)<.001f && Vector3.Dot(stairLamp.forward,Vector3.down)>.999f,"centred overhead stair light on wall "+wall);
+                    var stairSurface=h.Entrance.Find("Entrance stairs/Tread 1").GetComponent<Renderer>().sharedMaterial;
+                    Check(stairSurface.GetFloat("_StairBlendLength")>j.doorwayFloorBlendLength &&
+                        h.Entrance.GetComponentsInChildren<Light>(true).Length==0,"one continuous floor transition on wall "+wall);
                     var path=j.Root.Find("White path");var floor=j.Root.Find("Move tutorial Floor");float thickness=Mathf.Min(original.lossyScale.x,original.lossyScale.z);
-                    var lintel=j.Root.Find("Door lintel");
-                    Check(Mathf.Abs(j.Door.localScale.x-h.width)<.0001f&&Mathf.Abs(j.Door.localScale.y-h.height)<.0001f,"door matches entrance width and height");
-                    Check(Mathf.Abs(path.localScale.x-j.Door.localScale.x)<.0001f&&Mathf.Abs(j.Door.localPosition.y-j.Door.localScale.y*.5f)<.0001f,"door matches path width and floor height");
-                    Check(Mathf.Abs(lintel.localPosition.y-lintel.localScale.y*.5f-h.height)<.0001f,"destination opening matches door height");
+                    var lintel=j.Root.Find("Door wall").GetComponent<BoxCollider>();
+                    var head=j.Tutorial.EntranceWall.GetComponents<BoxCollider>().OrderByDescending(c=>c.center.y).First();
+                    float doorwayWidth=head.size.x*head.transform.localScale.x;
+                    float doorwayHeight=head.bounds.min.y-j.Root.position.y;
+                    Check(Mathf.Abs(doorwayWidth-h.width)<.0001f && Mathf.Abs(doorwayHeight-h.height)<.0001f &&
+                        Mathf.Abs(path.localScale.x-doorwayWidth)<.0001f,"both openings and the walking path align");
+                    var leaf=j.Door.GetComponent<Collider>().bounds;
+                    float clearance=leaf.min.y-j.Root.position.y;
+                    Check(clearance>0 && clearance<.06f && Mathf.Abs(head.bounds.min.y-leaf.max.y-clearance)<.0001f &&
+                        j.Door.localScale.x<doorwayWidth,"recessed hinged door clears the floor and lintel equally");
+                    Check(Mathf.Abs(lintel.bounds.min.y-j.Root.position.y-h.height-j.EntranceDoor.transform.Find("Pocket head").localScale.y)<.0001f,"destination opening matches door height");
                     var sill=h.Entrance.parent.Find("Wall below opening");
                     var sillEnd=sill.TransformPoint(new Vector3(0,.5f,.5f));
                     var pathStart=path.TransformPoint(new Vector3(0,.5f,-.5f));
                     Check(Vector3.Distance(sillEnd,pathStart)<.0001f,"sill and path meet at a single level edge");
+                    var top=h.Entrance.Find("Threshold floor");
+                    Check(top && Vector3.Distance(top.TransformPoint(Vector3.up*.5f),sillEnd)<.0001f &&
+                        !top.GetComponent<Collider>() && Vector3.Dot(-top.forward,Vector3.up)>.999f,
+                        "the lit sill covers the walking collider up to the corridor");
+                    var horizontal=j.Root.GetComponentsInChildren<Renderer>(true)
+                        .Concat(h.Entrance.GetComponentsInChildren<Renderer>(true))
+                        .Where(r=>r.sharedMaterial && r.sharedMaterial.shader==h.edgeMaterial.shader &&
+                            Mathf.Abs(Vector3.Dot(r.transform.up,j.Root.right))>.99f);
+                    var lowBars=horizontal.Where(r=>j.Root.InverseTransformPoint(r.bounds.center).y<.1f).ToArray();
+                    Check(horizontal.Count(r=>j.Root.InverseTransformPoint(r.bounds.center).y>h.height-.1f &&
+                        Mathf.Abs(j.Root.InverseTransformPoint(r.bounds.center).z)<thickness*.5f+.1f)==2,
+                        "the room and passage faces both outline the stair opening");
+                    Check(lowBars.All(r=>r.name=="Rail sill edge" || r.name=="Rail end edge") &&
+                        lowBars.Count(r=>r.name=="Rail sill edge")==1,
+                        "only the platform boarding sill and the rail stop have crosswise floor filaments");
                     Check(Mathf.Abs(path.localPosition.z+path.localScale.z*.5f-(floor.localPosition.z-floor.localScale.z*.5f))<.0001f,"floors meet without overlap");
                     foreach(bool on in new[]{true,false,true})
                     {
@@ -102,6 +127,7 @@ namespace PuzzleApple.V5.Editor
                     }
                     p.Teleport(j.Root.TransformPoint(new Vector3(0,-h.sillHeight+.08f,-1)),j.Root.rotation);yield return new WaitForEndOfFrame();
                     Check(!testWall.GetComponent<Renderer>().forceRenderingOff,"return restores original wall rendering");
+                    e.journey=journey;lighting.journey=journey;
                     UnityEngine.Object.Destroy(testPassage);UnityEngine.Object.Destroy(testJourney);UnityEngine.Object.Destroy(testWall);yield return null;
                 }
                 Result="PASS: four centred entries; initial lit cover, first reveal and retained lit doorway; jump, stair walk and return; black exterior GPU samples; restored chamber; collection cursor states";

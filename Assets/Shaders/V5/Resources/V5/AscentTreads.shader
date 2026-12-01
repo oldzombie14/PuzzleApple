@@ -3,6 +3,8 @@ Shader "PuzzleApple/V5/Ascent Treads"
     Properties
     {
         _InkPixels("Total stroke width at 720p",Range(.5,4))=1.8
+        _Emission("Stair emission",Range(0,2))=.32
+        [HideInInspector] _WalkableTread("Walkable surface",Float)=0
         [HideInInspector] _TreadNeighbours("Previous and next tread",Vector)=(0,0,0,0)
     }
     SubShader
@@ -14,8 +16,10 @@ Shader "PuzzleApple/V5/Ascent Treads"
             #pragma vertex Vert
             #pragma fragment Frag
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+            #include "../../SentenceGlow.hlsl"
+            #include "../../SurfaceInk.hlsl"
             CBUFFER_START(UnityPerMaterial)
-                float _InkPixels;
+                float _InkPixels,_WalkableTread,_Emission;
                 float4 _TreadNeighbours;
             CBUFFER_END
             struct Varyings { float4 clip:SV_POSITION; float3 pos:TEXCOORD0; float3 normal:TEXCOORD1; float railContrast:TEXCOORD2; };
@@ -44,16 +48,16 @@ Shader "PuzzleApple/V5/Ascent Treads"
                 if(joinsNext || joinsPrevious)neighbourVisible.y=1;
                 // Each visible face contributes half a stroke. A silhouette owns its full width.
                 float2 stroke=_InkPixels*(_ScaledScreenParams.y/720.0)*(1-.5*neighbourVisible);
-                float2 dx=ddx(q),dy=ddy(q);
-                float2 pixelSize=max(sqrt(dx*dx+dy*dy),1e-6);
+                float2 pixelSize=InkPixelSize(q);
                 float2 distance=(.5-abs(q))/pixelSize;
                 float2 filteredStroke=min(stroke,.20/pixelSize);
-                float2 ink=1-smoothstep(-.5,.5,distance-filteredStroke);
+                float2 ink=float2(SurfaceStroke(distance.x,filteredStroke.x),SurfaceStroke(distance.y,filteredStroke.y));
                 // Below pixel resolution a pair of adjacent rails averages into the white face.
                 float2 resolved=smoothstep(stroke*1.2,stroke*2.4,1/pixelSize);
                 ink*=lerp(.28,1,resolved);
                 if(!side)ink.y*=i.railContrast;
-                half value=1-max(ink.x,ink.y);
+                half value=(1-max(ink.x,ink.y))*(1+_Emission);
+                if(_WalkableTread>.5 && n.y>.5)value*=1+FloorSentenceGlow(TransformObjectToWorld(i.pos));
                 return half4(value,value,value,1);
             }
             ENDHLSL

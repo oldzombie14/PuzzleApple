@@ -24,9 +24,9 @@ namespace PuzzleApple.V5
         Material glow;
         Material coverInk;
         GameObject stairs;
+        internal bool IsStep(Collider hit)=>stairs && hit.transform.parent==stairs.transform;
         Material stairInk;
-        Light[] stairLights;
-        const uint StairLightLayer = 1u << 1;
+        const float TreadDepth=.32f;
         ProgressLock revealLock;
         public bool Revealed=>revealLock && revealLock.Unlocked;
         public float LightReveal=>1-Mathf.SmoothStep(0,1,lamp.Brightness);
@@ -63,7 +63,7 @@ namespace PuzzleApple.V5
             front.transform.SetParent(root,false);
             front.transform.localPosition=Vector3.up*(tall*.5f);
             front.transform.localScale=new Vector3(span,tall,thick);
-            openingMesh=OpeningWallMesh.Build(width/span,sillHeight/tall,top/tall,false);
+            openingMesh=OpeningWallMesh.Build(width/span,sillHeight/tall,top/tall,false,separateSill:journey!=null);
             front.GetComponent<MeshFilter>().sharedMesh=openingMesh;
             openingWall=front.GetComponent<Renderer>();
             openingWall.sharedMaterials=new[]{mat,mat};
@@ -84,7 +84,25 @@ namespace PuzzleApple.V5
             coverInk.SetShaderPassEnabled("DepthNormals",false);
             cover.sharedMaterial=coverInk;
             cover.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
-            if(journey)journey.Build(Entrance,width,height,thick,edgeMaterial);
+            if(journey)
+            {
+                // The wall collider supports the sill. Give its exposed top the same light as the last tread.
+                var sill=GameObject.CreatePrimitive(PrimitiveType.Quad);
+                sill.name="Threshold floor";
+                sill.transform.SetParent(Entrance,false);
+                sill.transform.localRotation=Quaternion.Euler(90,0,0);
+                sill.transform.localScale=new Vector3(width,thick,1);
+                var duplicate=sill.GetComponent<Collider>();duplicate.enabled=false;Destroy(duplicate);
+                var finish=sill.GetComponent<Renderer>();
+                finish.sharedMaterial=stairInk;
+                var paint=new MaterialPropertyBlock();
+                Vector3 inside=Entrance.TransformPoint(Vector3.back*(thick*.5f+.01f));
+                paint.SetVector("_NicheFillAnchor",new Vector4(inside.x,inside.y,inside.z,1));
+                paint.SetFloat("_PlayableFloor",1);
+                paint.SetFloat("_EdgeWidth",0);
+                finish.SetPropertyBlock(paint);
+                journey.Build(Entrance,width,height,thick,edgeMaterial);
+            }
             else
             {
             float start=-thick*.5f+.025f;
@@ -96,14 +114,14 @@ namespace PuzzleApple.V5
             }
             glow=new Material(edgeMaterial);
 
-            AddOutline(Entrance,glow,-thick*.5f-edgeInset);
+            AddOpenFrameFace(Entrance,glow,-thick*.5f-edgeInset,width,height,FilamentWidth*.5f);
             if(journey)
             {
                 var returnOutline=new GameObject("Return entrance outline").transform;
                 returnOutline.SetParent(journey.Root,false);
                 returnGlow=new Material(edgeMaterial);returnGlow.SetFloat("_Visibility",1);
                 returnGlow.SetColor("_Color",new Color(2.4f,2.4f,2.4f,1));
-                AddOutline(returnOutline,returnGlow,thick*.5f+.07f);
+                AddOpenFrameFace(returnOutline,returnGlow,thick*.5f+.07f,width,height,FilamentWidth*.5f);
                 returnGlow.renderQueue=coverInk.renderQueue-1;
             }
         }
@@ -112,41 +130,42 @@ namespace PuzzleApple.V5
             stairs = new GameObject("Entrance stairs");
             stairs.transform.SetParent(Entrance, false);
             stairInk = new Material(surface);
+            stairInk.SetFloat("_PlayableFloor",1);
             stairInk.SetFloat("_SrcBlend", (float)UnityEngine.Rendering.BlendMode.SrcAlpha);
             stairInk.SetFloat("_DstBlend", (float)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
             stairInk.SetFloat("_ZWrite", 0);
             stairInk.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent;
 
-            // Spread the original light output across the mouth, keeping room bounce unchanged.
-            // Rendering layers confine this local spill to the stairs, without floor/wall halos.
-            stairLights = new Light[3];
-            for (int i = 0; i < stairLights.Length; i++)
-            {
-                var light = new GameObject(i == 1 ? "Light from corridor" : "Threshold side light " + i, typeof(Light)).GetComponent<Light>();
-                light.transform.SetParent(stairs.transform, false);
-                light.transform.localPosition = new Vector3((i - 1) * width / 3, 1.2f, -wallThickness * .5f - .16f);
-                light.transform.localRotation = Quaternion.Euler(90, 0, 0);
-                light.type = LightType.Spot;
-                light.range = 3.6f;
-                light.spotAngle = 112f;
-                light.innerSpotAngle = 110f;
-                light.shadows = LightShadows.Hard;
-                var data = light.gameObject.AddComponent<UnityEngine.Rendering.Universal.UniversalAdditionalLightData>();
-                data.renderingLayers = StairLightLayer;
-                stairLights[i] = light;
-            }
-
-            const float tread = .32f;
             int count = Mathf.CeilToInt(sillHeight / .2f);
+            if(journey){
+                BindStairBlend(stairInk,wallThickness);
+                stairInk.SetFloat("_CorridorPureWhite",journey.pureWhiteCorridor?1:0);
+                stairInk.SetFloat("_CorridorFill",journey.whitePath.GetFloat("_CorridorFill"));
+            }
             for (int i = 0; i < count; i++)
             {
                 float top = sillHeight * (i + 1) / count;
-                float z = -wallThickness * .5f - (count - i - .5f) * tread;
+                float z = -wallThickness * .5f - (count - i - .5f) * TreadDepth;
                 var step = Block(stairs.transform, "Tread " + (i + 1),
-                    new Vector3(0, -sillHeight + top * .5f, z), new Vector3(width, top, tread), stairInk);
-                step.renderingLayerMask |= StairLightLayer;
+                    new Vector3(0, -sillHeight + top * .5f, z), new Vector3(width, top, TreadDepth), stairInk);
+                if(i==count-1){
+                    var paint=new MaterialPropertyBlock();
+                    paint.SetFloat("_JoinedTread",1);
+                    step.SetPropertyBlock(paint);
+                }
             }
             UpdateStairs();
+        }
+
+        internal void BindStairBlend(Material surface,float wallThickness)
+        {
+            float flight=Mathf.CeilToInt(sillHeight/.2f)*TreadDepth;
+            var axis=Entrance.forward;
+            var foot=Entrance.position-axis*(wallThickness*.5f+flight);
+            surface.SetVector("_StairBlendAxis",new Vector4(axis.x,axis.y,axis.z,-Vector3.Dot(axis,foot)));
+            surface.SetFloat("_StairBlendLength",flight+wallThickness+journey.doorwayFloorBlendLength);
+            var inside=Entrance.position-axis*(wallThickness*.5f+.01f);
+            surface.SetVector("_StairRoomSample",new Vector4(inside.x,inside.y,inside.z,1));
         }
 
         void UpdateStairs()
@@ -154,27 +173,24 @@ namespace PuzzleApple.V5
             // Once revealed, the entrance and its walking access remain available after relighting.
             float dissolve = Revealed?0:1-LightReveal;
             stairInk.SetFloat("_Dissolve", dissolve);
-            float corridorLight = journey && journey.Stars ? journey.Stars.Brightness : 1;
-            foreach (var light in stairLights)
-                light.intensity = 2.2f / stairLights.Length * (1 - dissolve) * corridorLight;
+            if(journey && journey.Stars)stairInk.SetFloat("_CorridorLight",journey.FirstPathLight);
             if (stairs.activeSelf != (dissolve < 1)) stairs.SetActive(dissolve < 1);
         }
 
-        void AddOutline(Transform parent,Material material,float depth)
+        internal static void AddOpenFrameFace(Transform parent,Material material,float depth,float width,float height,float sideInset=0)
         {
             foreach(float sign in new[]{-1f,1f})
-            {
-                CreateFilament(parent,material,"Vertical white filaments",new Vector3(sign*(width*.5f-.05f),height*.5f,depth),height);
-                var cross=CreateFilament(parent,material,"Horizontal white filaments",new Vector3(0,sign<0?.05f:height-.05f,depth),width);
-                cross.transform.localRotation=Quaternion.Euler(0,0,90);
-            }
+                CreateFilament(parent,material,"Passage upright",new Vector3(sign*(width*.5f-sideInset),height*.5f,depth),height);
+            var head=CreateFilament(parent,material,"Passage crossbar",new Vector3(0,height-FilamentWidth*.5f,depth),width);
+            head.transform.localRotation=Quaternion.Euler(0,0,90);
         }
+        internal const float FilamentWidth=.1f;
         public static Renderer CreateFilament(Transform parent,Material material,string name,Vector3 position,float length)
         {
             // A single plane gives one unambiguous UV flow axis, without cube-face repeats.
             var obj=GameObject.CreatePrimitive(PrimitiveType.Quad);obj.name=name;
             obj.transform.SetParent(parent,false);obj.transform.localPosition=position;
-            obj.transform.localScale=new Vector3(.1f,length,1);
+            obj.transform.localScale=new Vector3(FilamentWidth,length,1);
             obj.GetComponent<Collider>().enabled=false;Destroy(obj.GetComponent<Collider>());
             var renderer=obj.GetComponent<Renderer>();renderer.sharedMaterial=material;
             renderer.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;return renderer;

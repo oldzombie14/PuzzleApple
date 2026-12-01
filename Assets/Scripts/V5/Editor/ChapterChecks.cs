@@ -162,6 +162,12 @@ namespace PuzzleApple.V5.Editor
             e.player.GetComponent<CharacterController>().Move(frame.forward*1.3f);
             yield return null;
         }
+        internal static IEnumerator FoldGalleryForCheck(WorldEntry entry)
+        {
+            var box=entry.outdoor.Chapter.box;
+            box.CloseInPlace(entry.player.transform.position);
+            yield return Until(()=>box.Progress==0,"prepare closed-box interaction");
+        }
         static IEnumerator Route(WorldEntry e,bool mirrorFirst)
         {
             var passage=e.outdoor;
@@ -173,22 +179,25 @@ namespace PuzzleApple.V5.Editor
             yield return WhiteAscentChecks.Leave(e);
             yield return Cross(e,passage.World.door.transform);
             yield return Until(()=>!passage.IsOutside&&!passage.Transitioning,"original door returns indoors");
-            var voice=passage.World.Audio.GetComponents<AudioSource>().First(a=>a.clip);
+            var musicVoices=passage.World.Audio.GetComponents<AudioSource>();
+            var voice=musicVoices.Single(a=>a.clip==passage.World.music.clip);
             Check(voice.isPlaying && voice.volume<passage.World.music.volume,"return music fades across scene switch");
-            yield return Until(()=>!voice.isPlaying,"indoor silence");
+            yield return Until(()=>!voice.isPlaying && musicVoices.Any(a=>a.clip==e.introMusic.clip && a.isPlaying),"crossfade back to intro");
             Check(j.enabled&&!passage.InChapter,"indoor restored");
             yield return WhiteAscentChecks.Revisit(e);
             yield return Until(()=>passage.IsOutside&&!passage.Transitioning,"second fall");
             var frame=passage.World.chapterFrame;
             yield return Cross(e,frame);
             yield return Until(()=>passage.IsOutside && passage.Transitioning && e.blackBackground.color.a>.06f && e.blackBackground.color.a<.98f,"outdoor picture fades before the switch");
+            voice=musicVoices.Single(a=>a.clip==passage.World.music.clip);
             Check(voice.isPlaying && voice.volume<passage.World.music.volume,"outdoor music is fading at the frame");
             yield return Until(()=>passage.InLesson && passage.Transitioning && e.blackBackground.color.a>.02f && e.blackBackground.color.a<.94f,"the teaching chamber fades in after loading");
             yield return ChapterLessonChecks.Traverse(e);
             yield return Until(()=>passage.InChapter&&!passage.Transitioning,"picture frame arrival");
             var chapter=passage.Chapter;
-            Check(!chapter.box.Opened&&state.Knows("mirror"),"arrives closed with the mirror vocabulary");
+            Check(chapter.box.Opened&&state.Knows("mirror"),"arrives in the open gallery with the mirror vocabulary");
             var rim=chapter.mirrors.originals[0].Find("Frame left").GetComponent<Renderer>().sharedMaterial;
+            yield return FoldGalleryForCheck(e);
             Check(rim.GetColor("_BaseColor").r>.95f && rim.GetColor("_EmissionColor").r>.5f,"the arrival rim is visible inside the dark box");
             state.TryAcquireWord("chapter.drop.light",e.board.Catalog.Word("light"));
             yield return CheckDropRegion(e);
@@ -208,10 +217,11 @@ namespace PuzzleApple.V5.Editor
                 yield return CollectMirror(e,chapter);
                 Check(chapter.box.Progress==0,"collecting mirror leaves box closed");
                 yield return WalkToMirror(e,chapter);
-                yield return Until(()=>passage.IsOutside,"mirror returns from closed box");
+                yield return Until(()=>passage.IsOutside && !passage.Transitioning,"mirror returns from closed box");
                 yield return Cross(e,frame);
                 yield return ChapterLessonChecks.Traverse(e);
-                yield return Until(()=>passage.InChapter&&!passage.Transitioning,"return to closed box");
+                yield return Until(()=>passage.InChapter&&!passage.Transitioning,"return to gallery");
+                yield return FoldGalleryForCheck(e);
             }
             state.TryAcquireSentence("chapter.check.move","light move");
             Check(!chapter.lamp&&!chapter.emitter,"chapter has no cube lamp");
@@ -234,7 +244,7 @@ namespace PuzzleApple.V5.Editor
                     "shared gallery ink on "+surface.name);
             }
             yield return WalkToMirror(e,chapter);
-            yield return Until(()=>passage.IsOutside,"return to outdoor frame");
+            yield return Until(()=>passage.IsOutside && !passage.Transitioning,"return to outdoor frame");
             yield return Cross(e,frame);
             yield return ChapterLessonChecks.Traverse(e);
             yield return Until(()=>passage.InChapter&&!passage.Transitioning,"revisit chapter");
@@ -293,17 +303,12 @@ namespace PuzzleApple.V5.Editor
             for(int i=0;i<185;i++)walk.Invoke(p,new object[]{Vector2.up,true,1f/120,i==0});
             Check(passage.CurrentRoom==garden,"jump over the frame into the garden");
             yield return CheckDropRegion(e);
-            var start=garden.lamp.position;
-            yield return Until(()=>Mathf.Abs(garden.lamp.position.y-start.y)>.04f,"garden cube floats");
-            state.TryAcquireSentence("garden.cube.off","negative light");
-            yield return Until(()=>garden.bulb.intensity==0,"garden light switches off");
-            state.TryAcquireSentence("garden.cube.on","positive light");
-            yield return Until(()=>garden.bulb.intensity>0,"garden light switches on");
+            Check(!garden.lamp && !garden.emitter,"the garden has no floating cube target");
+            state.TryAcquireSentence("garden.fixtures.off","negative light");
+            yield return Until(()=>garden.bulb.intensity==0 && !state.JudgementLocked,"garden light switches off and command retires");
+            state.TryAcquireSentence("garden.fixtures.on","positive light");
+            yield return Until(()=>garden.bulb.intensity>0 && !state.JudgementLocked,"garden light switches on and command retires");
             Check(chapter.paintingSpot.intensity==0,"garden command stays in garden");
-            state.TryAcquireSentence("garden.cube.floor","light move floor",out var floorCommand);
-            yield return Until(()=>state.Find(floorCommand.Id)==null,"garden floor command retires");
-            var parked=garden.lamp.position;yield return new WaitForSeconds(.28f);
-            Check(Vector3.Distance(parked,garden.lamp.position)<.015f,"garden cube holds its floor position");
             for(int i=0;i<330;i++)walk.Invoke(p,new object[]{Vector2.down,true,1f/120,i==175});
             Check(passage.CurrentRoom==chapter,"walk back into gallery");
             yield return Until(()=>!state.Groups.Any(g=>g.RuleId=="light.on"),"garden command retired");

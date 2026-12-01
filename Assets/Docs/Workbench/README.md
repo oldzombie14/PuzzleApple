@@ -60,7 +60,7 @@ return PuzzleApple.V5.Editor.WorkbenchSnapshot.Export();
 | `SentenceGrammarDiagnostics.BuildRows(catalog)`、`SentenceGrammarChecks.Verify()` | Edit 模式组合与语法检查；原窗口已移除，网页承担编辑和核对。 |
 | V5 `*Checks` | 按各自 Edit／Play 前提调用。Play 检查可能操纵本次测试世界。 |
 | `MoveMemoryLoopBaker.Bake()` | 写 V5 星群词条记忆图及帧序列配置；美术变化时按需重做。 |
-| `DoorMemoryBaker.Bake()` | P5 Play 且白门关闭时拍摄，覆盖 `Textures/V5/DoorMemory.png`。 |
+| `DoorMemoryBaker.Bake()` | P5 Play 且白门关闭时拍摄，覆盖 `Textures/V5/DoorMemory.png`。同类的 `BakeFloor()` 在平台静停于亮起的外轨时拍摄 `FloorMemory.png`。 |
 | `SphereMoveMemoryRecorder` | 仍保留教学球记忆图的实际场景录制流程；没有本次移除的菜单入口。 |
 | `SentenceRegionSetup` | 设置进度锁与范围、章节入口等，会保存相关预制体或场景；一次性迁移不自动重跑。 |
 | `ColorMapTrialWindow.Open()` | 临时画面映射试验，关闭后恢复，不作为正式效果。 |

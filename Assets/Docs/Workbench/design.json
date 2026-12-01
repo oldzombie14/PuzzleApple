@@ -2,17 +2,17 @@
   "format": "puzzleapple-v5-workbench",
   "schemaVersion": 3,
   "project": "PuzzleApple · V5",
-  "revision": 2,
+  "revision": 8,
   "counters": {
     "words": 8,
     "grammars": 5,
     "exceptions": 7,
-    "properties": 3,
+    "properties": 4,
     "outputs": 4,
     "spaces": 10,
-    "entities": 9,
+    "entities": 11,
     "sentences": 26,
-    "cases": 24,
+    "cases": 29,
     "wordClasses": 3,
     "rules": 2,
     "batches": 0,
@@ -133,7 +133,10 @@
         "name": "floor",
         "path": "Assets/GameData/V5/Opening/Words/floor.asset"
       },
-      "origin": "implementation"
+      "origin": "implementation",
+      "propertyIds": [
+        "P-0004"
+      ]
     },
     {
       "id": "W-0008",
@@ -520,6 +523,19 @@
         "path": "Assets/GameData/V5/Capabilities/PotentialLight.asset"
       },
       "origin": "implementation"
+    },
+    {
+      "id": "P-0004",
+      "archived": false,
+      "key": "118bc0d379bd4204be589a36f809ca5f",
+      "name": "地面",
+      "description": "可作为 floor 目标的地面。",
+      "source": {
+        "key": "118bc0d379bd4204be589a36f809ca5f",
+        "name": "Floor",
+        "path": "Assets/GameData/V5/Capabilities/Floor.asset"
+      },
+      "origin": "implementation"
     }
   ],
   "outputs": [
@@ -694,7 +710,7 @@
       "archived": false,
       "key": "01f66dca456a6ab4e83a93d36b531a5e",
       "name": "返回通道",
-      "description": "轨道平台连接运动教学房与飘灯房。收集 floor 后可通过移动句驱动平台。",
+      "description": "轨道平台连接运动教学房与车库。车库至飘灯房经等长的连续星辰通道步行。收集 floor 后可通过移动句驱动平台。",
       "source": {
         "key": "01f66dca456a6ab4e83a93d36b531a5e",
         "name": "ReturnPath",
@@ -929,6 +945,47 @@
       "conditions": "",
       "source": {
         "path": "Assets/Scripts/V5/Effects/SentenceSceneBindings.cs"
+      },
+      "origin": "code-reference"
+    },
+    {
+      "id": "E-0010",
+      "archived": false,
+      "name": "右墙画框 1 · 太阳",
+      "spaces": [
+        "L-0005"
+      ],
+      "properties": [
+        "P-0003",
+        "P-0002"
+      ],
+      "outputs": [
+        "O-0001",
+        "O-0004"
+      ],
+      "description": "画内的暖色光源，点亮时可收 light。",
+      "conditions": "发光和移动分别登记输出。移动受亮度与展廊连通范围限制。",
+      "source": {
+        "path": "Assets/Scripts/V5/PaintedSun.cs"
+      },
+      "origin": "code-reference"
+    },
+    {
+      "id": "E-0011",
+      "archived": false,
+      "name": "右墙画框 1 · 地面",
+      "spaces": [
+        "L-0005"
+      ],
+      "properties": [
+        "P-0004",
+        "P-0002"
+      ],
+      "outputs": [],
+      "description": "瞄准画中可见地面可收 floor。",
+      "conditions": "地面固定，light floor 生效时具备发光性质。",
+      "source": {
+        "path": "Assets/Scripts/V5/FramedPainting.cs"
       },
       "origin": "code-reference"
     }
@@ -1590,6 +1647,106 @@
       "lifecycle": "",
       "expected": "",
       "notes": "待补充情境要求，不代表已验收。"
+    },
+    {
+      "id": "C-0025",
+      "archived": false,
+      "sentenceId": "S-0004",
+      "name": "画框 1 · 点亮太阳",
+      "conditions": "",
+      "entityIds": [
+        "E-0010"
+      ],
+      "spaceIds": [
+        "L-0005"
+      ],
+      "behaviorMode": "supplement",
+      "behavior": "太阳和画内暖光渐亮。",
+      "feedback": "",
+      "camera": "",
+      "lifecycle": "",
+      "expected": "",
+      "notes": ""
+    },
+    {
+      "id": "C-0026",
+      "archived": false,
+      "sentenceId": "S-0007",
+      "name": "画框 1 · 熄灭太阳",
+      "conditions": "",
+      "entityIds": [
+        "E-0010"
+      ],
+      "spaceIds": [
+        "L-0005"
+      ],
+      "behaviorMode": "supplement",
+      "behavior": "太阳和画内暖光渐灭。",
+      "feedback": "",
+      "camera": "",
+      "lifecycle": "",
+      "expected": "",
+      "notes": ""
+    },
+    {
+      "id": "C-0027",
+      "archived": false,
+      "sentenceId": "S-0009",
+      "name": "画框 1 · 太阳移动",
+      "conditions": "",
+      "entityIds": [
+        "E-0010"
+      ],
+      "spaceIds": [
+        "L-0005"
+      ],
+      "behaviorMode": "supplement",
+      "behavior": "亮着的太阳沿弧线横过画面，日落时被侧框逐渐裁去。完全出框后沿同一弧线折返。拆句停在原处，恢复后继续。",
+      "feedback": "",
+      "camera": "",
+      "lifecycle": "",
+      "expected": "",
+      "notes": ""
+    },
+    {
+      "id": "C-0028",
+      "archived": false,
+      "sentenceId": "S-0022",
+      "name": "画框 1 · 增亮太阳",
+      "conditions": "",
+      "entityIds": [
+        "E-0010"
+      ],
+      "spaceIds": [
+        "L-0005"
+      ],
+      "behaviorMode": "supplement",
+      "behavior": "太阳亮着时增强盘面和画内暖光。",
+      "feedback": "",
+      "camera": "",
+      "lifecycle": "",
+      "expected": "",
+      "notes": ""
+    },
+    {
+      "id": "C-0029",
+      "archived": false,
+      "sentenceId": "S-0024",
+      "name": "画框 1 · 地面发光",
+      "conditions": "",
+      "entityIds": [
+        "E-0011"
+      ],
+      "spaceIds": [
+        "L-0005"
+      ],
+      "behaviorMode": "supplement",
+      "behavior": "提高画中地面的亮度。",
+      "feedback": "",
+      "camera": "",
+      "lifecycle": "",
+      "expected": "",
+      "notes": ""
     }
   ],
   "relations": [],
@@ -1621,14 +1778,14 @@
     {
       "id": "A-0001",
       "name": "设计原则",
-      "description": "画面与材质\n保留柔光、星芒和局部强光，控制大片过曝。普通墙地面以白色粗糙哑光为基底，暗度由照明形成。章节的特殊材质与演出按各自设计处理。\n\n符号与对象\n符号可兼任不同词类。语法给出共同含义，对象按自身性质、当前状态和能力响应。同一句移动命令可以让灯漂移，也可以让轨道平台沿轨道行走。\n\n句号与执行\n拼词形成草稿，点击句号才判定生效、冲突、反馈和历史。一次性命令有可执行变化时才锁定全部新句判定，结束后整句归库。期间仍可收词、拖放和编辑其他句子。持续句可拆词或取走句号暂停，恢复时保留运动方向、相位与进度。\n\n章节与边界\n默认覆盖当前章，在已解锁进度与当前薄膜区域的交集中选取对象。首次解锁永久保留；带门的进度边界完全关严时隔断两侧。薄膜内外隔离，穿越时重算。跨章清空组句区。light world 与 no move 有明确的全局例外。\n\n命令与持续效果\n一次性开关与定向命令保留下令时的空间上限，并检查当前连通性；执行期间，范围内新增或刚满足条件的对象可以加入。持续句随当前范围和对象性质更新。\n\n共存与反馈\n同效果可共存。星表示有效连通范围内有潜在响应目标。字符与涟漪按本地响应、仅异地响应、无响应分三档，仅本地响应触发通用过场。一次性命令未执行时反馈后重新提示，玩家点击重试。持续句保持说出，解除占用或出现目标后自动响应。语法不通点击后划线。已确认的逐物体优先关系与新增性质组合，仍须按各自的实现进度验收。\n\n镜头与观察\n语句演出通常保持当前视角；只有当前空间内确实发生变化的关键机关才请求转向。展示目标不缩小执行范围。普通词汇可直接收集，同时可观察动作的目标区分短按收词与长按观察。\n\n句子历史\n历史可与组句区同时浏览，成立与不成立的句子保留各自的视觉标记。关闭面板时先收起历史。",
+      "description": "画面与材质\n保留柔光、星芒和局部强光，控制大片过曝。普通墙地面以白色粗糙哑光为基底，暗度由照明形成。带把手的门适配统一墙厚，门扇薄于墙体，门轴在门扇与门洞侧壁之间双面可见。充能门的门光和充能条从当前值连续过渡。章节的特殊材质与演出按各自设计处理。\n\n符号与对象\n符号可兼任不同词类。语法给出共同含义，对象按自身性质、当前状态和能力响应。同一句移动命令可以让灯漂移，也可以让轨道平台沿轨道行走。\n\n句号与执行\n拼词形成草稿，点击句号才判定生效、冲突、反馈和历史。一次性命令有可执行变化时才锁定全部新句判定，结束后整句归库。期间仍可收词、拖放和编辑其他句子。持续句可拆词或取走句号暂停，恢复时保留运动方向、相位与进度。\n\n章节与边界\n默认覆盖当前章，在已解锁进度与当前薄膜区域的交集中选取对象。首次解锁永久保留；带门的进度边界完全关严时隔断两侧。薄膜内外隔离，穿越时重算。跨章清空组句区。light world 与 no move 有明确的全局例外。\n\n命令与持续效果\n一次性开关与定向命令保留下令时的空间上限，并检查当前连通性；执行期间，范围内新增或刚满足条件的对象可以加入。本房可见变化完成后，异地效果与面板语句在 0.5 秒内收尾。持续句随当前范围和对象性质更新。\n\n共存与反馈\n同效果可共存。星表示有效连通范围内有潜在响应目标。字符与涟漪按本地响应、仅异地响应、无响应分三档，仅本地响应触发通用过场。一次性命令未执行时反馈后重新提示，玩家点击重试。持续句保持说出，解除占用或出现目标后自动响应。语法不通点击后划线。已确认的逐物体优先关系与新增性质组合，仍须按各自的实现进度验收。\n\n镜头与观察\n语句演出默认保持当前视角。当前空间内本次生效的对象匹配到聚焦配置时，镜头平滑转到目标居中，保留位置和 roll。轨道平台的 floor move 朝平台行进的正前方转动 yaw，并俯看 58°。展示目标不缩小执行范围。普通词汇可直接收集，同时可观察动作的目标区分短按收词与长按观察。\n\n句子历史\n历史可与组句区同时浏览，成立与不成立的句子保留各自的视觉标记。关闭面板时先收起历史。",
       "origin": "当前 V5 主档、句号机制、句子系统架构问答与生效范围专题",
       "archived": false
     },
     {
       "id": "A-0002",
       "name": "Agent 工作规范",
-      "description": "开始 V5 工作时先读项目 AGENTS.md、全局规则和本批需求。\nUnity 脚本放 Assets/Scripts/，场景放 Assets/Scenes/，预制体放 Assets/Prefabs/，3D 素材放 Assets/ArtAssets-3D/。按用途在现有目录细分，沿用相邻资源命名；移动资源时保留 .meta 与 GUID。\n按本批明确的范围修改设计与实现。关卡初稿注明依据和待确认项；跨条目的设计变更在交接中列明。\n记录实际改动、验证结果和仍待验证的操作。验收结论由用户填写。用户标记会话完成后，将该批改动汇总一次归档。",
+      "description": "开始 V5 工作时先读项目 AGENTS.md、全局规则和本批需求。\nV5 新需求统一沿用当前架构。句子、镜头与 Prefab 的接入约定见项目 AGENTS.md「Unity 实现原则」。\nUnity 脚本放 Assets/Scripts/，场景放 Assets/Scenes/，预制体放 Assets/Prefabs/，3D 素材放 Assets/ArtAssets-3D/。按用途在现有目录细分，沿用相邻资源命名；移动资源时保留 .meta 与 GUID。\n同一批需求逐项判断影响范围，再决定分析和验证的投入。\n正式执行时，在【开始任务】后沿用用户的条目编号，逐项标注「编号｜预计处理强度（低／中／高）｜简短理由」。参考用户标注的建议强度，结合实际影响范围决定采用的强度。调整建议时，在对应编号旁写明「建议低 → 采用中」等变化及具体理由。合并条目时仍须看得出哪个编号的建议被调整。强度指计划投入的分析与验证深度：低用于范围明确的局部调整，中用于需要梳理有限依赖的交互或流程，高用于影响多处的共用判定或结构改动。有共同根因或改动会相互影响的条目可合并，列全原编号（如第 1、3 项）并说明关联。执行中发现影响范围有变，及时更新对应编号的强度和理由，方便用户反馈。\n明确指定的局部美术调整（如调暗某间房）只改对应细节，直接确认效果即可；若牵涉局部交互，再核对受影响的操作，避免重复验证。\n用户用测试现象说明问题时，先追查成因。若根因在共用规则（如句子判定、空间范围或统一照明），就在共用逻辑处修正，并用原例和受同一规则影响的其他情形验证，避免为单个房间、物体或句子叠加特例。流程中插入一步时，先判断哪些入口和后续步骤依赖这个顺序，再决定改动范围。\n结合用户措辞、已确认设计和实现判断范围；若局部调整与共用规则变更都说得通，且会带来不同的玩家体验，说明具体差别并询问用户。\n关卡初稿注明依据和待确认项；跨条目的设计变更在交接中列明。\n记录实际改动、验证结果和仍待验证的操作。验收结论由用户填写。用户标记会话完成后，将该批改动汇总一次归档。",
       "origin": "AGENTS.md · 工作台协作流程",
       "archived": false
     }

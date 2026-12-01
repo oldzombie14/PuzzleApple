@@ -5,7 +5,7 @@ using UnityEngine.UI;
 namespace PuzzleApple.V5.Cognition
 {
     public sealed class CognitionDragHandle : MonoBehaviour, IPointerDownHandler, IPointerUpHandler,
-        IBeginDragHandler, IDragHandler, IEndDragHandler, IInitializePotentialDragHandler
+        IBeginDragHandler, IDragHandler, IEndDragHandler, IInitializePotentialDragHandler, ICanvasRaycastFilter
     {
         CognitionBoard board;
         int groupId;
@@ -14,6 +14,13 @@ namespace PuzzleApple.V5.Cognition
         public int WordId { get; private set; }
         public void Initialize(CognitionBoard owner, int group, int word, bool isSentenceHandle)
         { board = owner; groupId = group; WordId = word; wholeSentence = isSentenceHandle; }
+        public bool IsRaycastLocationValid(Vector2 screen,Camera eventCamera)
+        {
+            if(!board || wholeSentence || board.Selection.Selected==groupId)return true;
+            var image=GetComponent<Image>();
+            return RectTransformUtility.ScreenPointToLocalPointInRectangle(image.rectTransform,screen,eventCamera,out var point)
+                && SymbolUI.InkRect(image).Contains(point);
+        }
         public void OnInitializePotentialDrag(PointerEventData e) { e.useDragThreshold = true; }
         public void OnPointerDown(PointerEventData e)
         {

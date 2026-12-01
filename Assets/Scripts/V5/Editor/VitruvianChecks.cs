@@ -28,15 +28,18 @@ namespace PuzzleApple.V5.Editor
             if(board.State.RequirePeriod)board.State.Speak(g.Id);
             return g;
         }
-        static void Pause(CognitionBoard board,CognitionState.Group g){
+        static IEnumerator Pause(CognitionBoard board,CognitionState.Group g){
             if(board.State.RequirePeriod){
                 board.Panel.SetOpen(true);
+                var tray=board.GetComponent<PeriodTray>();
+                yield return Until(()=>tray.Interactable(g.Id),"period available to drag");
                 PeriodChecks.Drag(board,g.Id,Vector2.zero);
             }else board.State.Detach(g.Id,g.Words.Last().Id);
         }
         public static void Run(){var e=UnityEngine.Object.FindFirstObjectByType<WorldEntry>();Result="Running";e.StartCoroutine(Exercise(e));}
         static IEnumerator Exercise(WorldEntry e){
             yield return Gallery(e);
+            yield return ChapterChecks.FoldGalleryForCheck(e);
             var pass=e.outdoor;var board=e.board;var state=board.State;var p=e.player;
             var chapter=pass.Chapter;var room=pass.Vitruvian;var puzzle=room.puzzle;
             bool squareEvent=false,circleEvent=false;
@@ -51,7 +54,7 @@ namespace PuzzleApple.V5.Editor
             Check(foldFace.sharedMaterial.shader.name=="PuzzleApple/V5/Folding Mirror" &&
                 Mathf.Abs(foldFace.sharedMaterial.GetFloat("_PanelOpacity")-chapter.box.PanelCoverage)<.06f,
                 "mirror uses the folding panel's live cut during immersion");
-            yield return Until(()=>chapter.box.Opened && !e.Busy && state.Find(boxCopy.Id)==null,"unfold retires mirror sentence");
+            yield return Until(()=>chapter.box.Opened && !e.Busy && !state.JudgementLocked && state.Find(boxCopy.Id)==null,"unfold retires mirror sentence");
             board.Panel.SetOpen(false);
             Capture(p,chapter.arrival.position+Vector3.up*1.55f,chapter.roomFill.transform.position+Vector3.left*24+Vector3.down*7,"gallery");
             Capture(p,chapter.arrival.position+new Vector3(-42,4.8f,.6f),chapter.transform.position+new Vector3(-15,5.45f,0),"balance");
@@ -63,12 +66,12 @@ namespace PuzzleApple.V5.Editor
             Check(pass.CurrentRoom==chapter,"new frame has a physical sill");
             for(int i=0;i<185;i++)walk.Invoke(p,new object[]{Vector2.up,true,1f/120,i==0});
             Check(pass.CurrentRoom==room && pass.DropRegion.allowInstantiation,"jump through new frame enters isolated region");
-            var rig=puzzle.transform;p.Teleport(room.transform.TransformPoint(new Vector3(0,.1f,10)),turn);yield return null;
+            var rig=puzzle.transform;p.Teleport(room.transform.TransformPoint(new Vector3(0,.1f,1.3f)),turn);yield return null;
             Check(e.journey.SentenceScope()==PassageJourney.LightSpace.Vitruvian && puzzle.source.IsOn && puzzle.ball.IsOff,"room scope and lights at rest");
             var ballMaterial=puzzle.ball.AppearanceMaterial;
             Check(ballMaterial.GetColor("_BaseColor")==Color.white && ballMaterial.GetColor("_EmissionColor").maxColorComponent==0,"orb starts white without emission");
             Check(Mathf.Min(Mathf.Abs(puzzle.UpperOffset),Mathf.Abs(puzzle.LowerOffset))>puzzle.snapTolerance,"both mirrors start outside the snap window");
-            Capture(p,room.transform.TransformPoint(new Vector3(0,3.9f,5)),rig.position+Vector3.up*5,"room");
+            Capture(p,room.transform.TransformPoint(new Vector3(0,3.9f,.35f)),rig.position+Vector3.up*5,"room");
             var motion=Say(board,"light","move");var start=puzzle.OrbitAngle;
             yield return new WaitForSeconds(.18f);Check(puzzle.OrbitAngle==start,"dark orb stays still");
             var fixedSource=puzzle.source.transform.position;
@@ -77,7 +80,7 @@ namespace PuzzleApple.V5.Editor
             float restingOffset=puzzle.UpperOffset;
             var move=Say(board,"mirror","move");
             yield return Until(()=>Mathf.Abs(puzzle.UpperOffset-restingOffset)>2,"mirrors swing");
-            Pause(board,move);yield return new WaitForSecondsRealtime(.1f);float held=puzzle.UpperOffset;
+            yield return Pause(board,move);yield return new WaitForSecondsRealtime(.1f);float held=puzzle.UpperOffset;
             yield return new WaitForSecondsRealtime(.15f);
             Check(held==puzzle.UpperOffset && !puzzle.SquareSolved,"stops outside snap tolerance");
             if(!state.RequirePeriod)move=Say(board,"mirror","move");else state.Speak(move.Id);
@@ -88,7 +91,7 @@ namespace PuzzleApple.V5.Editor
             var retry=Say(board,"mirror","move");
             yield return Until(()=>Mathf.Abs(puzzle.UpperOffset)>7,"mirror leaves snapped angle");
             yield return Until(()=>Mathf.Abs(puzzle.UpperOffset)<1.8f,"second snap window");
-            Pause(board,retry);yield return Until(()=>puzzle.SquareSolved,"manual split or native unsay snaps mirrors");
+            yield return Pause(board,retry);yield return Until(()=>puzzle.SquareSolved,"manual split or native unsay snaps mirrors");
             var obstacle=GameObject.CreatePrimitive(PrimitiveType.Cube);
             obstacle.transform.position=(fixedSource+room.mirrors.splitter.position)*.5f;
             obstacle.transform.localScale=Vector3.one*.3f;Physics.SyncTransforms();yield return null;yield return null;
@@ -96,14 +99,20 @@ namespace PuzzleApple.V5.Editor
             UnityEngine.Object.Destroy(obstacle);yield return Until(()=>puzzle.SquareSolved,"removing obstruction restores square");
             var eye=p.view;var camera=eye.GetComponent<Camera>();
             var ball=puzzle.ball.transform.position;
-            p.Teleport(ball-rig.forward*3-Vector3.up*eye.localPosition.y,turn);
-            eye.LookAt(ball-rig.right*1.85f);p.AdoptCurrentView();board.Panel.SetOpen(true);
-            yield return new WaitForSecondsRealtime(.4f);Physics.SyncTransforms();
+            var viewingPoint=ball-rig.forward*1.35f;
+            viewingPoint.y=room.floor.bounds.max.y+.05f;
+            p.Teleport(viewingPoint,turn);board.Panel.SetOpen(true);
+            yield return Until(()=>board.Panel.FullyOpen && p.GetComponent<CharacterController>().isGrounded,"stand inside the display to drop light");
+            // Keep the orb inside the exposed part of the view at the shorter viewing distance.
+            eye.LookAt(ball);
+            var dropDirection=eye.InverseTransformDirection(camera.ViewportPointToRay(new Vector3(.76f,.52f,0)).direction);
+            eye.rotation*=Quaternion.Inverse(Quaternion.FromToRotation(Vector3.forward,dropDirection));
+            p.AdoptCurrentView();Physics.SyncTransforms();
             Vector2 hit=camera.WorldToScreenPoint(ball);
             Check(pass.TryWorldDrop(board,"light",hit) && !pass.Picker.Open && puzzle.ball.TargetOn,"word drop hits orb without creating a lamp");
             yield return Until(()=>puzzle.CircleSolved,"lit orb completes a full continuous turn");
             Check(puzzle.SquareSolved && squareEvent && circleEvent && !puzzle.ball.GetComponent<Outdoor.PlayerInstance>(),"independent square and circle coexist");
-            Capture(p,room.transform.TransformPoint(new Vector3(0,4.3f,12)),rig.position+Vector3.up*5.4f,"square-circle");
+            Capture(p,room.transform.TransformPoint(new Vector3(0,4.3f,.35f)),rig.position+Vector3.up*5.4f,"square-circle");
             var trail=rig.Find("Orbital light trail").GetComponent<LineRenderer>();
             var ink=new MaterialPropertyBlock();
             trail.GetPropertyBlock(ink);
@@ -112,7 +121,7 @@ namespace PuzzleApple.V5.Editor
             Check(firstLapTail>0 && firstLapTail<1,"first lap still fades toward the tail");
             yield return Until(()=>{trail.GetPropertyBlock(ink);return ink.GetFloat("_TailOpacity")>=1;},"continued orbits illuminate the entire ring");
             Check(ballMaterial.GetColor("_EmissionColor").maxColorComponent>firstLapEmission,"orb brightens over successive turns");
-            Capture(p,room.transform.TransformPoint(new Vector3(0,4.3f,12)),rig.position+Vector3.up*5.4f,"full-ring");
+            Capture(p,room.transform.TransformPoint(new Vector3(0,4.3f,.35f)),rig.position+Vector3.up*5.4f,"full-ring");
             freeze=Say(board,"negative","move");yield return Until(()=>!puzzle.CircleSolved,"freeze breaks circle");
             float angle=puzzle.OrbitAngle;yield return new WaitForSecondsRealtime(.18f);
             Check(Mathf.Abs(puzzle.OrbitAngle-angle)<.01f,"freeze preserves orbital angle");
@@ -120,8 +129,12 @@ namespace PuzzleApple.V5.Editor
             Check(!rig.Find("Orbital light trail").GetComponent<LineRenderer>().enabled && puzzle.SquareSolved,"trail fades in frozen time and square stays lit");
             state.ReturnToLibrary(freeze.Id,0,true);yield return new WaitForSecondsRealtime(.22f);
             Check(!puzzle.CircleSolved && puzzle.OrbitAngle!=angle,"orbit resumes with a fresh trail");
-            board.Panel.SetOpen(true);yield return new WaitForSecondsRealtime(.35f);
+            board.Panel.SetOpen(true);
+            yield return Until(()=>board.Panel.FullyOpen && !board.Panel.InputBlocked,"open the library to place a lamp");
+            // The orb continues to orbit. Drop when the ray reaches the wall behind it.
             var empty=new Vector2(Screen.width*.83f,Screen.height*.72f);
+            yield return Until(()=>Physics.Raycast(camera.ScreenPointToRay(empty),out var hit,100,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore)
+                && hit.collider.transform!=puzzle.ball.transform && !hit.collider.transform.IsChildOf(puzzle.ball.transform),"clear space beside orbit");
             int count=puzzle.field.PlayerCount;
             Check(pass.TryWorldDrop(board,"light",empty) && pass.Picker.Open,"dropping away from ball opens picker");
             pass.Picker.Select(InstanceShape.Sphere);yield return null;
@@ -132,7 +145,7 @@ namespace PuzzleApple.V5.Editor
             Check(created.Recovering && puzzle.field.PlayerCount==count,"room lamp recovery leaves orb intact");
             state.ReturnToLibrary(copy.Id,0,true);yield return Until(()=>!puzzle.SquareSolved,"removing mirror copy breaks square");
             board.Panel.SetOpen(false);
-            p.Teleport(room.transform.TransformPoint(new Vector3(0,2.7f,10)),turn);
+            p.Teleport(room.transform.TransformPoint(new Vector3(0,2.7f,1.3f)),turn);
             eye.LookAt(rig.position+Vector3.up*5);p.AdoptCurrentView();
             yield return new WaitForEndOfFrame();yield return new WaitForEndOfFrame();
             float litFrame=SentenceRuntimeChecks.FrameLuminance(camera);

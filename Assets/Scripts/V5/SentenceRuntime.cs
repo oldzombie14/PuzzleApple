@@ -75,6 +75,8 @@ namespace PuzzleApple.V5
         }
         public float WorldExposure=>illumination?illumination.WorldExposure:0;
         public float FloorIllumination=>illumination?illumination.FloorIllumination:0;
+        internal float FloorGlow(Space spaces)=>illumination?illumination.FloorGlow(spaces):0;
+        internal float MirrorGlow(Space space)=>illumination?illumination.MirrorGlow(space):0;
 
         float runningTimeScale;
         public bool MotionFrozen {get;private set;}
@@ -160,7 +162,9 @@ namespace PuzzleApple.V5
                 if(!groups.Any(g=>g.Id==id&&g.RuleId==pendingTakeovers[id]))pendingTakeovers.Remove(id);
             conflicts.Clear();foreach(var g in entry.board.State.Groups.Where(g=>g.Conflicted))conflicts[g.Id]=g.RuleId;
             int version=++revision;
-            presentation.Cancel();
+            // A command can retire while its already-applied shot is still on screen.
+            if(kind!=CognitionChange.Completed || !presentation.CanInterrupt || added.Length>0)
+                presentation.Cancel();
             if(!entry.Entered)return;
             if(kind==CognitionChange.Add || kind==CognitionChange.Join)
                 foreach(var id in newConflicts)StartCoroutine(ConflictPulse(id,version));
@@ -180,7 +184,7 @@ namespace PuzzleApple.V5
             if(state.RequirePeriod && added.Length==0 && previous.Keys.Any(id=>!groups.Any(g=>g.Id==id))){
                 Commit(groups,added,kind);return;
             }
-            if(kind==CognitionChange.Split||granted||doorGranted||entry.outdoor && entry.outdoor.InLesson && entry.outdoor.Lesson.TransferringMirror){Commit(groups,added,kind);return;}
+            if(kind==CognitionChange.Split||kind==CognitionChange.Completed||granted||doorGranted||entry.outdoor && entry.outdoor.InLesson && entry.outdoor.Lesson.TransferringMirror){Commit(groups,added,kind);return;}
             if(entry.ConfirmingExit)return;
             StartCoroutine(Present(groups,added,kind,version));
         }
@@ -210,6 +214,12 @@ namespace PuzzleApple.V5
         }
         internal bool Committed(CognitionState.Group group)=>
             previous.TryGetValue(group.Id,out var rule) && rule==group.RuleId;
+
+        internal IEnumerable<SentenceMotionOutput> ChangingMotionTargets(CognitionState.Group group, Space scope) =>
+            motion.ChangingOutputs(group, scope, true);
+
+        public SentenceTargets PresentationTargets(CognitionState.Group group, Space currentSpace, Space effectScope) =>
+            SentenceTargetFilter.Collect(entry, group, currentSpace & effectScope);
 
         internal SentenceResponse Response(CognitionState.Group group,bool starting=false)
         {
@@ -267,13 +277,8 @@ namespace PuzzleApple.V5
             if(g.Intent?.Action==SentenceAction.Freeze)return true;
             if(LightStateEffect.Handles(g))return lightState.WouldChange(g,scope);
             if(DoorStateEffect.Handles(g))return doorState.WouldChange(g,scope);
-            if(entry.outdoor && (scope&Space.ChapterLesson)!=0 && entry.outdoor.InLesson && entry.outdoor.Lesson.HandlesMirror(g.Signal))
-                return entry.outdoor.Lesson.MirrorWouldChange(g.Signal);
-            if(g.Signal==CognitionSignal.MirrorCopy || g.Signal==CognitionSignal.MirrorMove){
-                var pass=entry.outdoor;
-                return pass && ((scope&Space.Gallery)!=0 && pass.Chapter && pass.Chapter.mirrors && pass.Chapter.mirrors.HasTargets ||
-                    (scope&Space.Vitruvian)!=0 && pass.Vitruvian && pass.Vitruvian.mirrors && pass.Vitruvian.mirrors.HasTargets);
-            }
+            if(g.Signal is CognitionSignal.MirrorCopy or CognitionSignal.MirrorMove or CognitionSignal.MirrorLight or CognitionSignal.FloorMirrorLight)
+                return entry.Entities.Query<IMirrorSentenceTarget>(scope).Any(target=>target.MirrorWouldChange(g.Signal));
             if(MotionEffect.Handles(g))return motion.CanMove(g,scope);
             if(IlluminationEffects.Handles(g))return illumination.WouldChange(g,scope);
             return false;
@@ -332,16 +337,20 @@ namespace PuzzleApple.V5
             yield return null;
             try{
                 while(board.State.Find(group.Id)==group && group.Established==established && group.Effective){
-                    if(LocalCommandRunning(group))
-                        finishDeadlines.Remove(established);
-                    else if(!finishDeadlines.TryGetValue(established,out var deadline))
-                        finishDeadlines.Add(established,CommandTime(group)+CommandFinishSeconds);
-                    else if(CommandTime(group)>=deadline){
-                        board.FadeCompletedSentence(group.Id,Mathf.Max(.1f,entry.feedback.duration));
-                        lightState.Release(group.Id);
-                        doorState.Release(group.Id);
-                        board.State.CompleteExecution(group,established);
-                        yield break;
+                    if (LocalCommandRunning(group)) {
+                        if (finishDeadlines.Remove(established)) board.SetSentenceOpacity(group.Id,1);
+                    } else {
+                        double now = CommandTime(group);
+                        if (!finishDeadlines.TryGetValue(established,out var deadline))
+                            finishDeadlines[established] = deadline = now + CommandFinishSeconds;
+                        float remaining = Mathf.Clamp01((float)(deadline-now)/CommandFinishSeconds);
+                        board.SetSentenceOpacity(group.Id,Mathf.SmoothStep(0,1,remaining));
+                        if (now >= deadline) {
+                            lightState.Release(group.Id);
+                            doorState.Release(group.Id);
+                            board.State.CompleteExecution(group,established);
+                            yield break;
+                        }
                     }
                     yield return null;
                 }
@@ -368,6 +377,7 @@ namespace PuzzleApple.V5
             }
             motion.Commit(entry.board.State,groups);
             illumination.Apply(this);
+            illumination.UpdateChargeDoors();
             lightState.Commit(groups,added);
             doorState.Commit(groups,added);
             foreach(var g in added)

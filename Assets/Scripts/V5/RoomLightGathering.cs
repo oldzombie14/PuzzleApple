@@ -16,7 +16,7 @@ namespace PuzzleApple.V5
         readonly Dictionary<DriftingLight,float> blocked=new Dictionary<DriftingLight,float>();
         readonly Dictionary<DriftingLight,float> closestToSlot=new Dictionary<DriftingLight,float>();
         const float DoorStallSeconds = 2f;
-        SentenceMotion Motion=>(journey.FarRoomMotionOutput?.HasMotion(SentenceMotion.LightToDoor)==true)?SentenceMotion.LightToDoor:
+        internal SentenceMotion Motion=>(journey.FarRoomMotionOutput?.HasMotion(SentenceMotion.LightToDoor)==true)?SentenceMotion.LightToDoor:
             (journey.FarRoomMotionOutput?.HasMotion(SentenceMotion.LightToLight)==true)?SentenceMotion.LightToLight:default;
         readonly Dictionary<DriftingLight,Vector3> doorSlots = new Dictionary<DriftingLight,Vector3>();
         readonly HashSet<DriftingLight> entranceLamps = new HashSet<DriftingLight>();
@@ -75,7 +75,7 @@ namespace PuzzleApple.V5
                 if (entranceLamps.Contains(lamp))
                 {
                     float side=entryIndex%2==0?-1:1;
-                    doorSlots[lamp]=journey.Root.TransformPoint(new Vector3(side*(journey.PathWidth*.5f+.45f),
+                    doorSlots[lamp]=journey.Root.TransformPoint(new Vector3(side*(journey.PathWidth*.5f+journey.EndingDoor.railGap+.27f),
                         .8f+entryIndex/2*.72f,journey.RoomStart+.8f));
                     entryIndex++;
                 }
@@ -124,10 +124,9 @@ namespace PuzzleApple.V5
             }
             delta=target-body.position;return delta.magnitude>stop+.003f;
         }
-        public bool Step(DriftingLight lamp,Rigidbody body,Collider[] colliders)
+        internal bool Step(DriftingLight lamp,Rigidbody body,Collider[] colliders,SentenceMotion motion)
         {
             if(!journey||journey.Brightness<=0||!journey.entry.sentenceRuntime)return false;
-            var motion=Motion;
             if(motion==default)return false;
             int revision=journey.FarRoomMotionOutput.LampMotionRevision;
             if(revision!=trackedMotionRevision){

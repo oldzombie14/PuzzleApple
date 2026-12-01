@@ -20,5 +20,6 @@ MonoBehaviour:
   lift: {fileID: 11400000, guid: 203d3ebc792be8d4793c437001f94d72, type: 2}
   position: {fileID: 11400000, guid: 6aa8c158b73178942b92b93d89b64f39, type: 2}
   floor: {fileID: 11400000, guid: 118bc0d379bd4204be589a36f809ca5f, type: 2}
+  mirror: {fileID: 11400000, guid: dc3441c8bdc24609a945f9fc40b2eb8f, type: 2}
   world: {fileID: 11400000, guid: d6058e570f314df098fedc09099322c6, type: 2}
   motion: {fileID: 11400000, guid: 34f8a5d258f24a16a8a5af1547c865b6, type: 2}

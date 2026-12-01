@@ -27,6 +27,7 @@ namespace PuzzleApple.V5.Cognition
         public bool PreviewMirrorCopy {get;private set;}
         public bool PreviewMirrorMove {get;private set;}
         public CognitionState State { get; private set; }
+        public event System.Action DragPlaced;
         public CognitionCatalog Catalog => catalog;
         public GameplayPanel Panel => panel;
         public Font ChalkFont => chalkFont;
@@ -35,22 +36,6 @@ namespace PuzzleApple.V5.Cognition
         internal SentenceSelection Selection { get; private set; }
         public bool IsDragging => drag != null || periods && periods.Dragging;
         public RectTransform GroupRect(int id) => views.TryGetValue(id, out var view) ? view.Root : null;
-        internal void FadeCompletedSentence(int id,float duration)
-        {
-            if(!Panel.IsOpen || !views.Remove(id,out var view))return;
-            if(Selection.Selected==id)Selection.Clear();
-            view.Fade.blocksRaycasts=false;
-            if(periods)periods.DetachForFade(id,view.Root);
-            StartCoroutine(FadeCompletedView(view,duration));
-        }
-        System.Collections.IEnumerator FadeCompletedView(View view,float duration)
-        {
-            for(float t=0;t<duration && Panel.IsOpen;t+=Time.unscaledDeltaTime){
-                view.Fade.alpha=1-Mathf.SmoothStep(0,1,t/duration);
-                yield return null;
-            }
-            Destroy(view.Root.gameObject);
-        }
         internal float PeriodVisibility(int id)=>views.TryGetValue(id,out var v)?Mathf.Clamp01(v.Fade.alpha/(v.Conflicted?ConflictAlpha:1)):0;
         internal void DelayRetryPrompt(int id,float seconds){if(periods)periods.DelayPrompt(id,seconds);}
         internal void SetResponseOpacity(int id,float opacity)
@@ -309,7 +294,7 @@ namespace PuzzleApple.V5.Cognition
                 Vector2 position = old != null ? old.Position : wordPositions.TryGetValue(group.Words[0].Id, out var p) ? p : NewPosition(next.Count);
                 int scratches = State.RequirePeriod ? group.RejectedAttempts : group.Independent || group.Recognized ? 0 : (old != null ? old.Scratches : 0) + 1;
                 var view = BuildView(group, position, scratches, signature);
-                if (kind == CognitionChange.Split && wordPositions.TryGetValue(group.Words[0].Id, out var firstPosition))
+                if ((kind == CognitionChange.Split || kind == CognitionChange.Completed) && wordPositions.TryGetValue(group.Words[0].Id, out var firstPosition))
                 {
                     // Keep the first remaining glyph in place when its sentence indent disappears.
                     view.FloatIndependently = false;
@@ -376,8 +361,8 @@ namespace PuzzleApple.V5.Cognition
             v.InkStart = (v.Offsets[0] + SymbolUI.InkRect(v.Words[0]).xMin) * v.FontScale;
             v.InkEnd = (v.Offsets[v.Offsets.Count - 1] + SymbolUI.InkRect(v.Words[v.Words.Count - 1]).xMax) * v.FontScale;
             v.TextCenterX = (v.InkStart + v.InkEnd) * .5f;
-            v.InkBottom = v.Words.Min(word => SymbolUI.InkRect(word).yMin) * v.FontScale;
-            v.InkTop = v.Words.Max(word => SymbolUI.InkRect(word).yMax) * v.FontScale;
+            v.InkBottom = v.Words.Min(word => v.Root.InverseTransformPoint(word.rectTransform.TransformPoint(SymbolUI.InkRect(word).min)).y);
+            v.InkTop = v.Words.Max(word => v.Root.InverseTransformPoint(word.rectTransform.TransformPoint(SymbolUI.InkRect(word).max)).y);
             for (int i = 0; i < v.Offsets.Count; i++) { v.Offsets[i] *= v.FontScale; v.Widths[i] *= v.FontScale; }
             // Preserve additional scratches; each has a slightly different slope and placement.
             for (int i = 0; i < scratches; i++)
@@ -584,21 +569,23 @@ namespace PuzzleApple.V5.Cognition
         public void EndDrag(Vector2 screen)
         {
             if (drag == null) return;
-            MoveDrag(screen);
             var d = drag; var source = views[d.GroupId];
             if (source.Group.ExecutionLocked && !d.Whole) { CancelDrag(); return; }
             var token=source.Group.Words.FirstOrDefault(w=>w.Id==d.WordId);
             if((!d.Whole||source.Group.Independent)&&token!=null)
             {
-                var entry=FindFirstObjectByType<WorldEntry>();
                 if(!RectTransformUtility.RectangleContainsScreenPoint(panel.ContentRoot,screen))
                 {
+                    var entry=FindFirstObjectByType<WorldEntry>();
                     if(entry&&entry.outdoor)entry.outdoor.TryWorldDrop(this,token.Meaning,screen);
                     CancelDrag();State.ReturnToLibrary(d.GroupId,d.WordId,false);return;
                 }
             }
-            var target = d.GroupId != Selection.Selected && (d.Whole || d.WasIndependent) ? SnapTarget(d, out var unused) : null;
-            bool before = false; if (target != null) SnapTarget(d, out before);
+            // The drop is accepted. Queue its sound before the final preview and layout rebuild.
+            DragPlaced?.Invoke();
+            MoveDrag(screen);
+            bool before = false;
+            var target = d.GroupId != Selection.Selected && (d.Whole || d.WasIndependent) ? SnapTarget(d, out before) : null;
             Vector2 position = d.Point - d.GrabOffset;
             CancelDrag();
             if (!d.Whole && !d.WasIndependent)
@@ -622,6 +609,7 @@ namespace PuzzleApple.V5.Cognition
                     var view = views[independent.Id];
                     view.DisplayPosition = Clamp(position, view.Width, view.Height);
                     view.Position = FindFree(view, position);
+                    Place(view);
                 }
             }
             else if (target != null)
@@ -640,6 +628,7 @@ namespace PuzzleApple.V5.Cognition
             {
                 source.DisplayPosition = Clamp(position, source.Width, source.Height);
                 source.Position = FindFree(source, position);
+                Place(source);
             }
         }
         public void CancelDrag()

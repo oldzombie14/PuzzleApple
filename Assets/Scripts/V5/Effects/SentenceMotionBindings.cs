@@ -20,17 +20,18 @@ namespace PuzzleApple.V5
             j.Stars.MotionOutput=SentenceMotionOutput.Bind(r,j.Stars,()=>Space.FirstPath,c.position,m=>Drift(m)||m==SentenceMotion.LightToDoor,
                 (m,g)=>m==SentenceMotion.LightToDoor&&j.Stars.NeedsGather || m==SentenceMotion.Light&&j.Stars.EmissionLevel>0,
                 (g,s)=>g.Intent.Moves(c.light,c.door)&&!j.Stars.On,stateType:typeof(CorridorStars.FlightState),emits:()=>j.Stars.EmissionLevel>0);
-            j.ReturnStars.MotionOutput=SentenceMotionOutput.Bind(r,j.ReturnStars,()=>Space.ReturnPath,c.position,Drift,
-                (m,g)=>m==SentenceMotion.Light&&j.ReturnStars.EmissionLevel>0,stateType:typeof(CorridorStars.FlightState),emits:()=>j.ReturnStars.EmissionLevel>0);
+            foreach(var stars in new[]{j.ReturnStars,j.ApproachStars})
+                stars.MotionOutput=SentenceMotionOutput.Bind(r,stars,()=>stars.Space,c.position,Drift,
+                    (m,g)=>m==SentenceMotion.Light&&stars.EmissionLevel>0,stateType:typeof(CorridorStars.FlightState),emits:()=>stars.EmissionLevel>0);
             j.Tutorial.MotionOutput=SentenceMotionOutput.Bind(r,j.Tutorial,()=>Space.SphereRoom,c.position,MoveLamps,
                 (m,g)=>j.Tutorial.CanMove(m),(g,s)=>!g.Intent.Moves(c.floor,c.light)&&!j.Tutorial.AnyLit,stateType:typeof(MoveTutorialRoom.MotionState),emits:()=>j.Tutorial.AnyLit);
             j.FarRoomMotionOutput=SentenceMotionOutput.Bind(r,j.Root,()=>Space.FarRoom,c.position,MoveLamps,
                 (m,g)=>j.FarRoomMotion.CanMove(m),(g,s)=>!g.Intent.Moves(c.floor,c.light)&&j.Lamps.Count>0&&j.Brightness==0,
                 canTakeLampControl:()=>j.LampsLit,stateSource:j,stateType:typeof(PassageJourney.LampMotionState),emits:()=>j.LampsLit);
             if(j.Ascent&&j.Ascent.Stars)j.Ascent.Stars.MotionOutput=SentenceMotionOutput.Bind(r,j.Ascent.Stars,()=>Space.Ascent,c.position,Drift,(m,g)=>j.Ascent.Stars.CanMove(m),stateType:typeof(AscentStars.MotionState),emits:()=>j.Ascent.Stars.Lit);
-            if(j.Platform)j.Platform.MotionOutput=SentenceMotionOutput.Bind(r,j.Platform,()=>Space.ReturnPath|Space.RailRoom,c.position,m=>m==SentenceMotion.Floor,(m,g)=>true,stateType:typeof(PassagePlatform.RailState));
+            if(j.Platform)j.Platform.MotionOutput=SentenceMotionOutput.Bind(r,j.Platform,()=>PassagePlatform.ControlSpaces,c.position,m=>m==SentenceMotion.Floor,(m,g)=>true,stateType:typeof(PassagePlatform.RailState));
             j.WhiteDoorMotionOutput=SentenceMotionOutput.Bind(r,j.Door,()=>j.WhiteDoorSpaces,c.hinge,Swing,(m,g)=>m==SentenceMotion.Door&&j.CanCycleDoor,stateSource:j.WhiteDoor,stateType:typeof(HingeState));
-            j.Platform?.MotionOutput?.BindIllumination(SentenceMotion.Floor,()=>e.sentenceRuntime.Emits(c.floor,Space.ReturnPath|Space.RailRoom));
+            j.Platform?.MotionOutput?.BindIllumination(SentenceMotion.Floor,()=>e.sentenceRuntime.Emits(c.floor,PassagePlatform.ControlSpaces));
             j.WhiteDoorMotionOutput.BindIllumination(SentenceMotion.Door,()=>e.sentenceRuntime.Emits(c.door,j.WhiteDoorSpaces));
         }
         public static void BindChapter(ChapterRoom room)

@@ -3,17 +3,14 @@ using UnityEngine;
 
 namespace PuzzleApple.V5.Editor
 {
-    // Bakes the star "move" memory as a forward-only loop. Each corridor star flies out along its own
-    // direction, fades, and reappears at its start, exactly once per clip, so the last frame leads
-    // straight into the first. Layout, sizes and flight directions come from the original corridor
-    // recording; the flat white diamonds match the CorridorDiamond silhouette (width 0.58 of height).
+    // Keep the recorded choreography; draw it with the same mesh, emission and halo as the corridor.
     public static class MoveMemoryLoopBaker
     {
         const string LitPath = "Assets/Textures/V5/MoveMemory.png";
         const string DarkPath = "Assets/Textures/V5/MoveMemoryDark.png";
         const string SequencePath = "Assets/GameData/V5/Opening/MoveMemory.asset";
         const int Width = 160, Height = 240, Columns = 8, Rows = 8, Frames = 64;
-        const float DarkLevel = 105f / 255f, DiamondAspect = .58f;
+        const float DarkLevel = 105f / 255f;
 
         // Position on frame 0 (pixels, origin bottom-left), flight per loop (pixels), half height, loop phase on frame 0.
         static readonly (Vector2 at, Vector2 flight, float halfHeight, float phase)[] Stars =
@@ -28,32 +25,81 @@ namespace PuzzleApple.V5.Editor
 
         public static string Bake()
         {
+            var mesh = AssetDatabase.LoadAssetAtPath<Mesh>("Assets/ArtAssets-3D/V5/CorridorDiamond.asset");
+            var journey = Object.FindFirstObjectByType<PassageJourney>(FindObjectsInactive.Include);
+            var style = journey && journey.Stars && journey.Stars.glowStyle ? journey.Stars.glowStyle :
+                AssetDatabase.LoadAssetAtPath<StarGlowStyle>("Assets/GameData/V5/Opening/CorridorStarGlow.asset");
+            if (!mesh || !style) throw new System.InvalidOperationException("Missing corridor star mesh or glow style.");
+
+            var preview = new PreviewRenderUtility();
+            var material = StarGlowStyle.CreateSoftStarMaterial();
             var lit = new Texture2D(Width * Columns, Height * Rows, TextureFormat.RGB24, false);
             var dark = new Texture2D(lit.width, lit.height, TextureFormat.RGB24, false);
-            var litPixels = new Color32[lit.width * lit.height];
-            var darkPixels = new Color32[litPixels.Length];
-            var frame = new float[Width * Height];
-            for (int f = 0; f < Frames; f++)
+            var target = RenderTexture.GetTemporary(Width, Height, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
+            var previous = RenderTexture.active;
+            try
             {
-                System.Array.Clear(frame, 0, frame.Length);
-                foreach (var star in Stars) Draw(frame, star, f / (float)Frames);
-                int ox = f % Columns * Width, oy = (Rows - 1 - f / Columns) * Height;
-                for (int y = 0; y < Height; y++)
-                for (int x = 0; x < Width; x++)
+                var camera = preview.camera;
+                camera.orthographic = true;
+                camera.orthographicSize = Height * .5f;
+                camera.aspect = (float)Width / Height;
+                camera.transform.position = new Vector3(Width * .5f, Height * .5f, -10);
+                camera.transform.rotation = Quaternion.identity;
+                camera.clearFlags = CameraClearFlags.SolidColor;
+                camera.backgroundColor = Color.black;
+                camera.targetTexture = target;
+
+                material.SetColor("_EmissionColor", Color.white * style.emission);
+                material.SetFloat("_HaloRadius", style.haloRadius);
+                material.SetFloat("_HaloIntensity", style.haloOpacity);
+                var surfaces = new MeshRenderer[Stars.Length];
+                for (int i = 0; i < Stars.Length; i++)
                 {
-                    float v = Mathf.Clamp01(frame[y * Width + x]);
-                    byte l = (byte)Mathf.RoundToInt(v * 255), d = (byte)Mathf.RoundToInt(v * DarkLevel * 255);
-                    int i = (oy + y) * lit.width + ox + x;
-                    litPixels[i] = new Color32(l, l, l, 255);
-                    darkPixels[i] = new Color32(d, d, d, 255);
+                    var star = new GameObject("Move memory star", typeof(MeshFilter), typeof(MeshRenderer));
+                    preview.AddSingleGO(star);
+                    star.GetComponent<MeshFilter>().sharedMesh = mesh;
+                    surfaces[i] = star.GetComponent<MeshRenderer>();
+                    surfaces[i].localBounds = style.SoftStarBounds(mesh.bounds);
+                    surfaces[i].sharedMaterial = material;
                 }
+                var ink = new MaterialPropertyBlock();
+                for (int f = 0; f < Frames; f++)
+                {
+                    for (int i = 0; i < Stars.Length; i++)
+                    {
+                        var star = Stars[i];
+                        float phase = Mathf.Repeat(star.phase + f / (float)Frames, 1);
+                        float reveal = Mathf.SmoothStep(0, 1, phase / .18f) * (1 - Mathf.SmoothStep(0, 1, (phase - .68f) / .32f));
+                        var surface = surfaces[i];
+                        surface.transform.position = star.at + star.flight * (phase - star.phase);
+                        surface.transform.localScale = Vector3.one * (2 * star.halfHeight * Mathf.Lerp(.4f, 1, reveal));
+                        ink.SetColor("_BaseColor", new Color(0, 0, 0, reveal));
+                        surface.SetPropertyBlock(ink);
+                    }
+                    int x = f % Columns * Width, y = (Rows - 1 - f / Columns) * Height;
+                    camera.Render();
+                    RenderTexture.active = target;
+                    lit.ReadPixels(new Rect(0, 0, Width, Height), x, y, false);
+                }
+                // The dim print follows the very same light profile and flight frame.
+                var pixels = lit.GetPixels32();
+                var black = new Color32(0, 0, 0, 255);
+                for (int i = 0; i < pixels.Length; i++)
+                    pixels[i] = Color32.Lerp(black, pixels[i], DarkLevel);
+                dark.SetPixels32(pixels);
+                Save(lit, LitPath);
+                Save(dark, DarkPath);
             }
-            lit.SetPixels32(litPixels);
-            dark.SetPixels32(darkPixels);
-            Save(lit, LitPath);
-            Save(dark, DarkPath);
-            Object.DestroyImmediate(lit);
-            Object.DestroyImmediate(dark);
+            finally
+            {
+                preview.camera.targetTexture = null;
+                RenderTexture.active = previous;
+                RenderTexture.ReleaseTemporary(target);
+                preview.Cleanup();
+                Object.DestroyImmediate(material);
+                Object.DestroyImmediate(lit);
+                Object.DestroyImmediate(dark);
+            }
             var clip = AssetDatabase.LoadAssetAtPath<SnapshotSequence>(SequencePath);
             if (clip)
             {
@@ -62,33 +108,6 @@ namespace PuzzleApple.V5.Editor
                 AssetDatabase.SaveAssetIfDirty(clip);
             }
             return "Baked " + Frames + " looping frames";
-        }
-
-        static void Draw(float[] frame, (Vector2 at, Vector2 flight, float halfHeight, float phase) star, float time)
-        {
-            float phase = Mathf.Repeat(star.phase + time, 1);
-            // Fade in from the start point, fly, then fade before restarting, like CorridorStars flights.
-            float reveal = Mathf.SmoothStep(0, 1, phase / .18f) * (1 - Mathf.SmoothStep(0, 1, (phase - .68f) / .32f));
-            if (reveal <= .001f) return;
-            Vector2 centre = star.at + star.flight * (phase - star.phase);
-            float h = star.halfHeight * Mathf.Lerp(.4f, 1, reveal), w = h * DiamondAspect;
-            int x0 = Mathf.Max(0, Mathf.FloorToInt(centre.x - w)), x1 = Mathf.Min(Width - 1, Mathf.CeilToInt(centre.x + w));
-            int y0 = Mathf.Max(0, Mathf.FloorToInt(centre.y - h)), y1 = Mathf.Min(Height - 1, Mathf.CeilToInt(centre.y + h));
-            const int samples = 4;
-            for (int y = y0; y <= y1; y++)
-            for (int x = x0; x <= x1; x++)
-            {
-                int inside = 0;
-                for (int sy = 0; sy < samples; sy++)
-                for (int sx = 0; sx < samples; sx++)
-                {
-                    float px = x + (sx + .5f) / samples - centre.x, py = y + (sy + .5f) / samples - centre.y;
-                    if (Mathf.Abs(px) / w + Mathf.Abs(py) / h <= 1) inside++;
-                }
-                if (inside == 0) continue;
-                int i = y * Width + x;
-                frame[i] = Mathf.Max(frame[i], reveal * inside / (float)(samples * samples));
-            }
         }
 
         static void Save(Texture2D texture, string path)

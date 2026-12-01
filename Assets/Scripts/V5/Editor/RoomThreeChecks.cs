@@ -27,6 +27,8 @@ namespace PuzzleApple.V5.Editor
         static IEnumerator LightEligibility(WorldEntry e){
             e.OpenWorld(-1);yield return Wait(()=>e.room.Opened&&!e.Busy,"open Intro");
             var j=e.journey;var b=e.board;var s=b.State;var rt=e.sentenceRuntime;
+            Check(j.Lamps.All(l=>Vector3.Dot(l.GetComponent<Rigidbody>().rotation*Vector3.one.normalized,Vector3.down)>.999f),
+                "drifting cubes retain their tip-down physics pose after initialization");
             rt.presentation.enabledShots=false;b.Panel.SetOpen(false);e.player.MovementLocked=true;
             // Learn and use move before Room 3 is unlocked, as in the normal route.
             var earlier=VitruvianChecks.Say(b,"light","move");
@@ -256,8 +258,7 @@ namespace PuzzleApple.V5.Editor
             yield return new WaitForSecondsRealtime(1.7f);yield return new WaitForEndOfFrame();
             VitruvianChecks.Capture(p,p.view.position,door.Leaf.position,"door-charged");
             e.board.State.ClearWorkspace();
-            var rails=door.GetComponentsInChildren<Transform>(true).Where(t=>t.name=="Charge fill").ToArray();
-            Check(rails.Any(t=>Mathf.Abs(t.localPosition.x)-t.localScale.x*.5f>=door.MouthWidth*.5f+.17f),"charge rail retains visible separation from frame");
+            ChargeDoorChecks.CheckTrackGap(door.transform.Find("Charge door face"),door.Leaf,door.railGap);
             yield return Wait(()=>e.outdoor.Prepared,"outdoor prepared");e.outdoor.ArriveFromAscent();
             yield return Wait(()=>e.outdoor.IsOutside&&!e.outdoor.Transitioning,"outdoor arrival");
             var world=e.outdoor.World;var rotation=world.door.transform.rotation;
@@ -293,11 +294,14 @@ namespace PuzzleApple.V5.Editor
         public static IEnumerator Energy(WorldEntry e){
             Result="Running";e.OpenWorld(-1);yield return Wait(()=>e.room.Opened&&!e.Busy,"open Intro");
             var j=e.journey;var d=j.EndingDoor;var p=e.player;var b=e.board;var s=b.State;var rt=e.sentenceRuntime;
-            Check(!j.LightsOn && j.Brightness==0 && Mathf.Abs(d.TotalEnergy-.15f)<.001f,"initial dark room and .15 energy");
+            Check(!j.LightsOn && j.Brightness==0 && d.DoorEnergy==d.doorCapacity && Mathf.Approximately(d.TotalEnergy,.405f),"initial dark room with stable world-supplied door energy");
             rt.presentation.enabledShots=false;b.Panel.SetOpen(false);
             j.SetDoor(true);yield return Wait(()=>j.DoorProgress==1,"white progress");yield return ChargeDoorChecks.UnlockEntrance(e);
             p.Teleport(d.RoomLanding,d.transform.rotation);yield return null;
+            s.TryAcquireWord("charge.check.knownDoor",b.Catalog.Word("door"));
             p.view.LookAt(d.Leaf.position);p.AdoptCurrentView();Cursor.lockState=CursorLockMode.Locked;yield return null;
+            Check(e.chamberLight.hoverEye.gameObject.activeSelf && e.chamberLight.hoverEye.color.a>.99f,
+                "knowing door does not dim the first light door lesson");
             int strong=e.feedback.StrongCount,weak=e.feedback.WeakCount,groups=s.Groups.Count;
             void ClickDoor(){
                 e.chamberLight.AdvancePointer(true,true,false,.02f);
@@ -343,7 +347,7 @@ namespace PuzzleApple.V5.Editor
             j.SetLights(true,Space.FarRoom);yield return Wait(()=>j.Brightness==1 && d.PassingEnergy>.015f && d.PassingHint>.1f,"passing lit lamp contributes with a local hint");
             Check(d.PassingEnergy<=d.passingCapacity && !d.Charged,"passing contribution stays capped");
             var hint=new MaterialPropertyBlock();bool visibleHint=false;
-            foreach(Transform child in d.transform)if(child.name=="Empty charge groove"){
+            foreach(Transform child in d.transform.Find("Charge door face"))if(child.name=="Empty charge groove"){
                 var renderer=child.GetComponent<Renderer>();renderer.GetPropertyBlock(hint);
                 visibleHint|=renderer.sharedMaterial.HasProperty("_BaseColor") && hint.GetColor("_BaseColor").maxColorComponent>.01f;
             }
@@ -378,11 +382,13 @@ namespace PuzzleApple.V5.Editor
             Check(d.DoorEnergy==d.doorCapacity && Mathf.Abs(d.DockedEnergy-d.dockedCapacity)<.001f && d.Warmth==0,"full white charge has authored capacities");
             boost=VitruvianChecks.Say(b,"light","light");yield return null;yield return null;yield return new WaitForSeconds(.2f);
             Check(d.Warmth>0 && d.Warmth<.5f,"full boost begins a slow color transition");yield return Wait(()=>d.Warmth==1,"warmth settles after full charge");
-            var color=d.transform.Find("Charge fill").GetComponent<Renderer>().sharedMaterial.GetColor("_BaseColor");Color.RGBToHSV(color,out var hue,out var saturation,out var value);
+            var color=d.transform.Find("Charge door face/Charge fill").GetComponent<Renderer>().sharedMaterial.GetColor("_BaseColor");Color.RGBToHSV(color,out var hue,out var saturation,out var value);
             Check(saturation<=.2f && hue>.025f && hue<.09f && value==1,"full color is subtle low-saturation orange red");
             s.ReturnToLibrary(boost.Id,0,true);yield return Wait(()=>d.Warmth==0,"removing boost returns neutral white");
-            s.ReturnToLibrary(plain.Id,0,true);yield return null;yield return null;
-            Check(!d.Charged && d.TotalEnergy<=d.incompleteLimit,"removing door glow closes full gate immediately");
+            s.ReturnToLibrary(plain.Id,0,true);
+            yield return Wait(()=>!d.Charged,"removing door glow releases the full gate");
+            Check(d.TotalEnergy>d.incompleteLimit,"charge starts falling from full without jumping to the incomplete cap");
+            yield return Wait(()=>d.TotalEnergy<=d.incompleteLimit,"charge decreases through the incomplete limit");
             yield return Wait(()=>d.DoorEnergy==0,"door energy decays while lamps remain docked");Check(d.TotalEnergy<.61f,"all docked lamps alone cannot fill gate");
             plain=VitruvianChecks.Say(b,"light","door");yield return Wait(()=>d.Charged,"restoring door glow restores full charge");
             var freeze=VitruvianChecks.Say(b,"negative","move");yield return null;yield return null;before=d.TotalEnergy;float glow=d.DoorGlow;

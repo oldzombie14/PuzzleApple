@@ -28,48 +28,97 @@ namespace PuzzleApple.V5.Editor
             state.TryAcquireSentence("camera.probe", words, out var group);
             return group;
         }
-        static SentenceSpaceSet Region(Space space) => SentenceSpaceCatalog.Default.FromLegacy(space);
         static void Point(Vector3? actual, Vector3 expected, string label) => Check(actual.HasValue && Vector3.Distance(actual.Value, expected) < .001f, label);
 
-        static IEnumerator Registration(WorldEntry e)
+        static Vector3? Resolve(WorldEntry entry, CognitionState.Group group, Space local, Space scope)
         {
-            var registry = new SentenceEntityRegistry(); var group = Probe(e, "light world");
-            var a = new GameObject("Camera registration probe A"); var b = new GameObject("Camera registration probe B");
-            bool changes = true; var space = Region(Space.Chamber);
-            try
+            var targets = entry.sentenceRuntime.PresentationTargets(group, local, scope);
+            return SentenceCameraDirector.Resolve(entry.sentenceRuntime.presentation.settings, group.Rule, targets).point;
+        }
+
+        static IEnumerator MatchTargets(WorldEntry entry)
+        {
+            var settings = entry.sentenceRuntime.presentation.settings;
+            var group = Probe(entry, "positive light");
+            var targets = new SentenceTargets(Space.SphereRoom);
+            targets.Include(SentenceSubject.Lamps);
+            var ball = new GameObject("Camera target probe");
+            targets.Include(SentenceSubject.TutorialSphere, ball);
+            Point(SentenceCameraDirector.Resolve(settings, group.Rule, targets).point, ball.transform.position, "named key and group coexist");
+            Check(!SentenceCameraDirector.Resolve(settings, Probe(entry, "light move door").Rule, targets).point.HasValue, "same targets, different sentence");
+            ball.SetActive(false);
+            Check(!SentenceCameraDirector.Resolve(settings, group.Rule, targets).point.HasValue, "disabled target is skipped");
+            UnityEngine.Object.Destroy(ball);
+            yield return null;
+            Check(!SentenceCameraDirector.Resolve(settings, group.Rule, targets).point.HasValue, "destroyed target is skipped");
+            Check(!Resolve(entry, group, Space.Chamber, Space.FarRoom).HasValue, "effect cannot focus outside its pool");
+        }
+
+        static IEnumerator SphereFocus(WorldEntry e)
+        {
+            var room=e.journey.Tutorial;
+            var p=e.player;
+            var board=e.board;
+            var show=e.sentenceRuntime.presentation;
+            p.Teleport(e.journey.Root.TransformPoint(new Vector3(0,.1f,e.journey.pathLength+3)),e.journey.Root.rotation);
+            yield return Wait(()=>e.journey.PlayerSpace==Space.SphereRoom,"enter room with blocked exit");
+            var drift=Probe(e,"light move");
+            var onlySmall=e.sentenceRuntime.PresentationTargets(drift,Space.SphereRoom,Space.SphereRoom);
+            Check(onlySmall.TryGet(SentenceSubject.Lamps,out _) && !onlySmall.TryGet(SentenceSubject.TutorialSphere,out _),
+                "initially bright small spheres move without selecting the dark exit sphere");
+            foreach (var words in new[] { new[] {"positive","light"}, new[] {"light","move"} })
             {
-                var first = SentenceFocusSource.Bind(registry, a.transform, () => space, g => changes ? Vector3.right : (Vector3?)null);
-                var second = SentenceFocusSource.Bind(registry, b.transform, () => Region(Space.Chamber), g => Vector3.up);
-                Func<Vector3?> resolve = () => SentenceCameraDirector.Resolve(registry, group, Region(Space.Chamber), Region(Space.All));
-                Point(resolve(), Vector3.right, "stable first eligible request");
-                var again = SentenceFocusSource.Bind(registry, a.transform, () => space, g => changes ? Vector3.right : (Vector3?)null);
-                Check(again == first && registry.Count == 2, "rebinding does not duplicate source");
-                // Rebinding may reorder registrations, so test eligibility independently of ties.
-                second.enabled = false;
-                Point(resolve(), Vector3.right, "enabled registration participates");
-                changes = false; Check(!resolve().HasValue, "no actual change keeps view"); changes = true;
-                space = Region(Space.FarRoom); Check(!resolve().HasValue, "remote request cannot turn camera");
-                space = Region(Space.Chamber);
-                Check(!SentenceCameraDirector.Resolve(registry, group, space, Region(Space.FarRoom)).HasValue, "effect scope excludes local hint");
-                a.SetActive(false); Check(!resolve().HasValue, "inactive mechanism unregisters"); a.SetActive(true);
-                UnityEngine.Object.Destroy(a); yield return null;
-                Check(!resolve().HasValue, "destroyed mechanism cannot leave a stale request");
-                second.enabled = true; Point(resolve(), Vector3.up, "remaining request takes over");
+                board.Panel.SetOpen(true);
+                yield return Wait(()=>board.Panel.FullyOpen,"open editor in sphere room");
+                Vector3 target=room.Sphere.position;
+                Vector3 direction=target-p.view.position;
+                p.view.rotation=Quaternion.AngleAxis(120,Vector3.up)*Quaternion.LookRotation(direction);
+                p.AdoptCurrentView();
+                Check(room.ExitBlocked && !room.ExitClearedOnce,"sphere still guards the exit");
+                var command=VitruvianChecks.Say(board,words);
+                yield return Wait(()=>show.Playing,"period starts sphere presentation");
+                Point(show.FocusTarget(command),target,"changing exit sphere wins focus");
+                yield return Wait(()=>show.CanInterrupt,"sphere presentation turns before applying");
+                Check(Vector3.Angle(p.view.forward,target-p.view.position)<.1f,"sphere centred from 120 degrees away");
+                yield return Wait(()=>!show.Playing,"sphere presentation completes");
+                if(words[0]=="positive")
+                {
+                    yield return Wait(()=>board.State.Find(command.Id)==null,"on light settles");
+                    var original=room.CaptureState();
+                    var mixed=room.CaptureState();
+                    mixed.lamps[1]=new EmissionState(0);
+                    mixed.lit[1]=false;
+                    Check(room.TryRestoreState(mixed),"set one ordinary lamp dark");
+                    var on=Probe(e,"positive light");
+                    var hit=e.sentenceRuntime.PresentationTargets(on,Space.SphereRoom,Space.SphereRoom);
+                    Check(hit.TryGet(SentenceSubject.Lamps,out _) && !hit.TryGet(SentenceSubject.TutorialSphere,out _),
+                        "a change to a small lamp does not select the already bright exit sphere");
+                    Check(room.TryRestoreState(original),"restore tutorial lamps");
+                }
+                else
+                {
+                    yield return Wait(()=>room.ExitClearedOnce,"moving sphere clears exit");
+                    Check(!show.FocusTarget(command).HasValue,"cleared exit releases sphere focus");
+                    board.State.Unsay(command.Id);
+                }
             }
-            finally { if (a) UnityEngine.Object.Destroy(a); UnityEngine.Object.Destroy(b); }
         }
 
         static IEnumerator Exercise(WorldEntry e)
         {
             Check(e.board.State.RequirePeriod, "formal period design");
             e.OpenWorld(-1); yield return Wait(() => e.room.Opened && !e.Busy, "open Intro");
-            yield return Registration(e);
+            yield return MatchTargets(e);
             var b = e.board; var show = e.sentenceRuntime.presentation; var j = e.journey; var p = e.player;
             p.MovementLocked = true;
-            var registration = e.chamberLight.GetComponents<SentenceEntity>().Single(x => x.Endpoint is SentenceFocusSource);
+            float lampFade = e.chamberLight.fadeDuration;
+            var originalSettings = show.settings;
+            var noChamber = UnityEngine.Object.Instantiate(originalSettings);
+            noChamber.shots = noChamber.shots.Where(match => match.subject != SentenceSubject.ChamberLamp).ToArray();
             try
             {
                 e.chamberLight.SetOn(true); yield return Wait(() => e.chamberLight.Brightness == 1, "initial light");
+                e.chamberLight.fadeDuration = .1f;
                 b.Panel.SetOpen(true); yield return Wait(() => b.Panel.FullyOpen, "open editor");
                 var command = PeriodChecks.Draft(b, "negative", "light");
                 Check(!show.Playing, "unspoken draft does not play");
@@ -79,37 +128,45 @@ namespace PuzzleApple.V5.Editor
                 Point(show.FocusTarget(command), e.chamberLight.surface.bounds.center, "real changing chamber lamp requests focus");
                 yield return Wait(() => show.CanInterrupt, "apply after camera enter");
                 var angles = start.eulerAngles; var now = p.view.eulerAngles;
-                Check(Quaternion.Angle(start, p.view.rotation) > .1f, "key mechanism nudges camera");
-                Check(Mathf.Abs(Mathf.DeltaAngle(angles.x, now.x)) <= 10.01f && Mathf.Abs(Mathf.DeltaAngle(angles.y, now.y)) <= 15.01f, "bounded pitch and yaw");
+                Check(Vector3.Angle(p.view.forward, e.chamberLight.surface.bounds.center - p.view.position) < .1f, "camera centres the chamber lamp");
                 Check(Mathf.Abs(Mathf.DeltaAngle(angles.z, now.z)) < .01f && Vector3.Distance(position, p.view.position) < .001f, "focus preserves roll and position");
+                yield return Wait(() => b.State.Find(command.Id) == null, "short command retires during its shot");
+                Check(show.Playing && p.CinematicLocked, "command retirement leaves the camera timeline running");
+                var bar = (RectTransform)show.transform.Find("V5 sentence letterbox/Bottom");
+                yield return Wait(() => bar.anchorMax.y > 0 && bar.anchorMax.y < show.settings.timing.letterbox, "bars slide out after command retirement");
                 yield return Wait(() => !show.Playing && e.chamberLight.Brightness == 0, "normal completion");
+                e.chamberLight.fadeDuration = lampFade;
                 Check(!p.CinematicLocked && !b.Panel.InputBlocked && !b.Panel.IsOpen, "normal completion restores gameplay");
 
                 b.Panel.SetOpen(true); yield return Wait(() => b.Panel.FullyOpen, "reopen editor");
                 command = VitruvianChecks.Say(b, "positive", "light");
                 yield return Wait(() => show.Playing, "start light-on shot");
                 Point(show.FocusTarget(command), e.chamberLight.surface.bounds.center, "candidate exists during feedback");
-                registration.enabled = false; // Disappears during feedback, before the director resolves.
+                show.settings = noChamber; // Resolve the configuration after feedback.
                 start = p.view.rotation; position = p.view.position;
                 yield return Wait(() => show.CanInterrupt, "no focus still applies sentence");
                 Check(Quaternion.Angle(start, p.view.rotation) < .01f && Vector3.Distance(position, p.view.position) < .001f, "missing source keeps view");
                 Check(e.sentenceRuntime.HasEffect(CognitionSignal.LightOn), "camera registration does not narrow execution");
                 Check(show.InterruptForEditing() && b.Panel.IsOpen && !p.CinematicLocked && !b.Panel.InputBlocked, "interrupt restores editor");
-                registration.enabled = true;
+                show.settings = originalSettings;
                 yield return Wait(() => e.chamberLight.Brightness == 1, "effect continues after interruption");
 
-                var all = Region(Space.All | Space.Outdoor | Space.Gallery | Space.Garden | Space.Vitruvian);
+                var all = Space.All | Space.Outdoor | Space.Gallery | Space.Garden | Space.Vitruvian;
                 foreach (var words in new[] { "negative door", "light move door", "light world", "light light", "light door", "light floor" })
                     foreach (Space room in new[] { Space.Chamber, Space.FirstPath, Space.SphereRoom, Space.ReturnPath, Space.FarRoom, Space.Ascent, Space.Outdoor, Space.Gallery })
-                        Check(!SentenceCameraDirector.Resolve(e.Entities, Probe(e, words), Region(room), all).HasValue, "current-view policy: " + words + " / " + room);
+                        Check(!Resolve(e, Probe(e, words), room, all).HasValue, "current-view policy: " + words + " / " + room);
                 var onDoor = Probe(e, "positive door");
-                Point(SentenceCameraDirector.Resolve(e.Entities, onDoor, Region(Space.FirstPath), all), j.Door.position, "white-door hint");
-                Check(!SentenceCameraDirector.Resolve(e.Entities,onDoor,Region(Space.ApproachPath),all).HasValue,"sensor lift gives no manual open hint");
-                Check(!SentenceCameraDirector.Resolve(e.Entities, onDoor, Region(Space.FarRoom), all).HasValue, "unpowered charge door offers no hint");
-                Point(SentenceCameraDirector.Resolve(e.Entities, Probe(e, "floor move"), Region(Space.ReturnPath), all), j.Platform.Deck.bounds.center, "platform hint");
+                Point(Resolve(e, onDoor, Space.FirstPath, all), j.Door.position, "white-door hint");
+                Check(!Resolve(e,onDoor,Space.ApproachPath,all).HasValue,"sensor lift gives no manual open hint");
+                Check(!Resolve(e, onDoor, Space.FarRoom, all).HasValue, "unpowered charge door offers no hint");
+                Point(Resolve(e, Probe(e, "floor move"), Space.ReturnPath, all), j.Platform.Deck.bounds.center, "platform hint");
                 yield return ChargeDoorChecks.UnlockFirstPassage(e);
+                b.State.TryAcquireWord("camera.move",b.Catalog.Word("move"));
                 j.SetDoor(true);
                 yield return Wait(()=>j.DoorProgress==1,"unlock platform");
+                yield return SphereFocus(e);
+                p.Teleport(j.Root.TransformPoint(new Vector3(0,.1f,j.pathLength-3)),j.Root.rotation);
+                yield return Wait(()=>j.PlayerSpace==Space.FirstPath,"return to corridor for remote-only movement");
                 b.Panel.SetOpen(true);
                 yield return Wait(()=>b.Panel.FullyOpen,"visible panel for remote-only movement");
                 int strong=e.feedback.StrongCount;
@@ -124,6 +181,22 @@ namespace PuzzleApple.V5.Editor
                 Check(!show.Playing && remote.Spoken,"crossing refreshes feedback without another presentation");
                 b.State.Unsay(remote.Id);
                 yield return null;
+                var swing = VitruvianChecks.Say(b, "door", "move");
+                yield return Wait(() => j.WhiteDoorMotionOutput.HasMotion(SentenceMotion.Door), "white door swings from the rail platform");
+                var doorWord = b.GroupRect(swing.Id).GetComponentInChildren<CenteredSymbolImage>();
+                yield return Wait(() => Mathf.Abs(doorWord.canvasRenderer.GetAlpha() - .62f) < .01f, "white door feedback on the platform uses middle opacity");
+                Check(!show.Playing && b.Panel.IsOpen && e.sentenceRuntime.SustainsFeedback(swing),
+                    "unlocking the rail corridor does not make the white door local there");
+                foreach (var side in new[] { Space.SphereRoom, Space.FirstPath })
+                {
+                    float offset = side == Space.SphereRoom ? 2 : -2;
+                    p.Teleport(j.Root.TransformPoint(new Vector3(0, .1f, j.pathLength + offset)), j.Root.rotation);
+                    yield return Wait(() => j.PlayerSpace == side && doorWord.canvasRenderer.GetAlpha() > .99f,
+                        "white door feedback is local on the " + side + " side");
+                }
+                b.State.Unsay(swing.Id);
+                p.Teleport(j.Platform.Deck.bounds.center + Vector3.up * .4f, j.Root.rotation);
+                yield return Wait(() => j.PlayerSpace == Space.ReturnPath, "return to rail platform");
                 p.view.rotation=j.Root.rotation*Quaternion.Euler(-5,65,2);
                 p.AdoptCurrentView();
                 VitruvianChecks.Say(b,"floor","move");
@@ -131,11 +204,12 @@ namespace PuzzleApple.V5.Editor
                 angles=p.view.eulerAngles;
                 yield return Wait(()=>show.CanInterrupt,"platform presentation aims");
                 now=p.view.eulerAngles;
-                Check(Mathf.Abs(Mathf.DeltaAngle(angles.y,now.y))<.01f && Mathf.Abs(Mathf.DeltaAngle(angles.z,now.z))<.01f &&
-                    Mathf.Abs(Mathf.DeltaAngle(angles.x,now.x)-14)<.05f,"platform lowers pitch by 14 degrees while holding yaw and roll");
-                Result = "PASS: registered local focus, live eligibility and lifetime, bounded real period-triggered camera, scope-independent execution, current-view fallback, completion and interruption";
+                float forward=Quaternion.LookRotation(j.Platform.TravelDirection).eulerAngles.y;
+                Check(Mathf.Abs(Mathf.DeltaAngle(forward,now.y))<.1f && Mathf.Abs(Mathf.DeltaAngle(angles.z,now.z))<.01f &&
+                    Mathf.Abs(Mathf.DeltaAngle(58,now.x))<.1f,"platform faces its direction of travel and looks toward the feet");
+                Result = "PASS: local output filters, named groups, key objects and shot profiles, centred chamber and exit-sphere shots, forward-facing platform, scope-independent execution, current-view fallback, completion and interruption";
             }
-            finally { registration.enabled = true; show.Cancel(); p.MovementLocked = false; }
+            finally { e.chamberLight.fadeDuration = lampFade; show.settings = originalSettings; UnityEngine.Object.Destroy(noChamber); show.Cancel(); p.MovementLocked = false; }
         }
     }
 }

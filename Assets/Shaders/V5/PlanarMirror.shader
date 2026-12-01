@@ -5,6 +5,7 @@ Shader "PuzzleApple/V5/Planar Mirror"
         _ReflectionTex ("Reflection", 2D) = "white" {}
         _Tint ("Glass tint", Color) = (0.96, 0.98, 0.98, 1)
         _ReflectionReady ("Reflection ready", Float) = 0
+        [HideInInspector] _ReflectionRect("Reflection viewport",Vector)=(0,0,1,1)
         _LessonVisibility ("Visibility", Range(0,1)) = 1
         [HideInInspector] _DepthClip ("Depth clipping", Float) = 1
     }
@@ -25,6 +26,7 @@ Shader "PuzzleApple/V5/Planar Mirror"
             CBUFFER_START(UnityPerMaterial)
                 half4 _Tint;
                 float _ReflectionReady;
+                float4 _ReflectionRect;
                 float _LessonVisibility;
             CBUFFER_END
             struct Attributes { float4 positionOS : POSITION; };
@@ -38,7 +40,7 @@ Shader "PuzzleApple/V5/Planar Mirror"
             }
             half4 Frag(Varyings input) : SV_Target
             {
-                float2 uv = input.screen.xy / input.screen.w;
+                float2 uv = (input.screen.xy/input.screen.w-_ReflectionRect.xy)/_ReflectionRect.zw;
                 float grain = frac(dot(floor(input.positionCS.xy), float2(.75487766,.56984029)));
                 clip(_LessonVisibility-grain-.00001);
                 half3 reflected = SAMPLE_TEXTURE2D(_ReflectionTex, sampler_ReflectionTex, uv).rgb;

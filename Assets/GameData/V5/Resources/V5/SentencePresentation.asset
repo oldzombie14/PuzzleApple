@@ -17,3 +17,53 @@ MonoBehaviour:
     hold: 1.4
     exit: 0.65
     letterbox: 0.09
+  defaultView: {fileID: 11400000, guid: 759536b79a344964aea907336a9c7854, type: 2}
+  worldLevelView: {fileID: 11400000, guid: ebc1f98e06524d5bad60c346fb5a9d4f, type: 2}
+  shots:
+  - subject: 2
+    spaces:
+    - {fileID: 11400000, guid: 9fae9056ba0dc9645bb2076f43364c96, type: 2}
+    sentences:
+    - {fileID: 11400000, guid: a6dff4665febe9d438254fab18271f8b, type: 2}
+    - {fileID: 11400000, guid: 99a507dabf90fc1449c026a7b7719f96, type: 2}
+    profile: {fileID: 11400000, guid: 864a38a4c43b431a8a0120c9dabab504, type: 2}
+    anchor: 0
+    offset: {x: 0, y: 0, z: 0}
+  - subject: 1
+    spaces:
+    - {fileID: 11400000, guid: fcd5c5593b3873341836837e9a1da014, type: 2}
+    sentences:
+    - {fileID: 11400000, guid: a6dff4665febe9d438254fab18271f8b, type: 2}
+    - {fileID: 11400000, guid: 4494dd602efce6249a0aed78af7a4d42, type: 2}
+    - {fileID: 11400000, guid: 99a507dabf90fc1449c026a7b7719f96, type: 2}
+    profile: {fileID: 11400000, guid: 864a38a4c43b431a8a0120c9dabab504, type: 2}
+    anchor: 3
+    offset: {x: 0, y: 0, z: 0}
+  - subject: 3
+    spaces:
+    - {fileID: 11400000, guid: 01f66dca456a6ab4e83a93d36b531a5e, type: 2}
+    - {fileID: 11400000, guid: c21976aff5a34a0790e842705e0d49bc, type: 2}
+    sentences:
+    - {fileID: 11400000, guid: 217af8f42e593104a8e57ff6e77926d1, type: 2}
+    profile: {fileID: 11400000, guid: ffda3e0607df4c25b3c75b262c1632e2, type: 2}
+    anchor: 3
+    offset: {x: 0, y: 0, z: 0}
+  - subject: 4
+    spaces:
+    - {fileID: 11400000, guid: c52d942ea54638040aeec958198c29b7, type: 2}
+    - {fileID: 11400000, guid: 9fae9056ba0dc9645bb2076f43364c96, type: 2}
+    sentences:
+    - {fileID: 11400000, guid: d57701a814f46e3429a2124e8adc0921, type: 2}
+    - {fileID: 11400000, guid: 4e9240c38040ca14bb031ca98e8735bf, type: 2}
+    profile: {fileID: 11400000, guid: 864a38a4c43b431a8a0120c9dabab504, type: 2}
+    anchor: 0
+    offset: {x: 0, y: 0, z: 0}
+  - subject: 5
+    spaces:
+    - {fileID: 11400000, guid: ff7a646cc07c44b42b97929b7d48d604, type: 2}
+    sentences:
+    - {fileID: 11400000, guid: d57701a814f46e3429a2124e8adc0921, type: 2}
+    - {fileID: 11400000, guid: 4e9240c38040ca14bb031ca98e8735bf, type: 2}
+    profile: {fileID: 11400000, guid: 864a38a4c43b431a8a0120c9dabab504, type: 2}
+    anchor: 0
+    offset: {x: 0, y: 3, z: 0}

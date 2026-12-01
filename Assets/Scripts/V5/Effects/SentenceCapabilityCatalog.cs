@@ -6,7 +6,7 @@ namespace PuzzleApple.V5
     [CreateAssetMenu(menuName = "PuzzleApple/V5/Sentence Capabilities")]
     public sealed class SentenceCapabilityCatalog : ScriptableObject
     {
-        public SentenceProperty potentialLight, light, door, floor, world, motion;
+        public SentenceProperty potentialLight, light, door, floor, mirror, world, motion;
         public SentenceOutputDefinition emission, hinge, lift, position;
         static SentenceCapabilityCatalog current;
         public static SentenceCapabilityCatalog Default

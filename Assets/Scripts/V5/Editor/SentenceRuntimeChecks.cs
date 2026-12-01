@@ -52,6 +52,20 @@ namespace PuzzleApple.V5.Editor
                     Check(tail>=.5-Time.unscaledDeltaTime-.02 && tail<.8 && e.chamberLight.Brightness==target &&
                         !j.Stars.Settling(on) && !j.Tutorial.Settling(on),"remote light and stars finish with the local half-second window: "+tail);
                 }
+                e.player.Teleport(j.Root.TransformPoint(new Vector3(0,.1f,j.pathLength+3)),j.Root.rotation);
+                yield return Until(()=>j.InTutorial);
+                j.Tutorial.SetOn(false);
+                yield return Until(()=>!j.Tutorial.Settling(false));
+                var sphereOn=VitruvianChecks.Say(b,"positive","light");
+                yield return Until(()=>j.Tutorial.CaptureState().lamps.All(lamp=>lamp.brightness==1));
+                double ballDone=Time.unscaledTimeAsDouble;
+                var fading=b.GroupRect(sphereOn.Id);
+                yield return Until(()=>s.Find(sphereOn.Id)==null);
+                double sphereTail=Time.unscaledTimeAsDouble-ballDone;
+                Check(sphereTail>=.5-Time.unscaledDeltaTime-.02 && sphereTail<.65+Time.unscaledDeltaTime &&
+                    (!fading || fading.GetComponent<CanvasGroup>().alpha<.05f),"Room2 last visible lamp to sentence disappearance: "+sphereTail);
+                e.player.Teleport(j.Root.TransformPoint(new Vector3(0,.1f,j.RoomStart+3)),j.Root.rotation);
+                yield return Until(()=>j.InSecondRoom);
                 j.SetDoor(false);yield return Until(()=>j.DoorProgress<.65f);
                 j.WhiteDoor.Hold();j.doorDuration=10;
                 var open=VitruvianChecks.Say(b,"positive","door");
@@ -302,12 +316,92 @@ namespace PuzzleApple.V5.Editor
             entry.StartCoroutine(CheckDoorSwing(entry));
         }
 
+        static void CheckHandledDoorFit(PassageJourney journey)
+        {
+            var door = journey.Door.GetComponentInParent<HandledDoor>();
+            var wall = journey.Root.Find("Move tutorial Door wall");
+            var sideWall = journey.Root.Find("Move tutorial Side");
+            float wallDepth = wall.localScale.z;
+            Check(Mathf.Approximately(wallDepth, sideWall.localScale.x) && Mathf.Approximately(wallDepth, .30f),
+                "the doorway retains the standard room wall thickness");
+            Vector3 axis = door.Pivot.position;
+            Vector3 wallAxis = wall.InverseTransformPoint(axis);
+            float diameter = door.Pin.transform.localScale.z;
+            Check(Mathf.Abs(wallAxis.z) < .0001f && door.Leaf.localScale.z < diameter && diameter < wallDepth,
+                "both faces of the recessed leaf expose the barrel inside the standard wall");
+            float wallCut = -journey.PathWidth * .5f;
+            float pinX = journey.Root.InverseTransformPoint(door.Pin.bounds.center).x;
+            float leafStart = door.Leaf.localPosition.x - door.Leaf.localScale.x * .5f;
+            float leafTop = door.Leaf.localPosition.y + door.Leaf.localScale.y * .5f;
+            var lintel = wall.GetComponents<BoxCollider>().Single(c => c.center.y > 0);
+            float head = wall.TransformPoint(lintel.center - Vector3.up * (lintel.size.y * .5f)).y;
+            Check(pinX > wallCut && pinX - diameter * .5f < wallCut && !door.Pin.transform.IsChildOf(door.Pivot) &&
+                Vector3.Cross(door.Pin.bounds.center - axis, door.Pivot.up).magnitude < .001f,
+                "the fixed pin is half seated on the jamb cut and coaxial with the rotating leaf");
+            Check(leafStart > 0 && new Vector2(leafStart,door.Leaf.localScale.z*.5f).magnitude < diameter*.5f && journey.PathWidth * .5f - pinX - leafStart - door.Leaf.localScale.x > .02f &&
+                door.Leaf.localPosition.y - door.Leaf.localScale.y * .5f > .02f && head - (axis.y + leafTop) > .02f,
+                "the leaf has visible clearance from both jambs, the threshold and the lintel");
+            var leafInk = new MaterialPropertyBlock();
+            var pinInk = new MaterialPropertyBlock();
+            door.Leaf.GetComponent<Renderer>().GetPropertyBlock(leafInk);
+            door.Pin.GetPropertyBlock(pinInk);
+            Check(door.Pin.sharedMaterial == door.Leaf.GetComponent<Renderer>().sharedMaterial &&
+                leafInk.GetVector("_NicheFillAnchor") == pinInk.GetVector("_NicheFillAnchor") &&
+                pinInk.GetFloat("_IsDoorLeaf") == leafInk.GetFloat("_IsDoorLeaf"),
+                "the pin uses the same room fill and light door response as the leaf");
+            Check(pinInk.GetVector("_HingeWallCut").sqrMagnitude > .5f && pinInk.GetFloat("_EdgeWidth") == leafInk.GetFloat("_EdgeWidth"),
+                "actual barrel ends and contacts use the same ink width as the leaf");
+            foreach(string name in new[]{"Round handle","Room-side round handle"}){
+                var handle=door.Pivot.Find(name).GetComponent<Renderer>();
+                var ink=new MaterialPropertyBlock();
+                handle.GetPropertyBlock(ink);
+                Check(handle.sharedMaterial==door.Leaf.GetComponent<Renderer>().sharedMaterial &&
+                    ink.GetVector("_NicheFillAnchor")==leafInk.GetVector("_NicheFillAnchor") &&
+                    ink.GetFloat("_IsDoorLeaf")==leafInk.GetFloat("_IsDoorLeaf") && ink.GetFloat("_RoundOutline")==1,
+                    "both handles use the leaf lighting and light door emission with round outlines");
+            }
+            var lining = door.GetComponentsInChildren<Renderer>().Where(r => r.name == "Door lining").ToArray();
+            var lineInk = new MaterialPropertyBlock();
+            Check(lining.Length == 3 && lining.All(r => {
+                r.GetPropertyBlock(lineInk);
+                return lineInk.GetFloat("_DoorLining") == 1 && lineInk.GetFloat("_EdgeWidth") > 0;
+            }), "both jambs and the lintel carry recess ink");
+            Physics.SyncTransforms();
+            foreach (int side in new[] {-1,1})
+            {
+                Vector3 direction = journey.Root.forward * side;
+                var point = door.Pin.transform.position + journey.Root.right * (diameter * .25f);
+                Check(Physics.Raycast(point - direction * .5f, direction, out var hit, 1, ~0, QueryTriggerInteraction.Ignore)
+                    && hit.transform == door.Pin.transform, "the barrel is directly exposed on each side");
+            }
+            var movingParts = door.Pivot.GetComponentsInChildren<Collider>();
+            var surroundings = wall.GetComponents<BoxCollider>().Cast<Collider>()
+                .Concat(journey.Root.GetComponentsInChildren<Transform>()
+                    .Where(t => t.name == "Path boundary" || t.name == "White path" || t.name == "Move tutorial Floor")
+                    .SelectMany(t => t.GetComponents<Collider>())).ToArray();
+            int steps = Mathf.CeilToInt(journey.openAngle * 4);
+            for (int step = 0; step <= steps; step++)
+            {
+                float angle = journey.openAngle * step / steps;
+                var turn = Quaternion.AngleAxis(angle, door.Pivot.up);
+                foreach (var part in movingParts)
+                {
+                    var position = axis + turn * (part.transform.position - axis);
+                    foreach (var obstacle in surroundings)
+                        if (Physics.ComputePenetration(part, position, turn * part.transform.rotation,
+                            obstacle, obstacle.transform.position, obstacle.transform.rotation, out _, out float depth) && depth > 0)
+                            Check(false, $"{part.name} penetrates {obstacle.name} by {depth:F5} m at {angle:F2} degrees");
+                }
+            }
+        }
+
         static IEnumerator CheckDoorSwing(WorldEntry entry)
         {
             entry.EnterWorld();
             yield return Until(() => entry.Entered);
             entry.OpenWorld(-1);
             yield return Until(() => entry.room.Opened && !entry.Busy);
+            yield return ChargeDoorChecks.UnlockFirstPassage(entry);
             var journey = entry.journey;
             var state = entry.board.State;
             var player = entry.player;
@@ -316,6 +410,27 @@ namespace PuzzleApple.V5.Editor
             presentation.enabledShots = false;
             try
             {
+                CheckHandledDoorFit(journey);
+                var assembly = journey.Door.GetComponentInParent<HandledDoor>();
+                var axis = assembly.Pin.transform.position;
+                var pinRotation = assembly.Pin.transform.rotation;
+                var closedLeaf = assembly.Leaf.position;
+                var closedOrientation = assembly.Leaf.rotation;
+                Check(assembly.Pivot.GetComponentsInChildren<MeshRenderer>().Length == 3 &&
+                    assembly.transform.Cast<Transform>().Count(t => t.GetComponent<MeshRenderer>() && t.name != "Door lining") == 1,
+                    "one fixed cylinder carries a leaf with two handles");
+                void CheckHingePose()
+                {
+                    var turn = assembly.Leaf.rotation * Quaternion.Inverse(closedOrientation);
+                    Check(Vector3.Distance(axis, assembly.Pin.transform.position) < .0001f &&
+                        Quaternion.Angle(pinRotation, assembly.Pin.transform.rotation) < .01f,
+                        "actual pin remains fixed during the swing");
+                    Check(Vector3.Distance(assembly.Leaf.position, axis + turn * (closedLeaf-axis)) < .0001f,
+                        "the leaf traces an arc about the physical pin");
+                    var nearEdge = assembly.Leaf.TransformPoint(Vector3.left * .5f);
+                    Check(Vector3.ProjectOnPlane(nearEdge-axis, assembly.Pin.transform.up).magnitude < assembly.Pin.transform.localScale.x*.5f,
+                        "the leaf edge stays in direct contact with the pin");
+                }
                 player.Teleport(journey.Root.TransformPoint(new Vector3(0,.05f,journey.pathLength-9)),journey.Root.rotation);
                 yield return null;
                 player.view.LookAt(journey.Door);
@@ -327,10 +442,12 @@ namespace PuzzleApple.V5.Editor
                 player.Teleport(journey.Root.TransformPoint(new Vector3(0,.05f,journey.pathLength-1)),journey.Root.rotation);
                 state.TryAcquireSentence("check.swing.open","positive door");
                 yield return Until(() => journey.DoorProgress > .2f);
+                CheckHingePose();
                 var motor = player.GetComponent<CharacterController>();
                 foreach (var part in journey.Door.parent.GetComponentsInChildren<Collider>())
                     Check(Physics.GetIgnoreCollision(part,motor),"opening leaf and handle pass through player");
                 yield return Until(() => journey.DoorProgress == 1);
+                Check(Vector3.Dot(journey.Root.forward,journey.Door.right)<-.5f,"opening from the corridor swings toward the corridor");
                 yield return null;
                 Check(!Physics.GetIgnoreCollision(journey.Door.GetComponent<Collider>(),motor),"open door regains collision");
                 yield return Until(() => !state.Groups.Any(g => g.RuleId == "door.on"));
@@ -341,11 +458,22 @@ namespace PuzzleApple.V5.Editor
                 var detached = state.Detach(cycle.Id,cycle.Words.Last().Id);
                 float held = journey.DoorProgress;
                 yield return new WaitForSeconds(.25f);
+                CheckHingePose();
                 Check(held == journey.DoorProgress,"splitting door move holds angle");
+                float turn=Vector3.Dot(journey.Root.forward,journey.Door.right);
+                Check(turn<0,"door move reopens toward the corridor after a full close");
                 state.JoinAndSpeak(detached.Id,cycle.Id,false);
                 yield return Until(() => journey.DoorProgress == 1);
                 yield return Until(() => journey.DoorProgress < .8f);
-                Result = "PASS";
+                state.Unsay(cycle.Id);
+                journey.SetDoor(false);
+                yield return Until(()=>journey.DoorProgress==0);
+                player.Teleport(journey.Root.TransformPoint(new Vector3(0,.05f,journey.pathLength+3)),journey.Root.rotation);
+                journey.SetDoor(true);
+                yield return Until(()=>journey.DoorProgress==1);
+                CheckHingePose();
+                Check(Vector3.Dot(journey.Root.forward,journey.Door.right)<-.5f,"opening from Room2 swings into the corridor");
+                Result = "PASS: corridor-facing swing from both sides, occupied doorway, double-sided collection and pause/resume";
             }
             finally { presentation.enabledShots = shots; }
         }
@@ -392,7 +520,11 @@ namespace PuzzleApple.V5.Editor
                 e.player.Teleport(j.Root.TransformPoint(new Vector3(0,.1f,j.pathLength-4)),j.Root.rotation);
                 yield return Until(()=>j.InCorridor);
                 var doorPosition=j.Door.position;
-                Check(j.Door.parent.Find("Round handle"),"hinge carries a round handle");
+                var front = j.Door.parent.Find("Round handle");
+                var back = j.Door.parent.Find("Room-side round handle");
+                Check(front && back && j.Door.InverseTransformPoint(front.position).z < -.5f &&
+                    j.Door.InverseTransformPoint(back.position).z > .5f, "handles project from opposite faces");
+                Check(j.WordAt(front.GetComponent<Collider>(),1)=="door","corridor-side handle collects door");
                 Check(!j.Root.Cast<Transform>().Any(t=>t.name.Contains("reveal")),"no wide reveal-plane artifacts");
                 state.TryAcquireSentence("check.door.on","positive door",out var doorOn);yield return new WaitForSeconds(.25f);
                 Check(state.Find(doorOn.Id)!=null,"unlocked white door keeps its opening command until complete");
@@ -414,12 +546,20 @@ namespace PuzzleApple.V5.Editor
                 e.player.Teleport(j.Root.TransformPoint(new Vector3(0,.05f,j.RoomStart+4)),j.Root.rotation);yield return Until(()=>j.DoorProgress<=0);
                 Check(j.DoorProgress==0,"off door closes after doorway clears");
                 Check(j.Door.GetComponent<Renderer>().enabled&&j.Door.GetComponent<Collider>().enabled&&j.Door.position==doorPosition,"off restores stationary white leaf and collision");
-                Check(!j.Root.GetComponentsInChildren<Renderer>().Any(r=>r.name.Contains("door")&&r.name.Contains("filaments")&&r.transform.localPosition.z>j.pathLength&&r.enabled),"closed door conceals the room-side outline");
-                Check(j.WordAt(j.Door.GetComponent<Collider>(),1)==null,"closed rear door does not reveal itself through collection hint");
+                var frame=j.Root.GetComponentsInChildren<Renderer>().Where(r=>r.name.StartsWith("Open door")).ToArray();
+                var leaf=j.Door.GetComponent<Renderer>();
+                leaf.GetPropertyBlock(surface);
+                Check(frame.Length==8 && frame.All(r=>r.sharedMaterial.GetFloat("_Visibility")==0) &&
+                    surface.GetFloat("_EdgeWidth")>0 && leaf.sharedMaterial==j.Root.Find("Move tutorial Door wall").GetComponent<Renderer>().sharedMaterials[0],
+                    "closed two-sided door has room finish and normal ink without white filaments");
+                e.player.Teleport(j.Root.TransformPoint(new Vector3(0,.05f,j.pathLength+2)),j.Root.rotation*Quaternion.Euler(0,180,0));
+                yield return Until(()=>j.InTutorial);
+                Check(j.WordAt(j.Door.GetComponent<Collider>(),1)=="door" && j.WordAt(back.GetComponent<Collider>(),1)=="door",
+                    "closed room-side leaf and handle collect door");
                 yield return Until(()=>state.Find(doorOff.Id)==null);
                 yield return ChargeDoorChecks.UnlockEntrance(e);state.ClearWorkspace();j.SetLights(true);yield return Until(()=>j.Brightness>=1);
                 yield return null;j.Door.GetComponent<Renderer>().GetPropertyBlock(surface);
-                Check(surface.GetFloat("_DoorBackBrightness")==1,"closed door back follows lit room wall");
+                Check(surface.GetFloat("_TwoSidedDoor")==1 && j.Door.GetComponent<Renderer>().sharedMaterials.Length==1,"closed door uses one door finish on both faces");
                 presentation.enabledShots=true;
                 state.TryAcquireSentence("check.shot.off","negative light");
                 yield return Until(()=>presentation.Playing);
@@ -579,6 +719,12 @@ namespace PuzzleApple.V5.Editor
                     }
                     Check(!presentation.Playing&&applied&&barsChecked&&frames>2,"shot completes with effect and full-width bars");
                     Check(!p.CinematicLocked,"movement released after shot");
+                    if(pass==1)
+                    {
+                        var bottom=(RectTransform)presentation.transform.Find("V5 sentence letterbox/Bottom");
+                        yield return Until(()=>bottom.anchorMax.y>0 && bottom.anchorMax.y<presentation.settings.timing.letterbox);
+                        yield return Until(()=>!bottom.gameObject.activeSelf);
+                    }
                     Check(!presentation.transform.Find("V5 sentence letterbox/Top").gameObject.activeSelf,"bars hidden after shot");
                     if(pass==0)Check(!e.board.Panel.IsOpen&&!e.board.Panel.InputBlocked&&!p.PanelOpen,"normal completion returns to gameplay without reopening Tab");
                     if(pass==1)Check(e.board.Panel.IsOpen&&!e.board.Panel.InputBlocked,"interrupt restores editing");
@@ -616,8 +762,8 @@ namespace PuzzleApple.V5.Editor
                 Check(wall.sharedMaterial.GetFloat("_Brightness")==1,"wall retains dim fill");
                 Check(!j.Root.Cast<Transform>().Any(t=>t.name.StartsWith("Door frame")),"fixed decorative frame absent");
                 Check(j.Root.Cast<Transform>().Count(t=>t.name.Contains("opening")&&t.name.Contains("reveal"))==0,"no widened filament reveal planes");
-                var gap=j.Root.TransformPoint(new Vector3(0,1,j.RoomStart-RailChargeRoom.LandingDepth-RailChargeRoom.JumpGap*.5f));
-                Check(!Physics.Raycast(gap,-j.Root.up,2,~0,QueryTriggerInteraction.Ignore),"jump gap before the fixed room-three doorstep");
+                var approach=j.Root.TransformPoint(new Vector3(0,1,j.RoomStart-2.4f));
+                Check(Physics.Raycast(approach,-j.Root.up,out var lane,2,~0,QueryTriggerInteraction.Ignore) && lane.collider.name=="Approach walkway","continuous far-room approach");
                 state.ClearWorkspace();state.TryAcquireSentence("check.box.off","negative world");
                 yield return Until(()=>e.room.Progress<.8f);
                 var close=state.Groups.First(g=>g.RuleId=="world.off");

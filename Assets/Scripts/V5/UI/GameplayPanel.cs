@@ -24,6 +24,7 @@ namespace PuzzleApple.V5
         float progress;
         Vector2 openPosition;
         [SerializeField] SentenceHistory history;
+        bool reopenHistory;
 
         public bool IsOpen { get; private set; }
         public bool FullyOpen => IsOpen && progress >= 1;
@@ -51,13 +52,18 @@ namespace PuzzleApple.V5
             else SetOpen(false);
         }
 
-        public void Toggle() => SetOpen(!IsOpen);
+        public void Toggle()
+        {
+            if (IsOpen && history) reopenHistory = history.IsOpen;
+            SetOpen(!IsOpen);
+        }
 
         public void SetOpen(bool open)
         {
             if (IsOpen == open) return;
             IsOpen = open;
-            if (!open && history) history.SetOpen(false);
+            if (history) history.SetOpen(open && reopenHistory);
+            if (open) reopenHistory = false;
             if (player) player.SetPanelOpen(open, stopDuration, lookAngle, idlePitchAngle);
             if (EventSystem.current) EventSystem.current.SetSelectedGameObject(null);
             ApplyVisuals();

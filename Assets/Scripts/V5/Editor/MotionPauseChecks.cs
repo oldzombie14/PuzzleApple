@@ -201,16 +201,12 @@ namespace PuzzleApple.V5.Editor
             yield return Wait(()=>pass.Chapter.box.Opened && !e.Busy,"folded gallery opens");
             var mirror=pass.Chapter.mirrors.originals[0];
             yield return Probe(e,"mirror move","gallery mirror",()=>mirror.position);
-            var garden=pass.Garden;
-            At(e,garden.roomFill.transform.position,garden.transform.rotation);yield return null;
-            garden.lamp.position=garden.roomFill.transform.position+Vector3.up*2+Vector3.right*2;Physics.SyncTransforms();
-            yield return Probe(e,"light move","garden lamp",()=>garden.lamp.position);
             var room=pass.Vitruvian;var puzzle=room.puzzle;
-            At(e,room.transform.TransformPoint(new Vector3(0,.1f,7)),room.transform.rotation);yield return null;
+            At(e,room.transform.TransformPoint(new Vector3(0,.1f,1.3f)),room.transform.rotation);yield return null;
             puzzle.ball.SetOn(true);yield return Wait(()=>puzzle.ball.IsOn,"orb lit");
             yield return Probe(e,"light move","orb",()=>puzzle.ball.transform.position);
             yield return Probe(e,"mirror move","corner mirror",()=>puzzle.upper.right);
-            Result="PASS: entrance and corner mirrors, garden lamp and orbiting ball hold then continue for every pause reason; removed picture fixtures excluded";
+            Result="PASS: entrance and corner mirrors, and orbiting ball hold then continue for every pause reason; removed picture fixtures excluded";
         }
     }
 }

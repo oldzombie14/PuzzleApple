@@ -20,6 +20,73 @@ namespace PuzzleApple.V5.Editor
             var e=UnityEngine.Object.FindFirstObjectByType<WorldEntry>();
             e.StartCoroutine(CheckPlatform(e));
         }
+        static void CheckGarageFrame(PassageEntranceDoor door)
+        {
+            float halfWidth = door.Leaf.localScale.x * .5f;
+            var journey=door.GetComponentInParent<PassageJourney>();
+            float halfDepth = journey.Tutorial.EntranceWall.transform.localScale.z * .5f;
+            Check(Mathf.Approximately(journey.Root.Find("Rail room end wall").localScale.z,2*halfDepth) &&
+                door.HalfDepth < halfDepth, "garage end wall matches the tutorial and contains the slab");
+            var jambs = door.transform.Cast<Transform>().Where(t => t.name == "Pocket jamb").ToArray();
+            Check(jambs.Length == 2, "garage opening has two jambs");
+            foreach (var frame in jambs.Append(door.transform.Find("Pocket head")))
+                Check(!frame.GetComponent<Renderer>(), "jamb collision has no second visible surface");
+            var gap = door.GetComponentInParent<PassageJourney>().EndingDoor.railGap;
+            foreach (var face in door.transform.Cast<Transform>().Where(t => t.name == "Charge door face")){
+                ChargeDoorChecks.CheckTrackGap(face,door.Leaf,gap);
+                var strip=face.Cast<Transform>().First(t=>t.name=="Charge fill" && t.gameObject.activeSelf);
+                var ray=new Ray(strip.position-face.forward*.3f,face.forward);
+                Check(Physics.Raycast(ray,out var hit,1) && door.Owns(hit.collider),"strip can be picked from either face");
+            }
+            foreach (var jamb in jambs)
+            {
+                float side = Mathf.Sign(jamb.localPosition.x);
+                var collider = jamb.GetComponent<BoxCollider>();
+                Check(Mathf.Approximately(jamb.localScale.z,2*halfDepth),"jamb spans exactly one wall thickness");
+                foreach (float depth in new[] { -halfDepth + .005f, 0, halfDepth - .005f })
+                {
+                    var ray = new Ray(door.transform.TransformPoint(new Vector3(0, .01f, depth)), door.transform.right * side);
+                    Check(collider.Raycast(ray, out var hit, halfWidth + .25f) && Mathf.Abs(hit.distance - halfWidth) < .001f &&
+                        Vector3.Dot(hit.normal, -ray.direction) > .999f, "jamb stays square at floor level through the full wall depth");
+                }
+            }
+        }
+
+        internal static void CheckClosedTrack(PassageJourney j)
+        {
+            var deck=j.Platform.Deck;
+            var slab=j.GarageDoor.Leaf;
+            var collider=slab.GetComponent<BoxCollider>();
+            var bank=j.Root.Find("Rail room bank");
+            float floorY=bank.GetComponent<Collider>().bounds.max.y;
+            float halfTrack=Mathf.Abs(bank.localPosition.x)-bank.localScale.x*.5f;
+            Check(Mathf.Abs(2*halfTrack-j.PathWidth)<.001f && Mathf.Approximately(slab.localScale.x,j.PathWidth),
+                "room two passage, garage trench and doorway have the same clear width");
+            float sideGap=halfTrack-deck.transform.localScale.x*.5f;
+            Check(sideGap>.001f && sideGap<.01f && Mathf.Approximately(deck.transform.localScale.x,deck.transform.localScale.z),
+                "square deck leaves millimetre clearance at each bank");
+            var rails=j.Root.Cast<Transform>().Where(t=>t.name=="Path edge" &&
+                t.localPosition.z>j.Tutorial.ExitZ && t.localPosition.z<j.GarageStart).ToArray();
+            Check(rails.Length==4,"two horizontal rails per side");
+            var sill=j.Root.Find("Rail sill edge");
+            float outerFace=j.Tutorial.ExitZ+j.Tutorial.EntranceWall.transform.localScale.z*.5f;
+            Check(sill && !sill.GetComponent<Collider>() && Mathf.Abs(sill.localScale.y-j.PathWidth)<.001f &&
+                Mathf.Abs(sill.localPosition.z-outerFace)<.001f &&
+                rails.Where(t=>Mathf.Abs(t.position.y-sill.position.y)<.001f).Count(t=>
+                    Mathf.Abs(t.localPosition.z-t.localScale.y*.5f-outerFace)<.001f &&
+                    t.GetComponent<Renderer>().sharedMaterial==sill.GetComponent<Renderer>().sharedMaterial)==2,
+                "the transverse line joins the lower rails at the passage face of the Room2 exit");
+            foreach(float side in new[]{-1f,1f})
+                foreach(float y in new[]{floorY,deck.bounds.max.y})
+                    Check(rails.Any(t=>Mathf.Abs(t.localPosition.x-side*halfTrack)<.001f &&
+                        t.position.y-y>.001f && t.position.y-y<.01f),"rail edges follow the opening and clear the moving surface");
+            Check(Mathf.Abs(deck.bounds.min.y-floorY)<.001f && Mathf.Abs(deck.bounds.max.y-floorY-.30f)<.001f,
+                "deck runs above the room floor by one board thickness");
+            Check(collider.center==Vector3.zero && collider.size==Vector3.one &&
+                Mathf.Abs(collider.bounds.min.y-floorY)<.001f && slab.GetComponentsInChildren<Renderer>().Length==1,
+                "closed door uses the visible slab collider down to floor level");
+        }
+
         static IEnumerator CheckPlatform(WorldEntry e)
         {
             e.OpenWorld(-1);
@@ -32,13 +99,20 @@ namespace PuzzleApple.V5.Editor
             var state=e.board.State;
             e.board.Panel.SetOpen(false);
             j.SetDoor(true);yield return Until(()=>j.DoorProgress==1);
+            CheckClosedTrack(j);
+            var surface=j.Platform.GetComponent<Renderer>();
+            var pathInk=new MaterialPropertyBlock();
+            surface.GetPropertyBlock(pathInk);
+            float lineWidth=pathInk.HasFloat("_EdgeWidth")?pathInk.GetFloat("_EdgeWidth"):surface.sharedMaterial.GetFloat("_EdgeWidth");
+            Check(pathInk.GetFloat("_PlatformPathWeight")>.99f && lineWidth==j.roomMaterial.GetFloat("_EdgeWidth"),"the platform uses the room's shared stroke width and edge treatment");
             yield return ChargeDoorChecks.ReachRoomThree(e);
             // Leave the tutorial exit clear while exercising the rail puzzle in isolation.
             j.Tutorial.Sphere.localPosition+=Vector3.back*6;
             Physics.SyncTransforms();
             float home=platform.transform.localPosition.z;
-            Check(Mathf.Approximately(platform.transform.localScale.z,j.PathWidth),"square deck");
-            yield return FallFrom(j,j.RoomStart-2,false);
+            CheckGarageFrame(j.GarageDoor);
+            CheckGarageFrame(j.GarageExitDoor);
+            yield return FallFrom(j,j.Tutorial.ExitZ+5,false);
             Check(platform.transform.localPosition.z==home,"platform waits before collecting floor");
             p.Teleport(root.TransformPoint(new Vector3(0,.12f,j.Tutorial.ExitZ-.4f)),root.rotation);
             yield return Until(()=>p.GetComponent<CharacterController>().isGrounded);
@@ -91,13 +165,17 @@ namespace PuzzleApple.V5.Editor
             yield return Until(()=>platform.transform.localPosition.z>paused+.2f);
             yield return Until(()=>Vector3.Dot(platform.TravelDirection,root.forward)<0);
             Check(p.StandingOn(platform.Deck),"rider reaches far dock through reversal");
+            var finish=new MaterialPropertyBlock();
+            platform.GetComponent<Renderer>().GetPropertyBlock(finish);
+            Check(finish.GetFloat("_PlatformPathWeight")==0 && platform.GetComponent<Renderer>().sharedMaterial==
+                j.Root.Find("Rail room bank").GetComponent<Renderer>().sharedMaterial,"docked platform and garage floor use the same finish");
             var returning = source.CaptureState();
             var returnPosition = platform.transform.position;
             p.transform.rotation=root.rotation;
-            Walk(p,Vector2.up,true);
-            yield return Until(()=>j.InSecondRoom);
+            Walk(p,Vector2.up,false);
+            yield return Until(()=>j.InRailRoom);
             yield return new WaitForEndOfFrame();
-            yield return FallFrom(j,j.RoomStart-3,true);
+            yield return FallFrom(j,j.GarageStart-3,true);
             yield return FallFrom(j,j.Tutorial.ExitZ+3,false);
             state.ClearWorkspace();
             yield return null;
@@ -127,7 +205,7 @@ namespace PuzzleApple.V5.Editor
             yield return Until(()=>j.Root.InverseTransformPoint(p.transform.position).y<-1);
             yield return Until(()=>j.Root.InverseTransformPoint(p.transform.position).y>=0 && !j.Platform.Respawning);
             float landing=j.Root.InverseTransformPoint(p.transform.position).z;
-            Check(expectFar?landing>j.RoomStart:landing<j.Tutorial.ExitZ,"abyss return at "+z);
+            Check(expectFar?Vector3.Distance(p.transform.position,j.RailRoom.SafeLanding)<.35f:landing<j.Tutorial.ExitZ,"abyss return at "+z);
         }
         static IEnumerator Run(WorldEntry e,bool lightFirst)
         {

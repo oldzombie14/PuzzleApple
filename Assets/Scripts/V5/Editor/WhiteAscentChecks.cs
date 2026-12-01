@@ -40,7 +40,7 @@ namespace PuzzleApple.V5.Editor
             Check(Quaternion.Angle(aim,p.view.rotation)<.2f,"steady view through ignition");
             yield return Wait.Wait(()=>e.outdoor.IsOutside,"outdoor activation");
             Check(Vector3.Angle(p.view.forward,p.transform.forward)<1,"arrives level under the flash");
-            var overlay=e.blackBackground.transform.parent.Find("Ascent white flash").GetComponent<UnityEngine.UI.Image>();
+            var overlay=e.blackBackground;
             Check(overlay.gameObject.activeInHierarchy && overlay.color.r>.99f && overlay.color.a>.98f && p.CinematicLocked,"full white covers the actual scene switch");
             float switched=Time.realtimeSinceStartup;
             yield return Wait.Wait(()=>!a.Playing,"white flash recovery");
@@ -83,6 +83,7 @@ namespace PuzzleApple.V5.Editor
             yield return null;yield return new WaitForEndOfFrame();
             var stars=a.Stars.GetComponentsInChildren<MeshRenderer>().Where(r=>r.name=="Floating star").ToArray();
             Check(stars.Length==a.starCount && a.WhiteAmount==0,"lower flight on black");
+            Check(stars.All(r=>r.sharedMaterial.shader.name=="PuzzleApple/V5/Soft Corridor Star"),"lower flight shares corridor star shading");
             var target=stars.OrderBy(r=>Vector3.Distance(p.view.position,r.transform.position)).First(r=>{
                 var ray=new Ray(p.view.position,r.transform.position-p.view.position);
                 return light.PickStar(ray,light.collectionDistance,out _)==r;

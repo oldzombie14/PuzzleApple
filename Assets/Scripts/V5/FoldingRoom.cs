@@ -43,6 +43,7 @@ namespace PuzzleApple.V5
         public bool PortablePlacement {get;set;}
         public bool Animating => !Mathf.Approximately(Progress, target);
         public bool Opened => Progress >= 1;
+        internal float RemainingCloseSeconds => Time.timeScale > 0 ? Progress * TotalDuration() / Time.timeScale : float.PositiveInfinity;
         float target;
         Vector3 anchor;
         Bounds closedInterior;
@@ -96,6 +97,12 @@ namespace PuzzleApple.V5
             SinkFocus=player;
             target=1;
             SetCollision(collideWhileOpening);
+        }
+        public void SetFullyOpen()
+        {
+            Progress=target=1;
+            Apply();
+            SetCollision(false);
         }
         public void HoldCurrentPose(){target=Progress;SetCollision(Progress<=0||collideWhileOpening&&!Opened);}
         public void CloseInPlace(Vector3 feet)

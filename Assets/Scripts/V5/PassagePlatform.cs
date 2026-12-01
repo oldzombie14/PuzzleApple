@@ -5,12 +5,46 @@ namespace PuzzleApple.V5
 {
     [DefaultExecutionOrder(-100)]
     [RequireComponent(typeof(BoxCollider),typeof(Rigidbody))]
-    public sealed class PassagePlatform : MonoBehaviour, ISentenceOutputState<PassagePlatform.RailState>
+    public sealed class PassagePlatform : MonoBehaviour, ITravelDirection, ISentenceOutputState<PassagePlatform.RailState>
     {
         public BoxCollider Deck {get;private set;}
         public SentenceMotionOutput MotionOutput {get;internal set;}
+        internal const PassageJourney.LightSpace ControlSpaces=PassageJourney.LightSpace.ReturnPath|PassageJourney.LightSpace.RailRoom;
         PassageJourney journey;
         Rigidbody body;
+        Renderer surface;
+        Material pathMaterial;
+        MaterialPropertyBlock finish;
+        float pathWeight=-1, pathLevel=-1, floorGlow=-1;
+
+        internal void SetRoomSurface(Material room, Material corridor)
+        {
+            surface=GetComponent<Renderer>();
+            surface.sharedMaterial=room;
+            pathMaterial=corridor;
+            finish=new MaterialPropertyBlock();
+            surface.GetPropertyBlock(finish);
+            UpdateFinish();
+        }
+
+        void LateUpdate(){if(surface) UpdateFinish();}
+
+        void UpdateFinish()
+        {
+            float half=Deck.transform.localScale.z*.5f;
+            float weight=1-Mathf.SmoothStep(0,1,Mathf.InverseLerp(journey.GarageStart-half,journey.GarageStart+half,transform.localPosition.z));
+            float level=pathMaterial.GetFloat("_CorridorLight");
+            var runtime=journey.entry.sentenceRuntime;
+            float glow=runtime ? runtime.FloorGlow(ControlSpaces) : 0;
+            if(weight==pathWeight && level==pathLevel && glow==floorGlow)return;
+            pathWeight=weight;
+            pathLevel=level;
+            floorGlow=glow;
+            finish.SetFloat("_PlatformFloorGlow",glow);
+            finish.SetFloat("_PlatformPathWeight",weight);
+            finish.SetFloat("_PlatformPathLevel",level);
+            surface.SetPropertyBlock(finish);
+        }
         [System.Serializable]
         public struct RailState
         {
@@ -33,7 +67,7 @@ namespace PuzzleApple.V5
         void ApplyRailState(RailState state)
         {
             float z = nearZ + Mathf.PingPong(state.phase, travelLength);
-            var destination = journey.Root.TransformPoint(new Vector3(0, -.15f, z));
+            var destination = journey.Root.TransformPoint(new Vector3(0, transform.localPosition.y, z));
             journey.entry.player.CarryOn(Deck, destination - transform.position);
             travel = state;
             transform.position = destination;
@@ -58,6 +92,14 @@ namespace PuzzleApple.V5
             body.useGravity=false;
         }
 
+        const float contactMargin = .01f;
+        internal bool BlocksDescent(PassageEntranceDoor door, float nextBottom)
+        {
+            float offset = door.transform.InverseTransformPoint(transform.position).z;
+            return nextBottom <= Deck.bounds.max.y + contactMargin &&
+                Mathf.Abs(offset) <= Deck.transform.localScale.z * .5f + door.HalfDepth;
+        }
+
         void Update()
         {
             if(!journey||!journey.isActiveAndEnabled)return;
@@ -68,18 +110,30 @@ namespace PuzzleApple.V5
             {
                 float nextPhase = Mathf.Repeat(travel.phase + journey.platformSpeed * Time.deltaTime, 2 * travelLength);
                 var lift=journey.GarageDoor;
-                if (lift && player.StandingOn(Deck)) {
-                    var capsule=player.GetComponent<CharacterController>();
-                    var centre=journey.Root.InverseTransformPoint(capsule.bounds.center);
-                    float z=nearZ+Mathf.PingPong(travel.phase,travelLength);
-                    float nextZ=nearZ+Mathf.PingPong(nextPhase,travelLength);
-                    float step=nextZ-z, side=centre.z-journey.GarageStart;
-                    // Reflect the rail phase before the rider's leading edge touches the slab.
-                    // The board's own nose can pass under the closed lift.
-                    float clearance=capsule.radius+capsule.skinWidth+.13f;
-                    if (side*step<0 && Mathf.Sign(side)*(side+step)<=clearance &&
-                        lift.Clearance<centre.y+capsule.bounds.extents.y+capsule.skinWidth) {
-                        nextPhase=Mathf.Repeat(2*travelLength-travel.phase+Mathf.Abs(step),2*travelLength);
+                if (lift) {
+                    float z = nearZ + Mathf.PingPong(travel.phase, travelLength);
+                    float nextZ = nearZ + Mathf.PingPong(nextPhase, travelLength);
+                    float side = Mathf.Sign(z - nextZ); // side from which the platform approaches
+                    Vector3 direction = -side * journey.Root.forward;
+                    var slab = lift.Slab;
+                    float DistanceToDoor(Bounds bounds, float halfLength, float headroom)
+                    {
+                        if (bounds.max.y + headroom < slab.bounds.min.y || bounds.min.y > slab.bounds.max.y ||
+                            Vector3.Dot(slab.bounds.center - bounds.center, direction) < 0)
+                            return float.PositiveInfinity;
+                        // Sweep the leading edge to the actual slab face before advancing the rail phase.
+                        return Vector3.Dot(slab.ClosestPoint(bounds.center)-bounds.center,direction) - halfLength - contactMargin;
+                    }
+                    float distance = DistanceToDoor(Deck.bounds, Deck.transform.localScale.z * .5f, contactMargin);
+                    if (player.StandingOn(Deck)) {
+                        var capsule = player.GetComponent<CharacterController>();
+                        distance = Mathf.Min(distance, DistanceToDoor(capsule.bounds, capsule.radius + capsule.skinWidth, capsule.skinWidth));
+                    }
+                    if (Mathf.Abs(nextZ - z) > distance) {
+                        // Use the remaining travel after contact to move back along the same rail.
+                        float contact = z - side * Mathf.Max(0, distance);
+                        float reflected = 2 * contact - nextZ - nearZ;
+                        nextPhase = side > 0 ? reflected : 2 * travelLength - reflected;
                     }
                 }
                 ApplyRailState(new RailState { phase = nextPhase });

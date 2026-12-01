@@ -11,15 +11,14 @@ namespace PuzzleApple.V5
         struct Star
         {
             public MeshRenderer renderer;
-            public Renderer halo;
             public Vector3 anchor;
             public float height,phase,frequency;
         }
         Star[] stars;
-        Material ink;
-        Material haloInk;
-        MaterialPropertyBlock glow;
-        public StarGlowStyle glowStyle;
+        Material whiteInk, blackInk;
+        MaterialPropertyBlock whiteGlow;
+        StarGlowStyle glowStyle;
+        Bounds coreBounds;
         bool visible,collectible;
         PassageJourney journey;
         float brightness=1,target=1,motionTime;
@@ -60,31 +59,35 @@ namespace PuzzleApple.V5
         public void Build(MeshFilter diamond,int count,float stairWidth,float start,float top,float rise,PassageJourney owner)
         {
             journey=owner;
-            ink=new Material(diamond.GetComponent<Renderer>().sharedMaterial);
-            if(!glowStyle)glowStyle=StarGlowStyle.Load();
-            haloInk=new Material(Resources.Load<Shader>("V5/StarHalo"));
-            haloInk.renderQueue=(int)RenderQueue.Transparent+54;glow=new MaterialPropertyBlock();
-            ink.SetVector("_CorridorAxis",Vector4.zero);
-            ink.SetFloat("_FacetStrength",0);
-            ink.SetFloat("_FogInfluence",0);
+            glowStyle=owner.Stars.glowStyle ? owner.Stars.glowStyle : StarGlowStyle.Load();
+            whiteInk=StarGlowStyle.CreateSoftStarMaterial();
+            whiteGlow=new MaterialPropertyBlock();
+            blackInk=new Material(diamond.GetComponent<Renderer>().sharedMaterial);
+            blackInk.SetVector("_CorridorAxis",Vector4.zero);
+            blackInk.SetFloat("_FacetStrength",0);
+            blackInk.SetFloat("_FogInfluence",0);
+            blackInk.SetColor("_EmissionColor",Color.black);
             // The white veil is behind these stars when the player looks down the stair.
-            ink.renderQueue=(int)RenderQueue.Transparent+55;
+            blackInk.renderQueue=whiteInk.renderQueue=(int)RenderQueue.Transparent+55;
+            coreBounds=diamond.sharedMesh.bounds;
             var random=new System.Random(7181);
             float Range(float min,float max)=>Mathf.Lerp(min,max,(float)random.NextDouble());
+            var prefab=Resources.Load<GameObject>("V5/CorridorStar");
             stars=new Star[count];
             for(int i=0;i<count;i++){
                 float u=(i+Range(.05f,.95f))/count;
                 float sign=(i%2==0)?-1:1;
                 float lateral=stairWidth*.5f+Range(.7f,i%4<2?3.4f:10.5f);
                 var anchor=new Vector3(sign*lateral,rise*u+Range(-1.4f,5.4f),Mathf.Lerp(start,top+4,u));
-                var go=new GameObject("Floating star",typeof(MeshFilter),typeof(MeshRenderer));
-                go.transform.SetParent(transform,false);
+                var go=Instantiate(prefab,transform,false);
+                go.name="Floating star";
                 go.transform.localPosition=anchor;
                 go.GetComponent<MeshFilter>().sharedMesh=diamond.sharedMesh;
                 var renderer=go.GetComponent<MeshRenderer>();
-                renderer.sharedMaterial=ink;renderer.shadowCastingMode=ShadowCastingMode.Off;
+                renderer.sharedMaterial=whiteInk;renderer.shadowCastingMode=ShadowCastingMode.Off;
+                renderer.localBounds=glowStyle.SoftStarBounds(coreBounds);
                 renderer.receiveShadows=false;renderer.enabled=false;
-                stars[i]=new Star{renderer=renderer,halo=StarGlowStyle.CreateHalo(go.transform,haloInk),anchor=anchor,height=Range(.19f,.66f),phase=Range(0,2*Mathf.PI),frequency=Range(.65f,1.4f)};
+                stars[i]=new Star{renderer=renderer,anchor=anchor,height=Range(.19f,.66f),phase=Range(0,2*Mathf.PI),frequency=Range(.65f,1.4f)};
             }
         }
 
@@ -103,14 +106,19 @@ namespace PuzzleApple.V5
             visible=show;
             float contrast=Mathf.Abs(1-2*white);
             collectible=show && brightness>0 && white<.5f && contrast>.15f;
-            var emission=white<.5f?Color.white*(glowStyle?glowStyle.emission:1f)*brightness*runtime.LampBoost(space):Color.black;
-            ink.SetColor("_EmissionColor",emission);
-            ink.SetColor("_BaseColor",new Color(0,0,0,Mathf.SmoothStep(0,1,contrast)));
-            glow.SetColor("_EmissionColor",emission);glow.SetColor("_BaseColor",ink.GetColor("_BaseColor"));
+            var ink=white<.5f?whiteInk:blackInk;
+            var visibility=new Color(0,0,0,Mathf.SmoothStep(0,1,contrast));
+            if(white<.5f){
+                glowStyle.SetSoftHalo(whiteGlow);
+                whiteGlow.SetColor("_EmissionColor",Color.white*glowStyle.emission*runtime.LampBoost(space));
+                visibility.a*=brightness;
+                whiteGlow.SetColor("_BaseColor",visibility);
+            }else blackInk.SetColor("_BaseColor",visibility);
             foreach(var star in stars){
                 star.renderer.enabled=show && (white>=.5f || brightness>0);
-                if(glowStyle)glowStyle.DrawHalo(star.halo,show && white<.5f && brightness>0,glow);
                 if(!show)continue;
+                if(star.renderer.sharedMaterial!=ink)star.renderer.sharedMaterial=ink;
+                star.renderer.SetPropertyBlock(white<.5f?whiteGlow:null);
                 var t=star.renderer.transform;
                 float beat=time*star.frequency+star.phase;
                 t.localPosition=star.anchor+Vector3.up*(.12f*Mathf.Sin(beat));
@@ -130,12 +138,12 @@ namespace PuzzleApple.V5
                 var plane=new Plane(t.forward,t.position);
                 if(!plane.Raycast(ray,out float distance) || distance>=reach)continue;
                 var p=t.InverseTransformPoint(ray.GetPoint(distance));
-                var bounds=r.localBounds;
+                var bounds=coreBounds;
                 if(Mathf.Abs(p.x)/bounds.extents.x+Mathf.Abs(p.y)/bounds.extents.y>1)continue;
                 nearest=r;reach=distance;
             }
             return nearest;
         }
-        void OnDestroy(){if(ink)Destroy(ink);if(haloInk)Destroy(haloInk);}
+        void OnDestroy(){if(whiteInk)Destroy(whiteInk);if(blackInk)Destroy(blackInk);}
     }
 }

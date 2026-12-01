@@ -83,6 +83,7 @@ namespace PuzzleApple.V5.Editor
             var effects=Node("Sentence feedback",null,Vector3.zero).AddComponent<SentenceFeedback>();effects.board=board;
             effects.sparklePrefab=Load<GameObject>("Prefabs","UI/SentenceSparkle.prefab").GetComponent<ParticleSystem>();
             effects.rippleSound=Load<AudioClip>("Audio","SFX/SentenceRipple_E5.wav");
+            effects.characterPlaceSound=Load<AudioClip>("Audio","SFX/CharacterPlace.wav");
             effects.rippleMaterial=new Material(Shader.Find("PuzzleApple/V5/SentenceParticle"));
             AssetDatabase.CreateAsset(effects.rippleMaterial,"Assets/Materials/V5/SentenceRipple.mat");
             BuildMenu(controller,board,room,effects);
@@ -117,6 +118,7 @@ namespace PuzzleApple.V5.Editor
             var canvas=root.GetComponent<Canvas>();canvas.renderMode=RenderMode.ScreenSpaceOverlay;canvas.sortingOrder=100;
             var scaler=root.GetComponent<CanvasScaler>();scaler.uiScaleMode=CanvasScaler.ScaleMode.ScaleWithScreenSize;scaler.referenceResolution=new Vector2(1920,1080);scaler.matchWidthOrHeight=.5f;
             var entry=root.GetComponent<WorldEntry>();entry.player=player;entry.board=board;entry.room=room;entry.feedback=feedback;
+            entry.introMusic=Load<Outdoor.MusicTrack>("Audio","Music/IntroMusic.asset");
             entry.blackBackground=Image("Black background",root.transform,Vector2.zero,Vector2.zero,Color.black);Stretch(entry.blackBackground.rectTransform);
             entry.enterButton=Symbols("Enter world",root.transform,Vector2.zero,104,"Positive","World");
             entry.exitButton=Symbols("Exit world",root.transform,new Vector2(-110,-76),54,"Negative","World");

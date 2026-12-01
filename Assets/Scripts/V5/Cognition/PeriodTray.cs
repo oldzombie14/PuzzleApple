@@ -65,14 +65,19 @@ namespace PuzzleApple.V5.Cognition
             token.rectTransform.localScale=Vector3.one*board.PeriodScale(token.group);
             token.canvasRenderer.SetAlpha(ghost && token.group==source?0:token.opacity*board.PeriodVisibility(token.group));
         }
+        internal SentenceSelection Selection=>board.Selection;
+        internal bool DragFromMargin(int group,PointerEventData e)
+        {
+            var row=board.GroupRect(group);
+            if(!row || !RectTransformUtility.ScreenPointToLocalPointInRectangle(row,e.pressPosition,e.pressEventCamera,out var start))
+                return false;
+            var ink=board.GroupContentBounds(group,true);
+            if(ink.Contains(start))return false;
+            RectTransformUtility.ScreenPointToLocalPointInRectangle(row,e.position,e.pressEventCamera,out var current);
+            return Vector2.Dot(ink.center-start,current-start)>0;
+        }
         internal void DelayPrompt(int id,float seconds){
             if(attached.TryGetValue(id,out var token))token.promptAfter=Time.unscaledTime+seconds;
-        }
-        internal void DetachForFade(int id,RectTransform parent){
-            if(!attached.Remove(id,out var token) || !token)return;
-            token.raycastTarget=false;
-            token.guide.gameObject.SetActive(false);
-            token.transform.SetParent(parent,true);
         }
         public bool Interactable(int group)=>board.Panel.IsOpen&&!board.Panel.InputBlocked&&board.State.Find(group)?.ExecutionLocked==false&&board.PeriodVisibility(group)>.99f;
         public void Click(int group){
@@ -168,7 +173,7 @@ namespace PuzzleApple.V5.Cognition
         internal PeriodGlyph guide;
         internal float promptAfter;
         public bool ring,hovered,wasSpoken;
-        bool pressed,dragged;
+        bool pressed,dragged,selecting;
         public void OnPointerEnter(PointerEventData e){hovered=true;}
         public void OnPointerExit(PointerEventData e){hovered=false;}
         public void OnPointerDown(PointerEventData e){
@@ -181,9 +186,25 @@ namespace PuzzleApple.V5.Cognition
             pressed=false;
         }
         public void OnInitializePotentialDrag(PointerEventData e){e.useDragThreshold=true;}
-        public void OnBeginDrag(PointerEventData e){if(pressed && e.button==PointerEventData.InputButton.Left){dragged=true;owner.Begin(group,e.position);}}
-        public void OnDrag(PointerEventData e){if(dragged)owner.Move(e.position);}
-        public void OnEndDrag(PointerEventData e){if(dragged)owner.End(e.position);pressed=dragged=false;}
+        public void OnBeginDrag(PointerEventData e){
+            if(!pressed || e.button!=PointerEventData.InputButton.Left)return;
+            dragged=true;
+            selecting=owner.DragFromMargin(group,e);
+            if(selecting){
+                owner.Selection.PressBackground(e.pressPosition);
+                owner.Selection.OnBeginDrag(e);
+            }else owner.Begin(group,e.position);
+        }
+        public void OnDrag(PointerEventData e){
+            if(!dragged)return;
+            if(selecting)owner.Selection.OnDrag(e);else owner.Move(e.position);
+        }
+        public void OnEndDrag(PointerEventData e){
+            if(dragged){
+                if(selecting)owner.Selection.OnEndDrag(e);else owner.End(e.position);
+            }
+            pressed=dragged=selecting=false;
+        }
         protected override void OnPopulateMesh(VertexHelper mesh){
             mesh.Clear();const int segments=48;float radius=diameter*.5f;
             if(ring){

@@ -1,3 +1,4 @@
+using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -14,7 +15,9 @@ namespace PuzzleApple.V5
         [Min(.2f)] public float clearDistance=2.8f, refreshDelay=.55f;
         [Min(2)] public float driftRange=7;
         public Texture2D inscription;
-        readonly Vector3 dock=new Vector3(4.95f,-.14f,0);
+        const float DeckLength=3.7f;
+        Vector3 dock;
+        Transform starColumn;
         sealed class Deck
         {
             public Renderer surface;
@@ -34,19 +37,25 @@ namespace PuzzleApple.V5
         OutdoorPassage passage;
         FirstPersonController player;
         Material ink, starMaterial, trailMaterial, inscriptionMaterial, solidPlatform, fadingPlatform;
-        Mesh wakeMesh;
-        Renderer whiteLayer;
+        Mesh wakeMesh, starMesh;
+        Material arrivalMaterial;
+        ParticleSystem arrivalHalos;
+        ParticleSystem.Particle[] haloParticles;
+        Transform constellation;
         MaterialPropertyBlock props;
         SentenceMotionOutput floorMotion;
         Deck newest;
-        float emptyTime, fallTime, starEmission;
+        float emptyTime, fallTime, trailEmission;
+        StarGlowStyle starStyle;
         bool lostRide;
         public bool IsDeck(Collider c)=>decks.Exists(d=>d.solid==c);
-        public void Build(ChapterLesson owner,OutdoorPassage route,Material lessonInk)
+        internal void Build(ChapterLesson owner,OutdoorPassage route)
         {
-            lesson=owner;passage=route;player=route.entry.player;ink=lessonInk;
-            props=new MaterialPropertyBlock();
+            lesson=owner;passage=route;player=route.entry.player;
             var e=route.entry;
+            var floor=(BoxCollider)owner.Ground;
+            var edge=floor.transform.TransformPoint(floor.center+Vector3.right*(floor.size.x*.5f));
+            dock=new Vector3(transform.InverseTransformPoint(edge).x+e.journey.platformDockGap+DeckLength*.5f,-.14f,0);
             var c=SentenceCapabilityCatalog.Default;
             floorMotion=SentenceMotionOutput.Bind(e.Entities,this,()=>ChapterLesson.LessonSpace,c.position,
                 m=>m==SentenceMotion.Floor,(m,g)=>lesson.Openness>0 || lesson.InStarfield);
@@ -57,15 +66,48 @@ namespace PuzzleApple.V5
             fadingPlatform.SetFloat("_DstBlend",(float)BlendMode.OneMinusSrcAlpha);
             fadingPlatform.SetFloat("_ZWrite",0);
             fadingPlatform.renderQueue=(int)RenderQueue.Transparent;
-            BuildStars(e);
-            whiteLayer=ChapterLesson.Block(transform,"White light layer",new Vector3(12,whiteLayerHeight+1.7f,0),
-                new Vector3(65,.045f,65),ink,false);
+            starColumn.localPosition=Vector3.right*dock.x;
+            constellation.localPosition+=Vector3.right*(owner.HalfSize-3);
+            starColumn.gameObject.SetActive(false);
+            constellation.gameObject.SetActive(false);
             SpawnDeck(true);
         }
-        void BuildStars(WorldEntry e)
+        const float AfterimageLength=1.06f;
+
+        // UV0 supplies size, offset and brightness for each impression, including the
+        // unmodified star. All impressions share one mesh and one max-blended draw.
+        static Mesh BuildAfterimages(Mesh diamond,Bounds bounds)
         {
-            var mesh=e.journey.Stars.GetComponentInChildren<MeshFilter>(true).sharedMesh;
+            const int steps=28;
+            var shape=diamond.vertices;
+            var indices=diamond.triangles;
+            var vertices=new List<Vector3>(steps*shape.Length);
+            var layers=new List<Vector4>(steps*shape.Length);
+            var triangles=new List<int>(steps*indices.Length);
+            for(int i=0;i<steps;i++){
+                float u=(float)i/steps;
+                var layer=i==0?new Vector4(1,1,0,1):new Vector4(
+                    .13f+.82f*Mathf.Pow(1-u,1.95f),Mathf.Lerp(1,.26f,u),
+                    -diamond.bounds.size.y*AfterimageLength*u,.37f*Mathf.Exp(-2.6f*u)*(1-Mathf.SmoothStep(0,1,u)));
+                foreach(int index in indices)triangles.Add(vertices.Count+index);
+                vertices.AddRange(shape);
+                for(int v=0;v<shape.Length;v++)layers.Add(layer);
+            }
+            var result=new Mesh{name="Rising diamond and short afterglow"};
+            result.SetVertices(vertices);result.SetUVs(0,layers);result.SetTriangles(triangles,0);
+            result.bounds=bounds;
+            return result;
+        }
+
+        internal IEnumerator PrepareStars(WorldEntry e,Material lessonInk)
+        {
+            ink=lessonInk;
+            props=new MaterialPropertyBlock();
+            starColumn=ChapterLesson.Child(transform,"Rising stars",Vector3.zero);
+            var template=Resources.Load<GameObject>("V5/CorridorStar");
+            var mesh=template.GetComponent<MeshFilter>().sharedMesh;
             var sign=GameObject.CreatePrimitive(PrimitiveType.Quad);
+            constellation=sign.transform;
             sign.name="Constellation floor mirror light";
             sign.transform.SetParent(transform,false);
             sign.transform.localPosition=new Vector3(29,5.6f,0);
@@ -73,45 +115,56 @@ namespace PuzzleApple.V5
             sign.transform.localScale=new Vector3(19.2f,4.8f,1);
             sign.GetComponent<Collider>().enabled=false;
             inscriptionMaterial=new Material(ink);
+            inscriptionMaterial.SetFloat("_Twinkle",1);
             inscriptionMaterial.SetTexture("_BaseMap",inscription);
             sign.GetComponent<Renderer>().sharedMaterial=inscriptionMaterial;
             var quad=sign.GetComponent<MeshFilter>().sharedMesh;
-            // A fixed brush canvas below the diamond. The shader masks individual strokes
-            // within it; changing their length does not transform the canvas or its pattern.
+            // Begin inside the diamond so all three strokes emerge through its lower half.
             wakeMesh=Instantiate(quad);
             wakeMesh.name="Star wake canvas";
             var vertices=wakeMesh.vertices;
             float height=mesh.bounds.size.y;
             for(int i=0;i<vertices.Length;i++){
-                vertices[i].x*=height*.50f;
-                vertices[i].y=mesh.bounds.min.y+height*((vertices[i].y-.5f)*9-.025f);
+                vertices[i].x*=height*.80f;
+                vertices[i].y=mesh.bounds.min.y+height*((vertices[i].y-.5f)*9+.46f);
             }
             wakeMesh.vertices=vertices;wakeMesh.RecalculateBounds();
-            starMaterial=new Material(ink);
+            starStyle=e.journey.Stars.glowStyle;
+            starMaterial=StarGlowStyle.CreateSoftStarMaterial();
+            starMaterial.EnableKeyword("_STAR_AFTERIMAGE");
+            starMaterial.SetFloat("_HaloRadius",Mathf.Max(1f,starStyle.haloRadius));
+            starMaterial.SetFloat("_HaloIntensity",starStyle.haloOpacity);
+            var starBounds=starStyle.SoftStarBounds(mesh.bounds);
+            starBounds.Encapsulate(starBounds.min - Vector3.up*(height*AfterimageLength));
+            starMesh=BuildAfterimages(mesh,starBounds);
             trailMaterial=new Material(ink);
             trailMaterial.SetFloat("_DrawWake",1);
+            trailMaterial.renderQueue=starMaterial.renderQueue-1;
             var style=StarGlowStyle.Load();
-            starEmission=style?style.emission:1;
+            trailEmission=style?style.emission:1;
             var layout=new System.Random(1451);
             float Between(float a,float b)=>Mathf.Lerp(a,b,(float)layout.NextDouble());
             void Place(Vector3 p,float size,float speed,float tone){
-                var star=ChapterLesson.Child(transform,"Rising star",p);
-                star.gameObject.AddComponent<MeshFilter>().sharedMesh=mesh;
-                var renderer=star.gameObject.AddComponent<MeshRenderer>();
+                var star=Instantiate(template,starColumn,false).transform;
+                star.name="Rising star";
+                star.localPosition=p;
+                star.GetComponent<MeshFilter>().sharedMesh=starMesh;
+                var renderer=star.GetComponent<MeshRenderer>();
                 renderer.sharedMaterial=starMaterial;
                 renderer.shadowCastingMode=ShadowCastingMode.Off;
-                props.Clear();props.SetFloat("_Intensity",tone);renderer.SetPropertyBlock(props);
+                props.Clear();props.SetColor("_BaseColor",new Color(0,0,0,tone));renderer.SetPropertyBlock(props);
                 star.localScale=Vector3.one*(size/height);
                 var wake=ChapterLesson.Child(star,"Star wake",Vector3.zero);
                 wake.gameObject.AddComponent<MeshFilter>().sharedMesh=wakeMesh;
                 var strokes=wake.gameObject.AddComponent<MeshRenderer>();
                 strokes.sharedMaterial=trailMaterial;strokes.shadowCastingMode=ShadowCastingMode.Off;
-                props.SetFloat("_WakeEnd",Between(.66f,1));
+                props.Clear();props.SetFloat("_Intensity",tone);props.SetFloat("_WakeEnd",Between(.66f,1));
                 props.SetFloat("_StrokeSeed",Between(1,99));strokes.SetPropertyBlock(props);
                 stars.Add(new Star{body=star,speed=speed,pickRadius=Mathf.Max(.22f,size*.5f)});
             }
             // Cover the full sky at three depths. Jitter azimuth and height independently;
             // occasional smaller companions share a speed so their loose spacing survives the ride.
+            double sliceStart=Time.realtimeSinceStartupAsDouble;
             for(int layer=0;layer<3;layer++){
                 int count=27+layer*15;
                 float offset=Between(0,1);
@@ -119,12 +172,16 @@ namespace PuzzleApple.V5
                     float angle=(offset+(i+Between(-.42f,.42f))/count)*2*Mathf.PI;
                     float distance=Between(9+layer*9,17+layer*14);
                     float y=Mathf.Repeat(offset+i*.618034f+Between(-.09f,.09f),1)*52-17;
-                    var p=new Vector3(dock.x+Mathf.Cos(angle)*distance,y,Mathf.Sin(angle)*distance);
+                    var p=new Vector3(Mathf.Cos(angle)*distance,y,Mathf.Sin(angle)*distance);
                     float size=Mathf.Lerp(.34f,1.04f,Mathf.Pow(Between(0,1),1.25f))*(1+.12f*layer);
                     float speed=starSpeed*Between(.79f,2.38f);
                     Place(p,size,speed,Between(.57f,1));
                     if(i%11==4)Place(p+new Vector3(Between(-1.4f,1.4f),Between(1.2f,2.8f),Between(1,2.2f)),
                         size*.69f,speed,Between(.40f,.68f));
+                    if(Time.realtimeSinceStartupAsDouble-sliceStart>=.002){
+                        yield return null;
+                        sliceStart=Time.realtimeSinceStartupAsDouble;
+                    }
                 }
             }
             // A staggered foreground beside the dock. Each set keeps its vertical spacing
@@ -136,10 +193,53 @@ namespace PuzzleApple.V5
                     float distance=Between(2.8f+band*.5f,4.1f+band*1.25f);
                     float angle=Between(27,100)*Mathf.Deg2Rad*((i+band)%2==0?1:-1);
                     float y=Mathf.Repeat(phase+(i+Between(-.25f,.25f))*.1f,1)*52-17;
-                    var p=new Vector3(dock.x+Mathf.Cos(angle)*distance,y,Mathf.Sin(angle)*distance);
+                    var p=new Vector3(Mathf.Cos(angle)*distance,y,Mathf.Sin(angle)*distance);
                     Place(p,Between(.26f,.54f),speed,Between(.72f,1));
+                    if(Time.realtimeSinceStartupAsDouble-sliceStart>=.002){
+                        yield return null;
+                        sliceStart=Time.realtimeSinceStartupAsDouble;
+                    }
                 }
             }
+            var haloRoot=ChapterLesson.Child(starColumn,"Arrival halos",Vector3.zero);
+            arrivalHalos=haloRoot.gameObject.AddComponent<ParticleSystem>();
+            arrivalHalos.Stop(true,ParticleSystemStopBehavior.StopEmittingAndClear);
+            var main=arrivalHalos.main;
+            main.playOnAwake=false;
+            main.simulationSpace=ParticleSystemSimulationSpace.Local;
+            main.simulationSpeed=0;
+            main.maxParticles=stars.Count;
+            var emission=arrivalHalos.emission;emission.enabled=false;
+            var haloRenderer=arrivalHalos.GetComponent<ParticleSystemRenderer>();
+            haloRenderer.renderMode=ParticleSystemRenderMode.Billboard;
+            haloRenderer.maxParticleSize=1.5f;
+            arrivalMaterial=new Material(Resources.Load<Shader>("V5/LiftArrivalHalo"));
+            arrivalMaterial.renderQueue=starMaterial.renderQueue-2;
+            haloRenderer.sharedMaterial=arrivalMaterial;
+            haloParticles=new ParticleSystem.Particle[stars.Count];
+        }
+        void DrawArrivalHalos(float arrival,float light)
+        {
+            if(arrival<=0 || light<=0){
+                if(arrivalHalos.isPlaying)arrivalHalos.Stop(false,ParticleSystemStopBehavior.StopEmittingAndClear);
+                return;
+            }
+            if(!arrivalHalos.isPlaying)arrivalHalos.Play(false);
+            float spread=Mathf.SmoothStep(0,1,arrival);
+            arrivalMaterial.SetFloat("_Opacity",.28f*spread*Mathf.Clamp01(light));
+            int count=0;
+            foreach(var star in stars){
+                float distance=Vector3.Distance(star.body.position,player.view.position);
+                float proximity=1-Mathf.SmoothStep(0,1,Mathf.InverseLerp(6,30,distance));
+                if(proximity<=0)continue;
+                haloParticles[count++]=new ParticleSystem.Particle{
+                    position=star.body.localPosition,
+                    startSize=Mathf.Lerp(.6f,13f,spread)*Mathf.Lerp(.55f,1,proximity),
+                    startColor=new Color(1,1,1,proximity),
+                    startLifetime=1,remainingLifetime=1
+                };
+            }
+            arrivalHalos.SetParticles(haloParticles,count);
         }
         public bool Pick(Ray ray,float reach,out Renderer picked)
         {
@@ -156,7 +256,7 @@ namespace PuzzleApple.V5
         }
         void SpawnDeck(bool ready=false)
         {
-            var surface=ChapterLesson.Block(transform,"Starfield floor",dock,new Vector3(3.7f,.28f,2.55f),solidPlatform);
+            var surface=ChapterLesson.Block(transform,"Starfield floor",dock,new Vector3(DeckLength,.28f,2.55f),solidPlatform);
             var deck=new Deck{surface=surface,solid=surface.GetComponent<BoxCollider>(),heading=Random.onUnitSphere,
                 age=ready?fadeSeconds:0};
             deck.heading.x=Mathf.Abs(deck.heading.x);
@@ -170,7 +270,9 @@ namespace PuzzleApple.V5
             var color=Color.white;
             color.a=visibility;
             props.Clear();props.SetColor("_BaseColor",color);
-            props.SetFloat("_PlayableFloor",1);
+            props.SetFloat("_CorridorPureWhite",1);
+            props.SetFloat("_EdgeWidth",0);
+            props.SetFloat("_PlayableFloor",2);
             props.SetFloat("_Dissolve",1-visibility);
             deck.surface.SetPropertyBlock(props);
         }
@@ -186,16 +288,24 @@ namespace PuzzleApple.V5
             if(!lesson || !passage.InLesson || passage.Transitioning || passage.entry.Busy)return;
             float dt=Time.deltaTime;
             float eyeHeight=transform.InverseTransformPoint(player.view.position).y;
-            float veil=Mathf.SmoothStep(0,.72f,Mathf.InverseLerp(whiteLayerHeight-2,whiteLayerHeight+1.6f,eyeHeight));
-            ChapterLesson.Tint(whiteLayer,props,new Color(1,1,1,veil));
+            bool skyVisible=lesson.InStarfield || lesson.Openness>0;
+            if(starColumn.gameObject.activeSelf!=skyVisible){
+                starColumn.gameObject.SetActive(skyVisible);
+                constellation.gameObject.SetActive(skyVisible);
+            }
+            float arrival=lesson.InStarfield ? Mathf.InverseLerp(whiteLayerHeight-5,whiteLayerHeight,eyeHeight-player.view.localPosition.y) : 0;
+            passage.Transitions.PreviewWhite(passage.entry,Mathf.SmoothStep(0,1,Mathf.InverseLerp(.32f,.99f,arrival)));
             bool rise=lesson.Effect(CognitionSignal.FloorMirrorLight) && lesson.StarBrightness>0;
             bool wander=floorMotion.HasMotion(SentenceMotion.Floor);
             // Closed geometry hides the sky but also prevents an outdoor floor command
             // from exhausting the dock before the charge door is first opened.
             if(lesson.Openness>0 || lesson.InStarfield)unlocked=true;
-            float brightness=starEmission*lesson.StarBrightness*passage.entry.sentenceRuntime.LampBoost(ChapterLesson.LessonSpace);
-            var starlight=new Color(brightness,brightness,brightness,lesson.StarBrightness);
-            starMaterial.SetColor("_BaseColor",starlight);trailMaterial.SetColor("_BaseColor",starlight);
+            float lampLevel=lesson.StarBrightness*passage.entry.sentenceRuntime.LampBoost(ChapterLesson.LessonSpace);
+            // Match the colour-space conversion of CorridorStars' MaterialPropertyBlock.SetColor.
+            var emission=Color.white*(starStyle.emission*lampLevel);
+            starMaterial.SetVector("_EmissionColor",QualitySettings.activeColorSpace==ColorSpace.Linear?emission.linear:emission);
+            float brightness=trailEmission*lampLevel;
+            trailMaterial.SetColor("_BaseColor",new Color(brightness,brightness,brightness,lesson.StarBrightness));
             foreach(var star in stars){
                 var p=star.body.localPosition;
                 p.y+=dt*star.speed;
@@ -205,6 +315,7 @@ namespace PuzzleApple.V5
                 var facing=Vector3.ProjectOnPlane(star.body.position-player.view.position,Vector3.up);
                 if(facing.sqrMagnitude>.0001f)star.body.rotation=Quaternion.LookRotation(facing);
             }
+            DrawArrivalHalos(arrival,lampLevel);
             if(!unlocked)return;
             for(int i=decks.Count-1;i>=0;i--){
                 var deck=decks[i];
@@ -264,7 +375,9 @@ namespace PuzzleApple.V5
         }
         void OnDestroy()
         {
+            if(arrivalMaterial)Destroy(arrivalMaterial);
             if(wakeMesh)Destroy(wakeMesh);
+            if(starMesh)Destroy(starMesh);
             if(inscriptionMaterial)Destroy(inscriptionMaterial);
             if(trailMaterial)Destroy(trailMaterial);
             if(fadingPlatform)Destroy(fadingPlatform);

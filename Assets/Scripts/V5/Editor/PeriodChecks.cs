@@ -22,7 +22,7 @@ namespace PuzzleApple.V5.Editor
             return group;
         }
         static PeriodGlyph Glyph(CognitionBoard board,int group)=>board.Surface.GetComponentsInChildren<PeriodGlyph>(true).First(p=>p.group==group && p.name=="Sentence period");
-        static PointerEventData Pointer(PeriodGlyph handle,bool right=false)=>new PointerEventData(EventSystem.current){button=right?PointerEventData.InputButton.Right:PointerEventData.InputButton.Left,position=handle.transform.position};
+        static PointerEventData Pointer(PeriodGlyph handle,bool right=false)=>new PointerEventData(EventSystem.current){button=right?PointerEventData.InputButton.Right:PointerEventData.InputButton.Left,position=handle.transform.position,pressPosition=handle.transform.position};
         internal static void Click(CognitionBoard board,int group,bool right=false,bool checkHit=false){
             var handle=Glyph(board,group);var data=Pointer(handle,right);
             if(checkHit){

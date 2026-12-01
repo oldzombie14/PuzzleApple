@@ -17,7 +17,7 @@ namespace PuzzleApple.V5
         public bool PointerUIActive {get;set;}
         public bool PanelOpen {get;private set;}
         bool Respawning => journey && journey.Platform && journey.Platform.Respawning;
-        public bool CanInteractWithWorld => isActiveAndEnabled&&!CinematicLocked&&!Respawning&&!PanelOpen&&closedFrame!=Time.frameCount&&Cursor.lockState==CursorLockMode.Locked;
+        public bool CanInteractWithWorld => isActiveAndEnabled&&!CinematicLocked&&!Respawning&&!PanelOpen&&!PointerUIActive&&closedFrame!=Time.frameCount&&Cursor.lockState==CursorLockMode.Locked;
         CharacterController motor;
         Collider support;
         Vector3 carrierTravel;
@@ -70,7 +70,7 @@ namespace PuzzleApple.V5
             if(PanelOpen&&!open)AdoptCurrentView();
             PanelOpen=open;closedFrame=open?-1:Time.frameCount;
             panelRotation=transform.rotation;idleTime=0;panelSway=swayAngle;panelPitch=idlePitch;
-            LockCursor(!open);
+            LockCursor(!open&&!PointerUIActive);
         }
         public void Teleport(Vector3 position,Quaternion rotation)
         {

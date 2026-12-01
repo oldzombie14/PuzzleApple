@@ -1,0 +1,146 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1001 &3330152777123644832
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: 894034647598316557, guid: 49d246440c1baa74d867f6b350efbccd, type: 3}
+      propertyPath: m_Name
+      value: DriftingCubeLamp
+      objectReference: {fileID: 0}
+    - target: {fileID: 894034647598316557, guid: 49d246440c1baa74d867f6b350efbccd, type: 3}
+      propertyPath: m_Layer
+      value: 29
+      objectReference: {fileID: 0}
+    - target: {fileID: 4310508732756990483, guid: 49d246440c1baa74d867f6b350efbccd, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4310508732756990483, guid: 49d246440c1baa74d867f6b350efbccd, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4310508732756990483, guid: 49d246440c1baa74d867f6b350efbccd, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4310508732756990483, guid: 49d246440c1baa74d867f6b350efbccd, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 4310508732756990483, guid: 49d246440c1baa74d867f6b350efbccd, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4310508732756990483, guid: 49d246440c1baa74d867f6b350efbccd, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4310508732756990483, guid: 49d246440c1baa74d867f6b350efbccd, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4310508732756990483, guid: 49d246440c1baa74d867f6b350efbccd, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4310508732756990483, guid: 49d246440c1baa74d867f6b350efbccd, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4310508732756990483, guid: 49d246440c1baa74d867f6b350efbccd, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents:
+    - {fileID: 4940953327028642780, guid: 49d246440c1baa74d867f6b350efbccd, type: 3}
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 894034647598316557, guid: 49d246440c1baa74d867f6b350efbccd, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 7088198333716487703}
+    - targetCorrespondingSourceObject: {fileID: 894034647598316557, guid: 49d246440c1baa74d867f6b350efbccd, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 6837775477615239912}
+    - targetCorrespondingSourceObject: {fileID: 894034647598316557, guid: 49d246440c1baa74d867f6b350efbccd, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 998162419351619492}
+  m_SourcePrefab: {fileID: 100100000, guid: 49d246440c1baa74d867f6b350efbccd, type: 3}
+--- !u!1 &2476746186996939181 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 894034647598316557, guid: 49d246440c1baa74d867f6b350efbccd, type: 3}
+  m_PrefabInstance: {fileID: 3330152777123644832}
+  m_PrefabAsset: {fileID: 0}
+--- !u!135 &7088198333716487703
+SphereCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2476746186996939181}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Radius: 0.65
+  m_Center: {x: 0, y: 0, z: 0}
+--- !u!54 &6837775477615239912
+Rigidbody:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2476746186996939181}
+  serializedVersion: 5
+  m_Mass: 1
+  m_LinearDamping: 0
+  m_AngularDamping: 0.05
+  m_CenterOfMass: {x: 0, y: 0, z: 0}
+  m_InertiaTensor: {x: 1, y: 1, z: 1}
+  m_InertiaRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ImplicitCom: 1
+  m_ImplicitTensor: 1
+  m_UseGravity: 1
+  m_IsKinematic: 0
+  m_Interpolate: 0
+  m_Constraints: 0
+  m_CollisionDetection: 0
+--- !u!114 &998162419351619492
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2476746186996939181}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1508d097281e2f442bf7f9312d6284ef, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PuzzleApple.V5.DriftingLight
+  journey: {fileID: 0}
+  direction: {x: 0, y: 0, z: 0}
+  glow: {fileID: 4627533832766172524}
+--- !u!108 &4627533832766172524 stripped
+Light:
+  m_CorrespondingSourceObject: {fileID: 7930656211196537036, guid: 49d246440c1baa74d867f6b350efbccd, type: 3}
+  m_PrefabInstance: {fileID: 3330152777123644832}
+  m_PrefabAsset: {fileID: 0}

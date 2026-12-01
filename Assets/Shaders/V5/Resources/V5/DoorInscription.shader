@@ -6,7 +6,7 @@ Shader "PuzzleApple/V5/Carved Door Inscription"
         Tags { "RenderPipeline"="UniversalPipeline" "Queue"="Geometry+1" }
         Pass
         {
-            Cull Off ZWrite Off
+            Cull Back ZWrite Off Offset -1,-1
             // Add the lit engraving while retaining the uncharged cut in the stone.
             Blend One SrcAlpha, Zero One
             HLSLPROGRAM
@@ -14,15 +14,19 @@ Shader "PuzzleApple/V5/Carved Door Inscription"
             #pragma fragment Frag
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             TEXTURE2D(_MainTex); SAMPLER(sampler_MainTex);
-            float _ExposureGain;
+            float _ExposureGain, _PocketTop;
+            float4 _MainTex_TexelSize;
             float4 _GlyphEmission;
             struct Input { float4 positionOS:POSITION; float2 uv:TEXCOORD0; };
-            struct Output { float4 positionCS:SV_POSITION; float2 uv:TEXCOORD0; };
-            Output Vert(Input i){Output o;o.positionCS=TransformObjectToHClip(i.positionOS.xyz);o.uv=i.uv;return o;}
+            struct Output { float4 positionCS:SV_POSITION; float2 uv:TEXCOORD0; float worldY:TEXCOORD1; };
+            Output Vert(Input i){Output o;o.positionCS=TransformObjectToHClip(i.positionOS.xyz);o.uv=i.uv;o.worldY=TransformObjectToWorld(i.positionOS.xyz).y;return o;}
             half4 Frag(Output i):SV_Target
             {
+                clip(_PocketTop-i.worldY);
                 half mask=SAMPLE_TEXTURE2D(_MainTex,sampler_MainTex,i.uv).a;
-                return half4(_GlyphEmission.rgb*mask,lerp(1,.18h*_ExposureGain,mask));
+                float2 bevel=max(_MainTex_TexelSize.xy,fwidth(i.uv));
+                half edge=saturate(mask-SAMPLE_TEXTURE2D(_MainTex,sampler_MainTex,i.uv+bevel).a);
+                return half4(_GlyphEmission.rgb*mask+.045h*_ExposureGain*edge,lerp(1,.18h*_ExposureGain,mask));
             }
             ENDHLSL
         }

@@ -10,21 +10,26 @@ namespace PuzzleApple.V5
         public WorldEntry entry;
         public bool automaticTransition=true;
         [Min(.1f)] public float exitSpeed=4.5f;
-        public bool Transitioning {get;private set;}
+        bool crossingPortal;
+        internal SceneTransition Transitions { get; private set; }
+        public bool Transitioning => crossingPortal || Transitions && Transitions.Busy;
+        void Awake() => Transitions = gameObject.AddComponent<SceneTransition>();
         public Outdoor.OutdoorWorld World {get;private set;}
         public bool IsOutside=>outside;
-        bool outside;
-        public ChapterRoom Chapter {get;private set;}
-        public ChapterLesson Lesson {get;private set;}
-        public bool InLesson => Lesson && Lesson.gameObject.activeInHierarchy;
-        Scene lessonScene;
+        bool outside,galleryPrefetched;
+        Coroutine lessonPreparation;
+        readonly AdditiveRoom<ChapterLesson> lessonRoom = new AdditiveRoom<ChapterLesson>("ChapterI_Lesson");
+        readonly AdditiveRoom<ChapterRoom> galleryRoom = new AdditiveRoom<ChapterRoom>("ChapterI");
+        readonly AdditiveRoom<ChapterRoom> gardenRoom = new AdditiveRoom<ChapterRoom>("ChapterI_Garden");
+        readonly AdditiveRoom<ChapterRoom> vitruvianRoom = new AdditiveRoom<ChapterRoom>("ChapterI_Vitruvian");
+        public ChapterLesson Lesson => lessonRoom.Room;
+        public ChapterRoom Chapter => galleryRoom.Room;
+        public ChapterRoom Garden => gardenRoom.Room;
+        public ChapterRoom Vitruvian => vitruvianRoom.Room;
+        public bool InLesson { get; private set; }
+        public bool InChapter { get; private set; }
         CameraClearFlags beforeLessonClear;
         Color beforeLessonBackground;
-        public bool InChapter=>Chapter && Chapter.Entry && Chapter.gameObject.activeInHierarchy;
-        const string ChapterPath="Assets/Scenes/V5/ChapterI.unity";
-        Scene chapterScene, gardenScene, vitruvianScene;
-        public ChapterRoom Vitruvian {get;private set;}
-        public ChapterRoom Garden {get;private set;}
         public ChapterRoom CurrentRoom {
             get {
                 if(!InChapter)return Chapter;
@@ -55,22 +60,22 @@ namespace PuzzleApple.V5
         public int TransferredLamps {get;private set;}
         GameObject preparedRoot;
         Outdoor.OutdoorWorld preparedWorld;
-        bool preparing,prepareFailed,warmed;
+        bool preparing,warmed;
         public bool Prepared=>preparedRoot;
         public bool RenderingWarmed=>warmed;
         public float PreparationMilliseconds {get;private set;}
         public float ActivationMilliseconds {get;private set;}
         IEnumerator Start(){yield return Prepare();}
-        IEnumerator Prepare()
+        internal IEnumerator Prepare()
         {
             if(preparing){while(preparing)yield return null;yield break;}
-            if(preparedRoot||prepareFailed)yield break;
+            if(preparedRoot)yield break;
             preparing=true;
             var timer=System.Diagnostics.Stopwatch.StartNew();
             var request=Resources.LoadAsync<GameObject>("V5/Outdoor/OutdoorWorld");
             yield return request;
             var prefab=request.asset as GameObject;
-            if(!prefab){prepareFailed=true;preparing=false;yield break;}
+            if(!prefab){Debug.LogError("Missing V5/Outdoor/OutdoorWorld prefab");preparing=false;yield break;}
             outdoorScene=SceneManager.CreateScene("V5 Outdoor runtime");
             // An inactive parent suppresses Awake/OnEnable until the isolated warmup.
             var holder=new GameObject("Outdoor preparation");holder.SetActive(false);
@@ -193,7 +198,17 @@ namespace PuzzleApple.V5
         }
         void Update()
         {
-            if(InLesson)return;
+            if(!Transitioning && IsOutside && lessonPreparation==null)
+                lessonPreparation=StartCoroutine(PrepareLesson());
+            if(InLesson)
+            {
+                if(!Transitioning && !galleryPrefetched)
+                {
+                    galleryPrefetched=true;
+                    StartCoroutine(PrefetchGallery());
+                }
+                return;
+            }
             if(IsOutside||InChapter)
             {
                 CheckFrames();
@@ -213,7 +228,7 @@ namespace PuzzleApple.V5
             if(ready&&tracking)
             {
                 if(InChapter&&ReachedMirror(feet))
-                    LeaveChapter();
+                    StartCoroutine(Transitions.Run(entry,Color.black,.2f,.62f,LeaveChapter()));
                 else if(IsOutside&&Crossed(chapterFrame,feet,1.28f,3.65f))
                     StartCoroutine(CrossThreshold(chapterFrame,true));
                 else if(IsOutside&&World.doors.appearance.PassageEnabled&&Crossed(World.door.transform,feet,2.07f,5.92f))
@@ -244,181 +259,110 @@ namespace PuzzleApple.V5
         }
         IEnumerator CrossThreshold(Transform frame,bool toChapter)
         {
-            Transitioning=true;
-            var player=entry.player;
-            var panel=entry.board.Panel;
-            var curtain=entry.blackBackground;
             var from=frame.InverseTransformPoint(previousFeet).z<0?frame.forward:-frame.forward;
-            var incoming=Quaternion.Inverse(Quaternion.LookRotation(from,Vector3.up))*player.view.rotation;
-            entry.sentenceRuntime.presentation.Cancel();
-            bool moveLock=player.MovementLocked,viewLock=player.CinematicLocked,inputLock=panel.InputBlocked;
-            player.MovementLocked=true;
-            player.CinematicLocked=true;
-            panel.InputBlocked=true;
-            World.Audio.Play(null);
-            curtain.color=Color.clear;
-            curtain.transform.SetAsLastSibling();
-            curtain.gameObject.SetActive(true);
-            try
-            {
-                yield return FadeThreshold(0,1,toChapter?.75f:.20f);
-                if(toChapter)
-                {
-                    yield return null; // Present a fully covered frame before loading the galleries.
-                    yield return EnterLesson();
-                    player.view.rotation=Lesson.transform.rotation*incoming;
-                }
-                else
-                {
-                    ReturnIndoors();
-                    // Entering the upright door brings the eye up through the horizontal opening.
-                    player.view.rotation=player.transform.rotation;
-                }
-                var start=player.view.rotation;
-                var finish=toChapter?start:player.transform.rotation;
-                yield return FadeThreshold(1,0,toChapter?.9f:.62f,start,finish);
-                player.AdoptCurrentView();
-            }
-            finally
-            {
-                curtain.gameObject.SetActive(false);
-                player.MovementLocked=moveLock;
-                player.CinematicLocked=viewLock;
-                panel.InputBlocked=inputLock;
-                player.SuppressInteractionThisFrame();
-                player.RestoreGameplayCursor();
-                tracking=false;
-                Transitioning=false;
-            }
+            var incoming=Quaternion.Inverse(Quaternion.LookRotation(from,Vector3.up))*entry.player.view.rotation;
+            if(toChapter)World.Audio.Play(null);
+            return Transitions.Run(entry,Color.black,toChapter?.75f:.2f,toChapter?.9f:.62f,
+                toChapter?EnterLesson(incoming):ReturnIndoors());
         }
 
-        IEnumerator FadeThreshold(float from,float to,float duration,Quaternion? start=null,Quaternion? finish=null)
+        void ResetChapterWorkspace()
         {
-            for(float time=0;time<duration;time+=Time.unscaledDeltaTime)
-            {
-                float blend=Mathf.SmoothStep(0,1,time/duration);
-                entry.blackBackground.color=new Color(0,0,0,Mathf.Lerp(from,to,blend));
-                if(start.HasValue)entry.player.view.rotation=Quaternion.Slerp(start.Value,finish.Value,blend);
-                yield return null;
-            }
-            entry.blackBackground.color=new Color(0,0,0,to);
-            if(finish.HasValue)entry.player.view.rotation=finish.Value;
-        }
-
-        IEnumerator EnterLesson()
-        {
-            if(!Lesson){
-                const string path="Assets/Scenes/V5/ChapterI_Lesson.unity";
-                yield return SceneManager.LoadSceneAsync(path,LoadSceneMode.Additive);
-                lessonScene=SceneManager.GetSceneByPath(path);
-                foreach(var root in lessonScene.GetRootGameObjects())
-                    if(root.TryGetComponent<ChapterLesson>(out var lesson)){Lesson=lesson;break;}
-            }
+            ReclaimPlacedInstances();
             entry.board.State.ClearForChapterTransition();
+        }
+        void ReclaimPlacedInstances()
+        {
+            if(Picker)Picker.Close();
+            entry.board.CancelDrag();
+            if(Lesson)Lesson.ReclaimPlacedReflections();
+            Outdoor.PlayerInstance.ReclaimForTransition();
+        }
+
+        IEnumerator PrepareLesson()
+        {
+            yield return lessonRoom.Load();
+            if(Lesson)yield return Lesson.PrepareScenery(entry);
+        }
+
+        internal IEnumerator EnterLesson(Quaternion incoming)
+        {
+            if(lessonPreparation==null)lessonPreparation=StartCoroutine(PrepareLesson());
+            yield return lessonPreparation;
+            if(!Lesson){entry.PlayAreaMusic();yield break;}
+            lessonRoom.SetActive(true);
+            yield return Lesson.Prepare(this);
+            ResetChapterWorkspace();
             outside=false;
             preparedRoot.SetActive(false);
             entry.room.GetComponent<FoldingInterior>().enabled=false;
-            SceneManager.SetActiveScene(lessonScene);
+            SceneManager.SetActiveScene(lessonRoom.Scene);
             var camera=entry.player.view.GetComponent<Camera>();
             beforeLessonClear=camera.clearFlags;beforeLessonBackground=camera.backgroundColor;
             camera.clearFlags=CameraClearFlags.SolidColor;camera.backgroundColor=Color.black;
-            Lesson.gameObject.SetActive(true);
-            Lesson.Enter(this);
+            InLesson=true;
+            Lesson.Enter();
+            entry.player.view.rotation=entry.player.transform.rotation*incoming;
+            entry.player.AdoptCurrentView();
             entry.sentenceRuntime.ChangeSpace();
         }
 
         internal void FinishLesson(bool reachedGallery)
         {
-            if(InLesson && !Transitioning && !entry.Busy)StartCoroutine(LessonCrossing(reachedGallery));
+            if(InLesson && !Transitioning && !entry.Busy)
+                StartCoroutine(Transitions.Run(entry,reachedGallery?Color.white:Color.black,.65f,.65f,
+                    reachedGallery?EnterChapter():RespawnInLesson()));
         }
 
-        IEnumerator LessonCrossing(bool reachedGallery)
+        IEnumerator RespawnInLesson()
         {
-            Transitioning=true;
-            var panel=entry.board.Panel;
-            var player=entry.player;
-            var curtain=entry.blackBackground;
-            entry.sentenceRuntime.presentation.Cancel();
-            bool move=player.MovementLocked,cinematic=player.CinematicLocked,blocked=panel.InputBlocked;
-            player.MovementLocked=player.CinematicLocked=panel.InputBlocked=true;
-            entry.board.CancelDrag();
-            panel.SetOpen(false);
-            var color=reachedGallery?Color.white:Color.black;
-            curtain.color=new Color(color.r,color.g,color.b,0);
-            curtain.transform.SetAsLastSibling();curtain.gameObject.SetActive(true);
-            try{
-                yield return FadeLesson(color,0,1);
-                if(reachedGallery){
-                    yield return EnterChapter();
-                    Lesson.gameObject.SetActive(false);
-                    var camera=player.view.GetComponent<Camera>();
-                    camera.clearFlags=beforeLessonClear;camera.backgroundColor=beforeLessonBackground;
-                    entry.sentenceRuntime.ChangeSpace();
-                }else Lesson.Respawn();
-                yield return FadeLesson(color,1,0);
-            }finally{
-                curtain.gameObject.SetActive(false);
-                player.MovementLocked=move;player.CinematicLocked=cinematic;panel.InputBlocked=blocked;
-                player.SuppressInteractionThisFrame();player.RestoreGameplayCursor();tracking=false;Transitioning=false;
-            }
+            Lesson.Respawn();
+            yield break;
         }
-        IEnumerator FadeLesson(Color color,float start,float end)
+
+        IEnumerator PrefetchGallery()
         {
-            for(float t=0;t<1;t+=Time.unscaledDeltaTime/.65f){
-                color.a=Mathf.SmoothStep(start,end,t);entry.blackBackground.color=color;yield return null;
-            }
-            color.a=end;entry.blackBackground.color=color;
+            yield return galleryRoom.Load();
+            yield return gardenRoom.Load();
+            yield return vitruvianRoom.Load();
         }
 
         IEnumerator EnterChapter()
         {
-            var player=entry.player;
-            if(!Chapter)
+            yield return PrefetchGallery();
+            if(!Chapter || !Garden || !Vitruvian){Lesson.Respawn();yield break;}
+            SetChapterActive(true);
+            if(!Chapter.Entry)
             {
-                yield return SceneManager.LoadSceneAsync(ChapterPath,LoadSceneMode.Additive);
-                chapterScene=SceneManager.GetSceneByPath(ChapterPath);
-                foreach(var root in chapterScene.GetRootGameObjects())
-                {
-                    Chapter=root.GetComponentInChildren<ChapterRoom>(true);
-                    if(Chapter)break;
-                }
-                if(!Chapter){Debug.LogError("Missing V5 ChapterRoom in "+ChapterPath);yield break;}
-                const string gardenPath="Assets/Scenes/V5/ChapterI_Garden.unity";
-                yield return SceneManager.LoadSceneAsync(gardenPath,LoadSceneMode.Additive);
-                gardenScene=SceneManager.GetSceneByPath(gardenPath);
-                foreach(var root in gardenScene.GetRootGameObjects())
-                {
-                    Garden=root.GetComponentInChildren<ChapterRoom>(true);
-                    if(Garden)break;
-                }
-                const string vitruvianPath="Assets/Scenes/V5/ChapterI_Vitruvian.unity";
-                yield return SceneManager.LoadSceneAsync(vitruvianPath,LoadSceneMode.Additive);
-                vitruvianScene=SceneManager.GetSceneByPath(vitruvianPath);
-                foreach(var root in vitruvianScene.GetRootGameObjects()){
-                    Vitruvian=root.GetComponentInChildren<ChapterRoom>(true);
-                    if(Vitruvian)break;
-                }
+                // Start the authored mirror in its closed pose before opening the box.
+                yield return null;
                 Vitruvian.Bind(entry);
+                yield return null;
                 Chapter.Bind(entry);
+                yield return null;
                 Garden.Bind(entry);
             }
-            entry.room.GetComponent<FoldingInterior>().enabled=false;
-            outside=false;
-            SetChapterActive(true);
-            preparedRoot.SetActive(false);
-            SceneManager.SetActiveScene(chapterScene);
-            player.Teleport(Chapter.arrival.position,Chapter.arrival.rotation);
+            ReclaimPlacedInstances();
+            lessonRoom.SetActive(false);
+            InLesson=false;
+            InChapter=true;
+            Chapter.box.SetFullyOpen();
+            SceneManager.SetActiveScene(galleryRoom.Scene);
+            var camera=entry.player.view.GetComponent<Camera>();
+            camera.clearFlags=beforeLessonClear;camera.backgroundColor=beforeLessonBackground;
+            entry.player.Teleport(Chapter.arrival.position,Chapter.arrival.rotation);
             entry.sentenceRuntime.ChangeSpace();
         }
         void SetChapterActive(bool active)
         {
-            foreach(var root in chapterScene.GetRootGameObjects())root.SetActive(active);
-            foreach(var root in gardenScene.GetRootGameObjects())root.SetActive(active);
-            foreach(var root in vitruvianScene.GetRootGameObjects())root.SetActive(active);
+            galleryRoom.SetActive(active);
+            gardenRoom.SetActive(active);
+            vitruvianRoom.SetActive(active);
         }
-        void LeaveChapter()
+        IEnumerator LeaveChapter()
         {
-            entry.board.State.ClearForChapterTransition();
+            ResetChapterWorkspace();
+            InChapter=false;
             outside=true;
             if(Chapter.mirrors)Chapter.mirrors.ResetEntrance();
             SetChapterActive(false);
@@ -426,12 +370,13 @@ namespace PuzzleApple.V5
             SceneManager.SetActiveScene(outdoorScene);
             preparedRoot.SetActive(true);
             entry.player.Teleport(chapterFrame.position-chapterFrame.forward*1.8f,Quaternion.LookRotation(-chapterFrame.forward));
-            World.Audio.Play(World.music);
+            entry.PlayAreaMusic();
             entry.sentenceRuntime.ChangeSpace();
+            yield break;
         }
-        void ReturnIndoors()
+        IEnumerator ReturnIndoors()
         {
-            entry.board.State.ClearForChapterTransition();
+            ResetChapterWorkspace();
             outside=false;
             preparedRoot.SetActive(false);
             SceneManager.SetActiveScene(entry.gameObject.scene);
@@ -445,8 +390,11 @@ namespace PuzzleApple.V5
             var charge=entry.journey.EndingDoor;
             entry.player.Teleport(charge.RoomLanding,charge.transform.rotation*Quaternion.Euler(0,180,0));
             if(window && entry.journey.floorMotion.openHoleWhenGrounded){window.gameObject.SetActive(true);StartWindow();}
+            entry.PlayAreaMusic();
             entry.sentenceRuntime.ChangeSpace();
+            entry.player.view.rotation=entry.player.transform.rotation;
             tracking=false;
+            yield break;
         }
         void BuildTunnel()
         {
@@ -487,7 +435,7 @@ namespace PuzzleApple.V5
         public void ArriveFromAscent()
         {
             TransitionCount++;
-            entry.board.State.ClearForChapterTransition();
+            ResetChapterWorkspace();
             ActivateOutdoor();
             var exit=World.exit;
             var point=exit.position+exit.forward*3;
@@ -526,8 +474,8 @@ namespace PuzzleApple.V5
             else
             {
                 camera.clearFlags=CameraClearFlags.Skybox;camera.farClipPlane=1500;
-                World.Audio.Play(World.music);
             }
+            entry.PlayAreaMusic();
             entry.sentenceRuntime.ChangeSpace();
             if(!GetComponent<InstanceRecovery>())gameObject.AddComponent<InstanceRecovery>().passage=this;
             World.environment.ApplyCurrentLighting();
@@ -535,7 +483,7 @@ namespace PuzzleApple.V5
         }
         void Travel()
         {
-            Transitioning=true;TransitionCount++;entry.sentenceRuntime.presentation.Cancel();
+            crossingPortal=true;TransitionCount++;entry.sentenceRuntime.presentation.Cancel();
             var player=entry.player;var panel=entry.board.Panel;
             bool oldBlocked=panel.InputBlocked,oldMove=player.MovementLocked,oldCinematic=player.CinematicLocked;
             var motor=player.GetComponent<CharacterController>();
@@ -544,7 +492,7 @@ namespace PuzzleApple.V5
             entry.board.CancelDrag();panel.SetOpen(false);panel.InputBlocked=true;player.CinematicLocked=true;player.MovementLocked=true;
             try
             {
-                entry.board.State.ClearForChapterTransition();
+                ResetChapterWorkspace();
                 var eyePosition=ThroughPortal(player.view.position);
                 var rotation=OutletView(player.view);
                 var exit=preparedWorld.exit;
@@ -561,7 +509,7 @@ namespace PuzzleApple.V5
             finally
             {
                 player.CinematicLocked=oldCinematic;player.MovementLocked=oldMove;
-                panel.InputBlocked=oldBlocked;player.SetPanelOpen(false);player.SuppressInteractionThisFrame();Transitioning=false;
+                panel.InputBlocked=oldBlocked;player.SetPanelOpen(false);player.SuppressInteractionThisFrame();crossingPortal=false;
             }
         }
         public Outdoor.OpeningLightField DropField=>InLesson?Lesson.Field:InChapter && CurrentRoom==Vitruvian?Vitruvian.puzzle.field:IsOutside?World.field:null;
@@ -609,10 +557,10 @@ namespace PuzzleApple.V5
             ReleaseWindow();
             foreach(var pair in hidden)if(pair.Key)pair.Key.forceRenderingOff=pair.Value;
             foreach(var pair in disabled)if(pair.Key)pair.Key.enabled=pair.Value;
-            if(lessonScene.IsValid()&&lessonScene.isLoaded&&Application.isPlaying)SceneManager.UnloadSceneAsync(lessonScene);
-            if(vitruvianScene.IsValid()&&vitruvianScene.isLoaded&&Application.isPlaying)SceneManager.UnloadSceneAsync(vitruvianScene);
-            if(gardenScene.IsValid()&&gardenScene.isLoaded&&Application.isPlaying)SceneManager.UnloadSceneAsync(gardenScene);
-            if(chapterScene.IsValid()&&chapterScene.isLoaded&&Application.isPlaying)SceneManager.UnloadSceneAsync(chapterScene);
+            lessonRoom.Release();
+            vitruvianRoom.Release();
+            gardenRoom.Release();
+            galleryRoom.Release();
             if(outdoorScene.IsValid()&&outdoorScene.isLoaded&&Application.isPlaying)SceneManager.UnloadSceneAsync(outdoorScene);
         }
     }

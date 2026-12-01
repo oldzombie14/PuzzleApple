@@ -4,7 +4,7 @@ using System.Linq;
 
 namespace PuzzleApple.V5.Cognition
 {
-    public enum CognitionChange { Add, Layout, Join, Split, Swap, Situation }
+    public enum CognitionChange { Add, Layout, Join, Split, Swap, Situation, Completed }
 
     // Pure state: visual positions and persistent world facts do not belong here.
     public sealed class CognitionState
@@ -209,7 +209,7 @@ namespace PuzzleApple.V5.Cognition
         }
         internal void CompleteExecution(Group group, long established)
         {
-            if (group.Established == established && groups.Remove(group)) Commit(CognitionChange.Split);
+            if (group.Established == established && groups.Remove(group)) Commit(CognitionChange.Completed);
         }
         // Remove affected sentences as a whole: never accidentally form a new rule
         // by concatenating the words on either side of an expired word.

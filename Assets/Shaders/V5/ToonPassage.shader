@@ -24,6 +24,7 @@ Shader "PuzzleApple/V5/Toon Passage"
             #pragma fragment Frag
             #pragma multi_compile_fog
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+            #include "SurfaceInk.hlsl"
             CBUFFER_START(UnityPerMaterial)
             float4 _BaseColor,_ShadeColor,_ShadowColor,_InkColor,_DoorBackColor;
             float _EdgeWidth,_FrontWhite,_Dissolve,_DoorInset,_DoorBackBrightness;
@@ -67,7 +68,7 @@ Shader "PuzzleApple/V5/Toon Passage"
                 color=lerp(color,_BaseColor.rgb,max(step(.65,light),_FrontWhite*step(.45,light)));
                 float3 a=abs(i.normalOS);float2 q=a.y>.5?i.local.xz:(a.x>.5?i.local.zy:i.local.xy);
                 float d=min(.5-abs(q.x),.5-abs(q.y));
-                float edge=1-smoothstep(0,max(fwidth(d)*_EdgeWidth,.000001),d);
+                float edge=SurfaceStroke(InkDistancePx(d),.5*_EdgeWidth);
                 return half4(MixFog(lerp(color,_InkColor.rgb,edge),i.fog),1);
             }
             ENDHLSL

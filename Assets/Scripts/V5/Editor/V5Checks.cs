@@ -50,7 +50,8 @@ namespace PuzzleApple.V5.Editor
                 var b=e.board;var s=b.State;
                 Require(e.Entered&&b.Panel.IsOpen&&!b.Panel.InputBlocked,"entry and automatic panel");
                 Require(new[]{"positive","negative","world"}.All(s.Knows)&&!s.Knows("light"),"three initial symbols, light requires collection");
-                Require(!UnityEngine.Object.FindObjectsByType<AudioSource>(FindObjectsSortMode.None).Any(a=>a.loop),"no BGM");
+                var musicVoices=e.MusicPlayer.GetComponents<AudioSource>().Where(a=>a.loop).ToArray();
+                Require(e.introMusic && e.introMusic.clip && musicVoices.All(a=>!a.isPlaying),"initial box is silent");
                 yield return new WaitForEndOfFrame();
                 Drag(e,"world");yield return null;
                 Drag(e,"positive",b.GroupRect(s.Groups.Single().Id));yield return new WaitForSecondsRealtime(.2f);
@@ -60,11 +61,14 @@ namespace PuzzleApple.V5.Editor
                 if(s.RequirePeriod)s.Speak(on.Id);
                 yield return Until(()=>e.Busy && e.feedback.StrongCount==1);
                 Require(b.Panel.IsOpen && on.Effective && b.GroupRect(on.Id).GetComponent<CanvasGroup>().alpha>.95f,"spoken command remains visible during initial feedback");
+                yield return Until(()=>musicVoices.Any(a=>a.isPlaying && a.clip==e.introMusic.clip && a.volume>0 && a.volume<e.introMusic.volume));
                 yield return Until(()=>e.room.Progress>.2f && e.room.Progress<.8f);
                 var subtitle=UnityEngine.Object.FindObjectsByType<CanvasGroup>(FindObjectsSortMode.None).FirstOrDefault(x=>x.name=="Sentence caption");
                 Require(subtitle && subtitle.alpha>0 && subtitle.alpha<1 && !b.Panel.IsOpen,"world caption fades as the box unfolds");
                 yield return Until(()=>e.room.Opened&&!e.Busy);
                 Require(e.room.Opened&&!e.Busy&&e.feedback.StrongCount==1,"on world opens via UI token state");
+                var introVoice=musicVoices.Single(a=>a.isPlaying && a.clip==e.introMusic.clip);
+                Require(Mathf.Approximately(introVoice.volume,e.introMusic.volume),"intro reaches its listening volume");
                 Require(!b.Panel.IsOpen&&!e.player.PanelOpen,"world unfold finishes without reopening the panel");
                 Require(e.room.movingColliders.All(c=>!c.enabled),"open panels cannot obstruct movement");
                 yield return new WaitForEndOfFrame();
@@ -80,7 +84,9 @@ namespace PuzzleApple.V5.Editor
                 advance.Invoke(e.player,new object[]{Vector2.one,true,.25f,true});
                 Require(Vector3.Distance(frozen,e.player.transform.position)<.0001f,"XYZ movement and gravity locked");
                 Require(Quaternion.Angle(rotation,e.player.view.rotation)<.01f,"look retained while position frozen");
+                yield return Until(()=>introVoice.isPlaying && introVoice.volume>0 && introVoice.volume<e.introMusic.volume);
                 yield return Until(()=>!e.room.Animating&&e.room.Progress==0);
+                Require(musicVoices.All(a=>!a.isPlaying),"folded box silences all music");
                 Require(!e.ConfirmingExit&&e.player.MovementLocked,"closed-room pause precedes dialog");
                 float closedAt=Time.realtimeSinceStartup;
                 yield return Until(()=>e.ConfirmingExit);
@@ -100,8 +106,11 @@ namespace PuzzleApple.V5.Editor
                 Require(Vector3.Distance(frozen,e.player.transform.position)<.0001f,"closing never teleports player");
                 yield return new WaitForEndOfFrame();
                 e.cancelButton.onClick.Invoke();yield return null;
-                Require(!GameObject.Find("V5 sentence letterbox").transform.Find("Top").gameObject.activeSelf,"cancel clears the exit bars");
+                var exitBar=(RectTransform)GameObject.Find("V5 sentence letterbox").transform.Find("Bottom");
+                yield return Until(()=>exitBar.anchorMax.y>0 && exitBar.anchorMax.y<.09f);
+                yield return Until(()=>!exitBar.gameObject.activeSelf);
                 Require(!e.ConfirmingExit&&!e.player.MovementLocked&&e.room.Progress==0,"OFF cancels and leaves room closed");
+                Require(musicVoices.All(a=>!a.isPlaying),"cancel keeps the closed box silent");
                 s.Spawn(b.Catalog.Word("world"));yield return new WaitForSecondsRealtime(.2f);
                 Require(!e.ConfirmingExit&&!e.Busy&&e.room.Progress==0,"unrelated edit and old ON do not retrigger");
                 yield return Until(()=>!s.Groups.Any(g=>g.RuleId=="world.off"));
@@ -109,17 +118,19 @@ namespace PuzzleApple.V5.Editor
                 s.TryAcquireSentence("check.on.again","positive world");
                 yield return Until(()=>e.room.Opened&&!e.Busy);
                 Require(e.room.Opened,"reformed ON opens again");
+                Require(musicVoices.Any(a=>a.isPlaying && a.clip==e.introMusic.clip),"reopening restores intro music");
                 b.Panel.SetOpen(false);yield return null;b.Panel.SetOpen(true);yield return null;
                 Require(!e.ConfirmingExit&&e.room.Opened,"panel changes do not replay commands");
                 s.ClearWorkspace();yield return null;
                 Require(e.room.Opened,"dismantling preserves completed state");
                 // At the edge, fit the new enclosure within the outer box without moving the player.
+                yield return Until(()=>!s.JudgementLocked);
                 e.player.Teleport(new Vector3(e.room.centreMax.x+2.6f,.02f,e.room.centreMax.y+2.6f),Quaternion.identity);
                 s.TryAcquireSentence("check.edge.off","negative world");
                 yield return Until(()=>e.DialogReady);
                 Require(e.ConfirmingExit&&Mathf.Abs(e.room.transform.position.x-e.room.centreMax.x)<.01f&&Mathf.Abs(e.room.transform.position.z-e.room.centreMax.y)<.01f,"edge enclosure fits outer walls");
                 e.CancelExit();
-                Result="PASS: native UI drag, entry, invalid order, unfold, command fade and removal, exact position lock with view retained, reverse fold, cancel, re-form, panel toggles, dismantle, edge fit, no BGM.";
+                Result="PASS: native UI drag, entry, invalid order, unfold, command fade and removal, exact position lock with view retained, reverse fold, cancel, re-form, panel toggles, dismantle, edge fit, intro music and silent closed box.";
             }
             finally{Application.runInBackground=background;}
         }

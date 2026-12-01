@@ -36,12 +36,35 @@ namespace PuzzleApple.V5.Editor
             j.SetDoor(false);yield return Wait(()=>j.DoorProgress==0,"close gate before retry");
             j.Stars.SetOn(true);
             yield return Wait(()=>b.State.CanPrompt(gather),"relighting restores the prompt");
+            // Keep the stars local so their command is still running when the door finishes opening.
+            e.player.Teleport(j.Root.TransformPoint(new Vector3(0,.1f,j.pathLength*.5f)),j.Root.rotation);
+            yield return Wait(()=>j.PlayerSpace==Space.FirstPath,"enter corridor before retry");
             Check(!gather.Spoken && b.State.Speak(gather.Id),"retry in chamber and path");
             j.SetDoor(true);
             yield return Wait(()=>j.DoorProgress==1,"gate reopens during gathering");
             Check(rt.EffectScope(gather)==original && !j.Tutorial.MotionOutput.HasMotion(SentenceMotion.LightToDoor),"running command stays inside the region at successful judgement");
             yield return Wait(()=>b.State.Find(gather.Id)==null && !j.Stars.NeedsGather,"stars reach the door");
-            Result="PASS: failed attempts reserve nothing, successful retry snapshots region, later gates expand sustained effects only";
+            var flight=j.Stars.MotionOutput.StateSource<CorridorStars.FlightState>().CaptureState();
+            var centre=flight.stars.Aggregate(Vector3.zero,(sum,star)=>sum+star.position)/flight.stars.Length;
+            Check(Vector3.Distance(j.Stars.transform.TransformPoint(centre),j.Door.position)<1.4f,
+                "star ring surrounds the open leaf instead of the doorway");
+
+            e.player.Teleport(j.Root.TransformPoint(new Vector3(j.PathWidth,.1f,j.pathLength+4)),j.Root.rotation);
+            yield return Wait(()=>j.InTutorial,"enter sphere room");
+            var leaf=j.Door.GetComponent<BoxCollider>();
+            var litSpheres=j.Tutorial.Sphere.parent.GetComponentsInChildren<SphereCollider>()
+                .Where(s=>j.Tutorial.IsLit(s)).ToArray();
+            Check(litSpheres.Length>0,"sphere room has lit lamps for gathering");
+            foreach(bool openLeaf in new[]{true,false})
+            {
+                j.SetDoor(openLeaf);
+                yield return Wait(()=>j.DoorProgress==(openLeaf?1:0),"position white door");
+                var approach=VitruvianChecks.Say(b,"light","move","door");
+                yield return Wait(()=>b.State.Find(approach.Id)==null,"room-side lamps settle");
+                float gap=litSpheres.Min(s=>Vector3.Distance(s.transform.position,leaf.ClosestPoint(s.transform.position))-s.bounds.extents.x);
+                Check(gap<.65f,"room-side lamps approach the physical "+(openLeaf?"open":"closed")+" leaf, gap "+gap);
+            }
+            Result="PASS: command region preserved during opening, stars follow the open leaf, room lamps reach open and closed leaf";
         }
         public static void RunJoiningLamps(){
             Result="Running";var e=UnityEngine.Object.FindFirstObjectByType<WorldEntry>();e.StartCoroutine(JoiningLamps(e));
@@ -155,12 +178,11 @@ namespace PuzzleApple.V5.Editor
             Check(pass.CurrentRoom==garden && rt.Scope(mirrorMotion)==Space.Garden,"crossing membrane retargets the spoken sentence");
             var held=mirror.position;yield return new WaitForSeconds(.2f);Check(Vector3.Distance(held,mirror.position)<.001f,"gallery mirror pauses outside the active region");
             var lampMotion=VitruvianChecks.Say(b,"light","move");yield return new WaitForSeconds(.1f);
-            var lampStart=garden.lamp.position;yield return new WaitForSeconds(.1f);var heading=garden.lamp.position-lampStart;
-            Check(heading.sqrMagnitude>1e-6f,"garden motion begins");
+            Check(!garden.lamp,"garden has no floating light target");
             p.Teleport(gallery.arrival.position+Vector3.left*8,Quaternion.identity);yield return null;yield return null;
-            var lampHeld=garden.lamp.position;yield return new WaitForSeconds(.2f);
-            Check(Vector3.Distance(lampHeld,garden.lamp.position)<.001f && Vector3.Distance(held,mirror.position)>.03f,"exit pauses inside and resumes outside");
-            p.Teleport(room.transform.TransformPoint(new Vector3(0,.1f,5)),room.transform.rotation);yield return null;yield return null;
+            yield return new WaitForSeconds(.2f);
+            Check(Vector3.Distance(held,mirror.position)>.03f,"exit pauses inside and resumes outside");
+            p.Teleport(room.transform.TransformPoint(new Vector3(0,.1f,1.3f)),room.transform.rotation);yield return null;yield return null;
             Check(pass.CurrentRoom==room && rt.Scope(lampMotion)==Space.Vitruvian,"second membrane selects its own region");
             var offset=room.puzzle.UpperOffset;yield return new WaitForSeconds(.2f);Check(Mathf.Abs(offset-room.puzzle.UpperOffset)>.1f,"existing mirror motion transfers to the puzzle");
             var freeze=VitruvianChecks.Say(b,"negative","move");yield return null;yield return null;
@@ -177,8 +199,6 @@ namespace PuzzleApple.V5.Editor
             Check(ownership.Space==Space.Gallery,"physical placement does not rewrite ownership");
             var world=VitruvianChecks.Say(b,"light","world");yield return new WaitForSeconds(.2f);float exposure=rt.WorldExposure;
             p.Teleport(new Vector3(garden.floor.bounds.center.x,garden.floor.bounds.max.y+.08f,garden.floor.bounds.center.z),Quaternion.identity);yield return null;yield return null;
-            var resumed=garden.lamp.position;yield return new WaitForSeconds(.12f);
-            Check(Vector3.Dot(heading.normalized,(garden.lamp.position-resumed).normalized)>.65f,"garden resumes its stored direction");
             Check(rt.HasEffect(CognitionSignal.IlluminateWorld) && rt.WorldExposure>=exposure,"world illumination survives membrane crossings");
             Check(!gallery.mirrors.CopiesActive && state.Find(copy.Id)!=null,"sustained sentence stays spoken as outside copy pauses");
             Result="PASS: layered sticky locks, global multi-target effects, independent camera focus, membrane retargeting, paused direction/phase and source ownership";

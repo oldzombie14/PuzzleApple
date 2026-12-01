@@ -6,7 +6,7 @@ using UnityEngine.UI;
 
 namespace PuzzleApple.V5
 {
-    // Shared presentation timeline. Mechanisms supply focus through the camera director.
+    // Shared presentation timeline. The director resolves the shot just before entry.
     public sealed class SentencePresentation : MonoBehaviour
     {
         [Serializable] public sealed class Timing
@@ -24,11 +24,12 @@ namespace PuzzleApple.V5
         int revision;
         bool previousBlocked,previousLock;
         RectTransform top,bottom;
+        Coroutine barsExit;
         Timing current;
         CanvasGroup caption;
-        float shotRoll;
         WorldEntry Entry=>runtime.entry;
         readonly Timing defaultTiming=new Timing();
+        Timing ShotTiming => settings && settings.timing!=null ? settings.timing : defaultTiming;
         public bool HasShot(Cognition.CognitionState.Group group)=>enabledShots&&group!=null;
         void Update()
         {
@@ -44,7 +45,7 @@ namespace PuzzleApple.V5
             revision++;
             SentenceCaption.Clear(ref caption);
             if(!Playing)return;
-            Playing=false;CanInterrupt=false;if(top)Bars(0);
+            Playing=false;CanInterrupt=false;RetractBars();
             if(!runtime||!Entry||!Entry.player||!Entry.board)return;
             Entry.player.AdoptCurrentView();Entry.player.CinematicLocked=previousLock;
             Entry.board.Panel.InputBlocked=previousBlocked;
@@ -53,7 +54,7 @@ namespace PuzzleApple.V5
         }
         public IEnumerator Play(string rule,Action apply,Cognition.CognitionState.Group sentence=null,Cognition.CognitionState.Group affected=null)
         {
-            current=settings&&settings.timing!=null?settings.timing:defaultTiming;
+            current=ShotTiming;
             int token=++revision;
             Playing=true;CanInterrupt=false;PlayCount++;LastRule=rule;
             previousBlocked=Entry.board.Panel.InputBlocked;previousLock=Entry.player.CinematicLocked;
@@ -69,19 +70,19 @@ namespace PuzzleApple.V5
             Entry.board.Panel.SetOpen(false);Cursor.lockState=CursorLockMode.None;Cursor.visible=false;
             caption=SentenceCaption.Show(transform,sentence);
             var view=Entry.player.view;
-            shotRoll=view.eulerAngles.z;
-            Quaternion start=view.rotation;
-            Vector3? point=FocusTarget(group);
-            bool holdView=!point.HasValue;
-            Quaternion goal=holdView?start:Nudge(start,point.Value,group.Intent?.Motion==SentenceMotion.Floor);
+            Vector3 start = view.eulerAngles;
+            var shot = ResolveShot(group);
+            Vector3 goal = shot.Angles(view);
+            bool turns = goal != start;
             for(float t=0;t<current.enter&&token==revision;t+=Time.unscaledDeltaTime)
             {
                 float u=Mathf.SmoothStep(0,1,t/Mathf.Max(.001f,current.enter));
-                if(!holdView)view.rotation=Blend(start,goal,u);
+                if (turns) view.rotation = Quaternion.Euler(Mathf.LerpAngle(start.x,goal.x,u),
+                    Mathf.LerpAngle(start.y,goal.y,u),start.z);
                 Bars(u);yield return null;
             }
             if(token!=revision)yield break;
-            if(!holdView)view.rotation=goal;
+            if (turns) view.rotation = Quaternion.Euler(goal);
             Bars(1);
             apply();
             if(token!=revision)yield break;
@@ -91,10 +92,10 @@ namespace PuzzleApple.V5
                 FadeCaption(t);
                 yield return null;
             }
+            if(token!=revision)yield break;
+            RetractBars();
             for(float t=0;t<current.exit&&token==revision;t+=Time.unscaledDeltaTime)
             {
-                float remaining=1-t/Mathf.Max(.001f,current.exit);
-                Bars(remaining);
                 FadeCaption(current.hold+t);
                 yield return null;
             }
@@ -104,33 +105,39 @@ namespace PuzzleApple.V5
         {
             if(caption)caption.alpha=1-Mathf.SmoothStep(0,1,elapsed/Mathf.Max(.001f,current.hold+current.exit));
         }
-        public Vector3? FocusTarget(Cognition.CognitionState.Group group)
+        public SentenceCameraShot ResolveShot(Cognition.CognitionState.Group group)
         {
-            if(group==null)return null;
-            var spaces=SentenceSpaceCatalog.Default;
-            return SentenceCameraDirector.Resolve(Entry.Entities,group,spaces.FromLegacy(Entry.journey.PlayerSpace),
-                spaces.FromLegacy(runtime.EffectScope(group)));
+            if (group == null) return default;
+            var targets = runtime.PresentationTargets(group, Entry.journey.PlayerSpace, runtime.EffectScope(group));
+            return SentenceCameraDirector.Resolve(settings, group.Rule, targets);
         }
 
-        Quaternion Nudge(Quaternion start,Vector3 point,bool floorMove)
-        {
-            Vector3 delta=point-Entry.player.view.position;
-            if (delta.sqrMagnitude<.0001f) return start;
-            var desired=Quaternion.LookRotation(delta,Vector3.up).eulerAngles;
-            var initial=start.eulerAngles;
-            if(floorMove)
-            {
-                float pitch=Mathf.DeltaAngle(0,initial.x);
-                float targetPitch=Mathf.Clamp(Mathf.DeltaAngle(0,desired.x)+4f,pitch,89f);
-                return Quaternion.Euler(Mathf.MoveTowards(pitch,targetPitch,14f),initial.y,shotRoll);
-            }
-            return Quaternion.Euler(Mathf.MoveTowardsAngle(initial.x,desired.x,10),
-                Mathf.MoveTowardsAngle(initial.y,desired.y,15),shotRoll);
-        }
-        static Quaternion Blend(Quaternion a,Quaternion b,float t)
-        {var x=a.eulerAngles;var y=b.eulerAngles;return Quaternion.Euler(Mathf.LerpAngle(x.x,y.x,t),Mathf.LerpAngle(x.y,y.y,t),x.z);}
+        public Vector3? FocusTarget(Cognition.CognitionState.Group group) => ResolveShot(group).point;
+
         void Bars(float amount)=>SetBarsHeight(current==null?0:current.letterbox*amount);
+        internal void RetractBars()
+        {
+            if(!bottom || bottom.anchorMax.y<=0 || barsExit!=null)return;
+            float duration=ShotTiming.exit;
+            if(duration<=0 || !isActiveAndEnabled){SetBarsHeight(0);return;}
+            barsExit=StartCoroutine(SlideBarsOut(bottom.anchorMax.y,duration));
+        }
+        IEnumerator SlideBarsOut(float height,float duration)
+        {
+            for(float t=0;t<duration;t+=Time.unscaledDeltaTime)
+            {
+                DrawBars(Mathf.SmoothStep(height,0,t/duration));
+                yield return null;
+            }
+            DrawBars(0);
+            barsExit=null;
+        }
         internal void SetBarsHeight(float height)
+        {
+            if(barsExit!=null){StopCoroutine(barsExit);barsExit=null;}
+            DrawBars(height);
+        }
+        void DrawBars(float height)
         {
             if(!top)
             {
@@ -151,6 +158,10 @@ namespace PuzzleApple.V5
             var go=new GameObject(name,typeof(RectTransform),typeof(Image));go.transform.SetParent(parent,false);
             var image=go.GetComponent<Image>();image.color=Color.black;image.raycastTarget=false;return image.rectTransform;
         }
-        void OnDisable(){if(runtime&&runtime.entry)Cancel();}
+        void OnDisable()
+        {
+            if(runtime&&runtime.entry)Cancel();
+            if(top)SetBarsHeight(0);
+        }
     }
 }

@@ -25,7 +25,7 @@ namespace PuzzleApple.V5.Editor
             while(show.Playing&&Time.realtimeSinceStartup<end){
                 Check(Quaternion.Angle(rotation,e.player.view.rotation)<.01f,"preserve current angle: "+group.RuleId);
                 Check(Vector3.Distance(position,e.player.view.position)<.001f,"preserve camera position");
-                if(show.CanInterrupt){
+                if(show.CanInterrupt && !applied){
                     Check(e.sentenceRuntime.HasEffect(group.Signal),"effect commits during shot");applied=true;
                     if(interrupt)Check(show.InterruptForEditing(),"Tab interruption accepted");
                 }

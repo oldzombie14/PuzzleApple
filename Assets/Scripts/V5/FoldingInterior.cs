@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace PuzzleApple.V5
@@ -26,7 +27,8 @@ namespace PuzzleApple.V5
         public float ClosedWeight=>1-Mathf.SmoothStep(0,1,Mathf.InverseLerp(handoffStart,Mathf.Max(handoffStart+.001f,handoffEnd),room?room.Progress:0));
         public Vector4 SinkProfile {get;private set;}
         MaterialPropertyBlock properties;
-        internal static FoldingInterior Active { get; private set; }
+        static readonly List<FoldingInterior> interiors = new List<FoldingInterior>();
+        internal static FoldingInterior Active => interiors.Count > 0 ? interiors[interiors.Count-1] : null;
         sealed class Face
         {
             public readonly Vector3[] corners=new Vector3[4], world=new Vector3[4];
@@ -35,7 +37,7 @@ namespace PuzzleApple.V5
         }
         Face[] faces;
         static readonly int[] edgeStart={0,1,0,2},edgeEnd={2,3,1,3};
-        void OnEnable(){Active=this;faces=null;Apply();}
+        void OnEnable(){interiors.Add(this);faces=null;Apply();}
         void OnValidate()=>faces=null;
 
         void UpdateSeams()
@@ -50,9 +52,15 @@ namespace PuzzleApple.V5
                     var mesh=filter.sharedMesh;
                     var vertices=mesh.vertices;var normals=mesh.normals;var uv=mesh.uv;
                     var face=faces[i]=new Face();
-                    for(int k=0;k<vertices.Length;k++)
-                        if(Vector3.Dot(normals[k],s.inwardNormal)>.99f)
-                            face.corners[(uv[k].x>.5f?1:0)+(uv[k].y>.5f?2:0)]=vertices[k];
+                    var farthest=new[]{-1f,-1f,-1f,-1f};
+                    for(int k=0;k<vertices.Length;k++){
+                        if(Vector3.Dot(normals[k],s.inwardNormal)<=.99f)continue;
+                        int corner=(uv[k].x>.5f?1:0)+(uv[k].y>.5f?2:0);
+                        float distance=(uv[k]-Vector2.one*.5f).sqrMagnitude;
+                        if(distance<=farthest[corner])continue;
+                        farthest[corner]=distance;
+                        face.corners[corner]=vertices[k];
+                    }
                 }
             }
             for(int i=0;i<faces.Length;i++)
@@ -155,8 +163,13 @@ namespace PuzzleApple.V5
         }
         void OnDisable()
         {
-            if(Active==this)Active=null;
-            if(Application.isPlaying)Shader.SetGlobalVector("_P5BoxWave",Vector4.zero);
+            bool wasActive=Active==this;
+            interiors.Remove(this);
+            if(wasActive)
+            {
+                if(Active)Active.Apply();
+                else if(Application.isPlaying)Shader.SetGlobalVector("_P5BoxWave",Vector4.zero);
+            }
             if(surfaces==null)return;
             if(properties==null)properties=new MaterialPropertyBlock();
             foreach(var s in surfaces)if(s.renderer){s.renderer.GetPropertyBlock(properties);properties.SetFloat("_ClosedWeight",0);properties.SetFloat("_PanelOpacity",Application.isPlaying && room ? room.PanelCoverage : 1);s.renderer.SetPropertyBlock(properties);}

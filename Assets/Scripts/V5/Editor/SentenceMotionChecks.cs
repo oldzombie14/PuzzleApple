@@ -109,10 +109,10 @@ namespace PuzzleApple.V5.Editor
         }
         static IEnumerator ChapterConflicts(WorldEntry e){
             yield return VitruvianChecks.Gallery(e);
-            var b=e.board;var unfold=VitruvianChecks.Say(b,"positive","world");
-            yield return WaitFor(()=>e.outdoor.Chapter.box.Opened && b.State.Find(unfold.Id)==null,"open gallery");
+            var b=e.board;
+            Check(e.outdoor.Chapter.box.Opened,"arrive in the open gallery");
             var room=e.outdoor.Vitruvian;var puzzle=room.puzzle;
-            e.player.Teleport(room.transform.TransformPoint(new Vector3(0,.1f,7)),room.transform.rotation);
+            e.player.Teleport(room.transform.TransformPoint(new Vector3(0,.1f,1.3f)),room.transform.rotation);
             puzzle.SetOn(true);
             yield return WaitFor(()=>puzzle.ball.IsOn && puzzle.source.IsOn,"light the orbital lamp and local source");
             var body=puzzle.field.Spawn(room.transform.TransformPoint(new Vector3(2,6,4)),.22f).GetComponent<Rigidbody>();
@@ -209,10 +209,20 @@ namespace PuzzleApple.V5.Editor
                 return stars.Any(r=>r.enabled && e.chamberLight.PickStar(new Ray(eye,r.bounds.center-eye),e.chamberLight.collectionDistance,out _)==r);
             }
             yield return WaitFor(CanPick,"a reachable emitting star");
-            j.Stars.SetOn(false);
+            VitruvianChecks.Say(b,"light","move");
+            yield return WaitFor(()=>j.Stars.Moving && j.Stars.MotionOutput.HasMotion(SentenceMotion.Light),"drifting stars before off light");
+            VitruvianChecks.Say(b,"negative","light");
             yield return WaitFor(()=>j.Stars.Brightness<1 && CanPick(),"a fading star is collectible");
+            var beforeFade=stars.Select(r=>r.transform.localPosition).ToArray();
+            yield return new WaitForEndOfFrame();
+            yield return null;
+            yield return new WaitForEndOfFrame();
+            Check(stars.Where((r,i)=>r.enabled && (r.transform.localPosition-beforeFade[i]).sqrMagnitude>1e-7f).Any(),"still-visible stars fly during the off command");
             yield return WaitFor(()=>!j.Stars.Settling(false),"staggered shrink finishes");
             Check(!CanPick(),"extinguished corridor stars cannot be collected");
+            var darkPositions=stars.Select(r=>r.transform.localPosition).ToArray();
+            yield return new WaitForSeconds(.1f);
+            Check(stars.Select(r=>r.transform.localPosition).SequenceEqual(darkPositions),"fully extinguished stars hold position");
             j.Stars.SetOn(true);
             yield return WaitFor(()=>j.Stars.Brightness<1 && CanPick(),"a brightening star is collectible");
             var tutorial=j.Tutorial;var collider=tutorial.Sphere.GetComponent<Collider>();
@@ -422,17 +432,12 @@ namespace PuzzleApple.V5.Editor
             yield return VitruvianChecks.Gallery(e);
             VitruvianChecks.Say(e.board,"positive","world");
             yield return ChargeDoorChecks.Wait(()=>e.outdoor.Chapter.box.Opened&&!e.Busy,"open chapter");
-            var garden=e.outdoor.Garden;
-            e.player.Teleport(garden.roomFill.transform.position,garden.transform.rotation);e.player.MovementLocked=true;
-            garden.SetLight(true);yield return ChargeDoorChecks.Wait(()=>garden.Brightness==1,"garden lit");
-            garden.lamp.position=garden.roomFill.transform.position+Vector3.up*2+Vector3.right*2;Physics.SyncTransforms();
-            yield return EndpointPause(e,garden,garden.MotionOutput,()=>garden.lamp.position);
             var room=e.outdoor.Vitruvian;
-            e.player.Teleport(room.transform.TransformPoint(new Vector3(0,.1f,7)),room.transform.rotation);
+            e.player.Teleport(room.transform.TransformPoint(new Vector3(0,.1f,1.3f)),room.transform.rotation);
             room.puzzle.ball.SetOn(true);yield return ChargeDoorChecks.Wait(()=>room.puzzle.ball.IsOn,"orb lit");
             yield return EndpointPause(e,room,room.MotionOutput,()=>room.puzzle.ball.transform.position);
             e.player.MovementLocked=false;
-            Result="PASS: Intro bindings, chamber/garden/orb physical motion follows local output; disabling only the endpoint holds motion despite an active global sentence, reenabling resumes";
+            Result="PASS: Intro bindings, chamber/orb physical motion follows local output; disabling only the endpoint holds motion despite an active global sentence, reenabling resumes";
         }
         static IEnumerator Exercise(WorldEntry e)
         {

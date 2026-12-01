@@ -17,6 +17,9 @@ namespace PuzzleApple.V5.Editor
             e.OpenWorld(-1);
             yield return Wait(()=>e.room.Opened&&!e.Busy,"open Intro");
             var j=e.journey; var p=e.player; var b=e.board;
+            var ending=j.EndingDoor;
+            float settled=ending.baseEnergy+ending.doorCapacity;
+            Check(Mathf.Approximately(ending.TotalEnergy,settled),"the ending door is supplied before first connection");
             b.Panel.SetOpen(false); e.sentenceRuntime.presentation.enabledShots=false;
             Check(j.SentenceScope()==Space.Chamber,"start in chamber only");
             yield return ChargeDoorChecks.UnlockFirstPassage(e);
@@ -31,11 +34,24 @@ namespace PuzzleApple.V5.Editor
             var move=VitruvianChecks.Say(b,"floor","move");
             yield return Wait(()=>j.PlayerSpace==Space.RailRoom && p.StandingOn(platform.Deck),"ride through opening entrance");
             Check(j.GarageDoor.GetComponentInChildren<ProgressLock>().Unlocked && j.GarageDoor.Clearance>=p.GetComponent<CharacterController>().height,"passable lift unlocks rail room");
-            p.Teleport(j.RailRoom.SafeLanding,j.Root.rotation);
+            var innerBank=j.GarageDoor.transform.TransformPoint(new Vector3(j.PathWidth*.5f+1.1f,.08f,2.1f));
+            var farBank=j.Root.TransformPoint(new Vector3(platform.Deck.transform.localScale.x*.5f+1.1f,.08f,j.GarageStart+4.3f));
+            p.Teleport(farBank,j.Root.rotation);
+            yield return Wait(()=>j.GarageDoor.Progress==0,"entrance closes behind the rider");
+            p.Teleport(innerBank,j.Root.rotation);
+            yield return Wait(()=>j.GarageDoor.Progress==1,"closed full entrance senses a player on the inner bank");
+            p.Teleport(farBank,j.Root.rotation);
             yield return Wait(()=>j.GarageDoor.Progress==0,"walk clear to collect from inside");
             Check(j.SentenceScope()==Space.RailRoom,"closed garage cuts off outer rail");
-            yield return Wait(()=>j.Root.InverseTransformPoint(platform.transform.position).z<j.GarageStart-2,"empty board crosses closed gate");
-            Check(j.GarageDoor.Progress==0,"empty board never trips sensor");
+            // Observe two complete rebounds after the rider steps off, including the contact frame.
+            for (int trip = 0; trip < 2; trip++) {
+                yield return Wait(()=>Vector3.Dot(platform.TravelDirection,j.Root.forward)<0,"empty board returns toward shut entrance");
+                yield return Wait(()=>Vector3.Dot(platform.TravelDirection,j.Root.forward)>0,"empty board rebounds into garage");
+                float centre = j.Root.InverseTransformPoint(platform.transform.position).z;
+                float gap = centre - j.GarageStart - j.GarageDoor.HalfDepth - platform.transform.localScale.z * .5f;
+                Check(gap >= -.001f && gap <= j.platformSpeed * Time.deltaTime + .03f,"board rebounds at slab face");
+                Check(j.GarageDoor.Progress==0,"empty board never trips sensor");
+            }
 
             p.view.LookAt(j.GarageDoor.Leaf.position); p.AdoptCurrentView(); Cursor.lockState=CursorLockMode.Locked;
             yield return null;
@@ -44,8 +60,14 @@ namespace PuzzleApple.V5.Editor
             Check(j.GarageDoor.Energy==1 && j.GarageExitDoor.Energy>0,"ownership transfers both doors");
             var lesson=System.Linq.Enumerable.First(b.State.Groups,g=>g.Intent?.Is(SentenceAction.Illuminate,SentenceCapabilityCatalog.Default.door)==true);
             b.State.ReturnToLibrary(lesson.Id,0,true);
+            yield return Wait(()=>j.GarageDoor.DoorGlow<1 && j.GarageDoor.Energy<1,"disassembly starts fading");
+            Check(j.GarageDoor.DoorGlow>0 && j.GarageDoor.Energy>0,"frame and charge pass through intermediate levels");
             yield return Wait(()=>j.GarageDoor.Energy==0 && j.GarageExitDoor.Energy==0,"removing light door extinguishes both frames");
 
+            Check(j.SentenceScope()==Space.RailRoom && j.EntranceDoor.Energy==1 && j.EntranceDoor.DoorGlow==1 &&
+                j.EndingDoor.DoorGlow==1,"dismantling in closed Room3 preserves the world-held Room4 lights and full entrance");
+            foreach(var sensor in new[]{j.GarageDoor,j.GarageExitDoor,j.EntranceDoor})
+                ChargeDoorChecks.CheckDoorAppearance(j,sensor.transform,sensor.Leaf,false);
             // Board the returning platform just inside an unpowered entrance.
             yield return Wait(()=>j.Root.InverseTransformPoint(platform.transform.position).z>j.GarageStart+2.1f &&
                 Vector3.Dot(platform.TravelDirection,j.Root.forward)<0,"board returning inside");
@@ -59,7 +81,7 @@ namespace PuzzleApple.V5.Editor
             yield return Wait(()=>!platform.Respawning,"respawn indoors");
             Check(Vector3.Distance(p.transform.position,j.RailRoom.SafeLanding)<.35f,"fixed bank respawn");
             b.Panel.SetOpen(false);
-            VitruvianChecks.Say(b,"light","door");
+            var doorLight=VitruvianChecks.Say(b,"light","door");
             ChargeDoorChecks.PositionAtDoor(e,j.GarageExitDoor,-1);
             yield return null; yield return null;
             Check(j.GarageExitDoor.Energy<1 && j.GarageExitDoor.Progress==0,"near an incomplete door");
@@ -71,17 +93,15 @@ namespace PuzzleApple.V5.Editor
             ChargeDoorChecks.PositionAtDoor(e,j.GarageExitDoor,-1);
             yield return Wait(()=>j.GarageExitDoor.Progress==1,"player opens charged exit");
             Check((j.SentenceScope()&Space.ApproachPath)!=0 && (j.SentenceScope()&Space.FarRoom)==0,"only walkway joins");
-            float edge=j.RoomStart-RailChargeRoom.LandingDepth-RailChargeRoom.JumpGap;
-            p.Teleport(j.Root.TransformPoint(new Vector3(0,.08f,edge-.3f)),j.Root.rotation);
-            yield return Wait(()=>p.GetComponent<CharacterController>().isGrounded,"grounded at approach walkway edge");
-            var advance=typeof(FirstPersonController).GetMethod("AdvanceMovement",System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic);
-            for(int frame=0;frame<95;frame++){
-                advance.Invoke(p,new object[]{frame<65?Vector2.up:Vector2.zero,true,1f/120,frame==0});
-            }
-            yield return null;
-            Check(j.PlayerSpace==Space.ApproachPath && p.GetComponent<CharacterController>().isGrounded &&
-                j.Root.InverseTransformPoint(p.transform.position).z>j.RoomStart-RailChargeRoom.LandingDepth,"ordinary jump lands on fixed doorstep");
-            yield return Wait(()=>j.EntranceDoor.Progress==1,"doorstep opens far room");
+            Check(j.EntranceDoor.Energy==1 && j.EntranceDoor.DoorGlow==1,"Room4 entrance stays full on first connection");
+            var road=j.Root.Find("Approach walkway").GetComponent<Collider>();
+            Check(Mathf.Approximately(road.transform.localScale.z,j.Root.Find("White path").localScale.z) &&
+                j.ApproachStars.gameObject.activeInHierarchy,"matching clear road lengths and star field");
+            for(float z=j.GarageExit+.5f;z<j.RoomStart-.15f;z+=.2f)
+                Check(Physics.Raycast(j.Root.TransformPoint(new Vector3(0,.5f,z)),-j.Root.up,out var hit,1) && hit.collider==road,"continuous walkable corridor");
+            ChargeDoorChecks.PositionAtDoor(e,j.EntranceDoor,-2);
+            yield return Wait(()=>j.EntranceDoor.Progress==1,"charged far entrance opens two metres from the threshold");
+            Check(Mathf.Approximately(ending.TotalEnergy,settled) && j.Brightness==0,"the newly visible end door holds its existing charge");
             ChargeDoorChecks.PositionAtDoor(e,j.EntranceDoor,4);
             yield return Wait(()=>j.EntranceDoor.Progress==0,"leaving closes far entrance");
             yield return null;
@@ -91,6 +111,16 @@ namespace PuzzleApple.V5.Editor
                 VitruvianChecks.Say(b,words); yield return null; yield return null;
                 Check(j.EntranceDoor.Progress==0 && j.EndingDoor.Lift==0,"manual sentence cannot drive a sensor lift");
             }
+            Check(ending.DoorEnergy==ending.doorCapacity && ending.DoorGlow==1 && Mathf.Approximately(ending.TotalEnergy,settled),
+                "entering Room4 does not restart charging");
+            p.Teleport(farBank,j.Root.rotation);
+            yield return Wait(()=>j.SentenceScope()==Space.RailRoom,"return to isolated Room3");
+            float charge=ending.TotalEnergy;
+            b.State.Unsay(doorLight.Id);
+            yield return Wait(()=>j.GarageDoor.DoorGlow==0,"local light door fades after splitting");
+            Check(ending.LightHeld && ending.DoorGlow==1 && ending.TotalEnergy==charge,"previously controlled ending door retains its supply outside the pool");
+            p.Teleport(ending.RoomLanding,j.Root.rotation);
+            yield return Wait(()=>!ending.LightHeld && ending.DoorGlow==0,"reconnected ending door receives current sentence state");
             Result="PASS: occupied approach, empty rail, onboard reversal, two-sided lesson, power loss, fixed respawn, local lamp, chained unlocks, closed scopes and manual door exclusion";
         }
     }

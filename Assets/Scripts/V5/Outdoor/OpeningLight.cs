@@ -58,12 +58,16 @@ namespace PuzzleApple.V5.Outdoor
         }
         void ApplyReveal()
         {
-            var source=appearanceSource.AppearanceMaterial;
-            var color=source.GetColor("_BaseColor");color.a=RevealAmount;
-            revealProperties.SetColor("_BaseColor",color);
-            revealProperties.SetColor("_EmissionColor",source.GetColor("_EmissionColor")*RevealAmount);
-            revealProperties.SetColor("_SpecColor",source.GetColor("_SpecColor")*RevealAmount);
-            surface.SetPropertyBlock(revealProperties);
+            ApplyRevealProperties(surface,appearanceSource.AppearanceMaterial,revealProperties,RevealAmount);
+        }
+        internal static void ApplyRevealProperties(Renderer target,Material source,MaterialPropertyBlock properties,float visibility)
+        {
+            var color=source.GetColor("_BaseColor");color.a=visibility;
+            properties.SetColor("_BaseColor",color);
+            // URP stores HDR emission in linear space. SetColor would convert it a second time.
+            properties.SetVector("_EmissionColor",(Vector4)source.GetColor("_EmissionColor")*visibility);
+            properties.SetColor("_SpecColor",source.GetColor("_SpecColor")*visibility);
+            target.SetPropertyBlock(properties);
         }
         void Awake()
         {

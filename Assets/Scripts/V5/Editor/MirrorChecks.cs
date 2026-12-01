@@ -61,7 +61,7 @@ namespace PuzzleApple.V5.Editor
             p.Teleport(centre-inward*1.32f-Vector3.up*p.view.localPosition.y,Quaternion.LookRotation(inward));
             board.Panel.SetOpen(false);yield return null;yield return null;
             p.GetComponent<CharacterController>().Move(inward*1.4f);
-            yield return Wait(()=>pass.IsOutside && !pass.InChapter,"moving copy returns to open field");
+            yield return Wait(()=>pass.IsOutside && !pass.Transitioning,"moving copy returns to open field");
             Check(state.Groups.Count==0,"crossing clears mirror sentences");
             yield return ChapterChecks.Cross(e,pass.World.chapterFrame);
             yield return ChapterLessonChecks.Traverse(e);

@@ -22,6 +22,31 @@ namespace PuzzleApple.V5.Editor
         {
             e.player.Teleport(door.transform.TransformPoint(new Vector3(x,.08f,distance)),door.transform.rotation);
         }
+        internal static void CheckDoorAppearance(PassageJourney j,Transform root,Transform slab,bool carved,Material slabMaterial=null)
+        {
+            var reference=j.GarageDoor.Leaf;
+            Check(slab.localScale==reference.localScale && Mathf.Approximately(slab.localPosition.z,0),
+                "centred leaves match the Room3 opening and thickness");
+            var expected=slabMaterial ? slabMaterial : reference.GetComponent<Renderer>().sharedMaterial;
+            Check(slab.GetComponent<Renderer>().sharedMaterial==expected,"specified charge door finish");
+            Check(slab.Cast<Transform>().Count(t=>t.name.StartsWith("Carved "))==(carved?3:0),"inscription exception");
+            var faces=root.Cast<Transform>().Where(t=>t.name=="Charge door face").ToArray();
+            Check(faces.Length==2 && Vector3.Dot(faces[0].forward,faces[1].forward)<-.999f,"two outward charge faces");
+            foreach(var face in faces)CheckTrackGap(face,slab,j.EndingDoor.railGap);
+            Check(root.Find("Pocket head") && !root.Find("Pocket head").GetComponent<Renderer>(),"square wall pocket has no luminous frame");
+        }
+        internal static void CheckTrackGap(Transform face, Transform slab, float gap)
+        {
+            var fills=face.Cast<Transform>().Where(t=>t.name=="Charge fill").ToArray();
+            var grooves=face.Cast<Transform>().Where(t=>t.name=="Empty charge groove").ToArray();
+            Check(fills.Length==3 && grooves.Length==3,"three charge strips and grooves");
+            for(int side=0;side<3;side++){
+                var strip=fills[side].gameObject.activeSelf ? fills[side] : grooves[side];
+                float measured=side==1 ? strip.localPosition.y-strip.localScale.y*.5f-slab.localScale.y :
+                    Mathf.Abs(strip.localPosition.x)-(strip.localScale.x+slab.localScale.x)*.5f;
+                Check(Mathf.Abs(measured-gap)<.0001f,"clear distance from closed slab to charge strip "+side);
+            }
+        }
         public static IEnumerator ReachRoomThree(WorldEntry e)
         {
             var j=e.journey;
@@ -30,10 +55,22 @@ namespace PuzzleApple.V5.Editor
                 j.SetDoor(true);
                 yield return Wait(()=>j.DoorProgress==1,"unlock the rail approach");
             }
-            PositionAtDoor(e,j.GarageDoor,.9f,j.PathWidth*.5f+.15f);
-            yield return Wait(()=>j.GarageDoor.Progress==1,"garage senses player");
-            PositionAtDoor(e,j.GarageExitDoor,-1);
+            // Approach from the unlocked track. The stationary platform may still be at the other end.
+            bool movementLocked=e.player.MovementLocked;
+            try
+            {
+                e.player.MovementLocked=true;
+                PositionAtDoor(e,j.GarageDoor,-1);
+                yield return Wait(()=>j.GarageDoor.Progress==1,"garage senses player on the connected approach");
+                PositionAtDoor(e,j.GarageExitDoor,-1);
+            }
+            finally { e.player.MovementLocked=movementLocked; }
+            bool chargingFromDark=j.RailRoom.Brightness==0;
             j.RailRoom.SetOn(true);
+            if(chargingFromDark){
+                yield return Wait(()=>j.RailRoom.Brightness==1,"wall cube reaches full brightness");
+                Check(j.GarageExitDoor.Energy<1,"garage charge bar finishes after the lamp");
+            }
             yield return Wait(()=>j.GarageExitDoor.Progress==1,"lit bracket supplies exit lift");
             PositionAtDoor(e,j.EntranceDoor,-1);
             yield return Wait(()=>j.EntranceDoor.Progress==1,"approach opens room three");
@@ -64,15 +101,12 @@ namespace PuzzleApple.V5.Editor
             yield return UnlockEntrance(e);
             var s=e.board.State;var p=e.player;
             e.sentenceRuntime.presentation.enabledShots=false;e.board.Panel.SetOpen(false);
-            p.Teleport(door.RoomLanding,door.transform.rotation);yield return Wait(()=>j.InSecondRoom,"in far room");
+            p.Teleport(door.RoomLanding-door.transform.forward*j.sensorRange,door.transform.rotation);yield return Wait(()=>j.InSecondRoom,"in far room outside the door sensor");
             Check(!j.floorSurface.MuralAvailable && !j.floorSurface.HoleOpen,"far room floor and wall");
             Check(j.WordAt(door.Leaf.GetComponent<Collider>(),2)=="door","slab collectible");
-            var wall=j.Root.Find("Room far wall").GetComponent<Renderer>();
-            var reveal=door.transform.Find("Stone reveal");
-            var stone=reveal.GetComponent<Renderer>();
-            Check(stone.sharedMaterial.shader==wall.sharedMaterial.shader &&
-                door.Leaf.GetComponent<Renderer>().sharedMaterial==stone.sharedMaterial,"door and niche use the wall shader with independent emission without wall outlines");
-            Check(j.WordAt(reveal.GetComponent<MeshCollider>(),2)=="door","bevel shares the door interaction");
+            CheckDoorAppearance(j,door.transform,door.Leaf,true);
+            var jamb=door.transform.Find("Pocket jamb").GetComponent<BoxCollider>();
+            Check(j.WordAt(jamb,2)=="door","square jamb shares the door interaction");
             var floor=j.floorSurface.Surface.transform;
             var bridge=door.transform.Find("Doorway floor");
             var roomEdge=floor.TransformPoint(new Vector3(0,.5f,.5f));
@@ -87,7 +121,7 @@ namespace PuzzleApple.V5.Editor
             yield return Wait(()=>s.Find(gather.Id)==null,"gather command retires",90);
             Check(j.Lamps.All(l=>l.Docked) && j.Lamps.Any(l=>!l.AtChargeDoor) && j.Lamps.Where(l=>l.AtChargeDoor).Sum(l=>l.ChargePower)>=j.ChargePowerRequired,"both doors receive lamps and the slab receives enough power");
             yield return Wait(()=>door.Charged,"door glow plus all docked lamps fill total energy");
-            var strips=door.transform.Cast<Transform>().Where(t=>t.name=="Charge fill").ToArray();
+            var strips=door.transform.Find("Charge door face").Cast<Transform>().Where(t=>t.name=="Charge fill").ToArray();
             Check(strips.Length==3 && strips.All(t=>t.gameObject.activeSelf) && strips[0].localPosition.x<0 && strips[2].localPosition.x>0,"continuous three-sided fill reaches the right foot");
             var mark=door.Leaf.Find("Carved light").GetComponent<Renderer>().sharedMaterial;
             yield return Wait(()=>mark.GetColor("_GlyphEmission").maxColorComponent>.28f,"full charge gradually illuminates inscriptions");
@@ -188,7 +222,8 @@ namespace PuzzleApple.V5.Editor
             s.TryAcquireSentence("ending.close","negative door",out var manual);
             yield return new WaitForSeconds(.25f);
             Check(d.Lift==1 && !manual.Spoken,"manual close cannot override occupied sensor");
-            p.Teleport(d.RoomLanding,d.transform.rotation);
+            Check(!d.Leaf.GetComponent<Renderer>().enabled,"raised slab is fully concealed in the pocket");
+            p.Teleport(d.RoomLanding-d.transform.forward*e.journey.sensorRange,d.transform.rotation);
             yield return Wait(()=>d.Lift==0,"stepping away lowers the slab");
             p.Teleport(d.transform.TransformPoint(new Vector3(0,.08f,d.LeafZ-1)),d.transform.rotation);
             yield return Wait(()=>d.Lift==1,"approaching opens it again");

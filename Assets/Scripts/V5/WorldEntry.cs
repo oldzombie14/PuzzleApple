@@ -4,12 +4,15 @@ using System.Linq;
 using UnityEngine;
 using UnityEngine.UI;
 using UnityEngine.InputSystem;
+using UnityEngine.SceneManagement;
 using PuzzleApple.V5.Cognition;
+using PuzzleApple.V5.Outdoor;
 
 namespace PuzzleApple.V5
 {
     public sealed class WorldEntry : MonoBehaviour
     {
+        public WorldProgress Progress { get; } = new WorldProgress();
         public SentenceEntityRegistry Entities { get; } = new SentenceEntityRegistry();
         public FirstPersonController player;
         public CognitionBoard board;
@@ -23,6 +26,10 @@ namespace PuzzleApple.V5
         public PortableClosure portableClosure;
         public SentenceRuntime sentenceRuntime;
         public OutdoorPassage outdoor;
+        public MusicTrack introMusic;
+        public SessionAudio MusicPlayer { get; private set; }
+        bool boxAllowsMusic;
+        static bool startInChapterI;
         [Min(0)] public float blackFadeDuration = .8f;
         [Min(0)] public float closedPauseDuration = .65f, dialogFadeDuration = .5f;
         public bool Entered { get; private set; }
@@ -36,12 +43,14 @@ namespace PuzzleApple.V5
             LightUnderstandingGained?.Invoke();
         }
         public bool Busy { get; private set; }
+        const float OpeningReticleFloorProgress = .25f;
+        internal bool OpeningReticleVisible => openingBox && openingBox.FloorFinishProgress >= OpeningReticleFloorProgress;
         public bool ConfirmingExit => dialog.activeSelf;
         public bool Exiting { get; private set; }
         public bool DialogReady { get; private set; }
         bool wasPanelOpen;
         Coroutine worldRoutine;
-        FoldingRoom closingBox;
+        FoldingRoom closingBox,openingBox;
         int worldGroup=-1;
         public bool RunningWorldCommand(int id)=>worldGroup==id;
         string worldRule;
@@ -52,6 +61,7 @@ namespace PuzzleApple.V5
 
         void Start()
         {
+            MusicPlayer = gameObject.AddComponent<SessionAudio>();
             foreach (var option in new[] { exitButton, confirmButton, cancelButton })
             {
                 option.interactable = true;
@@ -73,6 +83,7 @@ namespace PuzzleApple.V5
             outdoor.entry=this;
             board.State.Changed+=OnSentences;
             board.State.CommandBlocked+=OnCommandBlocked;
+            gameObject.AddComponent<ChapterDrawer>();
             EnterWorld();
         }
         void OnDestroy()
@@ -101,8 +112,49 @@ namespace PuzzleApple.V5
             if(Entered)return;
             foreach(var id in new[]{"positive","negative","world"}) board.State.TryAcquireWord("entry."+id,board.Catalog.Word(id));
             Entered=true; Busy=false; player.enabled=true;
-            board.Panel.InputBlocked=false; board.Panel.SetOpen(true);
-            StartCoroutine(RevealWorld());
+            board.Panel.InputBlocked=false;
+            if (startInChapterI)
+            {
+                startInChapterI = false;
+                StartCoroutine(outdoor.Transitions.Run(this, Color.black, 0, blackFadeDuration, StartChapterI()));
+            }
+            else
+            {
+                board.Panel.SetOpen(true);
+                StartCoroutine(RevealWorld());
+            }
+        }
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetChapterRequest() => startInChapterI = false;
+
+        internal void RestartAtChapter(bool chapterI)
+        {
+            // Reload the session owner even when the active scene is an additive room.
+            var load = SceneManager.LoadSceneAsync(gameObject.scene.path, LoadSceneMode.Single);
+            if (load == null) return;
+            startInChapterI = chapterI;
+            Busy = true;
+            board.CancelDrag();
+            board.Panel.InputBlocked = true;
+            player.CinematicLocked = true;
+            blackBackground.color = Color.black;
+            blackBackground.raycastTarget = true;
+            blackBackground.transform.SetAsLastSibling();
+            blackBackground.gameObject.SetActive(true);
+        }
+
+        IEnumerator StartChapterI()
+        {
+            room.SetFullyOpen();
+            yield return journey.Ascent.ArriveOutdoors();
+            if (!outdoor.IsOutside) yield break;
+            UnderstandLight();
+            foreach (var id in new[] { "move", "floor", "door", "mirror" })
+                board.State.TryAcquireWord("chapter-select." + id, board.Catalog.Word(id));
+            boxAllowsMusic = true;
+            yield return outdoor.EnterLesson(Quaternion.identity);
+            PlayAreaMusic();
         }
         IEnumerator RevealWorld()
         {
@@ -142,6 +194,16 @@ namespace PuzzleApple.V5
             worldGroup=groupId;worldRule="world.on";worldRoutine=StartCoroutine(Open(groupId));
         }
         FoldingRoom CurrentOpeningBox=>outdoor&&outdoor.InChapter&&room.Opened?outdoor.Chapter.box:room;
+        internal void PlayAreaMusic()
+        {
+            MusicTrack track = null;
+            if (boxAllowsMusic)
+            {
+                if (outdoor.IsOutside) track = outdoor.World.music;
+                else if (!outdoor.InLesson && !outdoor.InChapter) track = introMusic;
+            }
+            MusicPlayer.Play(track);
+        }
         IEnumerator Open(int groupId)
         {
             Busy=true; board.Panel.InputBlocked=true;
@@ -150,10 +212,14 @@ namespace PuzzleApple.V5
             if(groupId>=0)yield return LevelWorldView(groupId);
             if(portableClosure)portableClosure.Restore();
             var opening=CurrentOpeningBox;
+            openingBox=opening;
             opening.Open(player.transform);
+            boxAllowsMusic = true;
+            PlayAreaMusic();
             board.Panel.InputBlocked=false;
             yield return ShowFold(groupId,true,opening);
             if(portableClosure)portableClosure.FinishOpening(opening);
+            openingBox=null;
             Busy=false;player.MovementLocked=false;worldGroup=-1; board.Panel.InputBlocked=false;
         }
         public void CloseWorldFromSentence(int groupId)
@@ -166,6 +232,7 @@ namespace PuzzleApple.V5
             var group=board.State.Find(worldGroup);
             if(group!=null&&group.Effective&&group.RuleId==worldRule)return;
             if(worldRoutine!=null)StopCoroutine(worldRoutine);
+            openingBox=null;
             EndWorldShot();
             (worldRule=="world.on"?CurrentOpeningBox:closingBox?closingBox:room).HoldCurrentPose();worldGroup=-1;Busy=false;
             board.Panel.InputBlocked=false;board.Panel.SetOpen(true);
@@ -195,6 +262,8 @@ namespace PuzzleApple.V5
                 if(portableClosure)portableClosure.Prepare();
                 room.CloseAt(player.transform.position);
             }
+            boxAllowsMusic = false;
+            MusicPlayer.Play(null, closingBox.RemainingCloseSeconds);
             board.Panel.InputBlocked=false;
             yield return ShowFold(groupId,false,closingBox);
             yield return new WaitForSecondsRealtime(closedPauseDuration);
@@ -214,8 +283,8 @@ namespace PuzzleApple.V5
                 }
                 yield return null;
             }
+            SetWorldShotVisibility(opening?0:1,0);
             if(opening)EndWorldShot();
-            else SetWorldShotVisibility(1,0);
         }
         IEnumerator LevelWorldView(int groupId)
         {
@@ -226,7 +295,10 @@ namespace PuzzleApple.V5
             leveling=true;
             var view=player.view;
             var start=view.rotation;
-            var goal=Quaternion.Euler(0,view.eulerAngles.y,0);
+            var settings = sentenceRuntime.presentation.settings;
+            var profile = settings ? settings.worldLevelView : null;
+            var angles = profile ? profile.Angles(view, null, null) : new Vector3(0, view.eulerAngles.y, 0);
+            var goal = Quaternion.Euler(angles.x, angles.y, 0);
             for(float t=0;t<worldLevelDuration;t+=Time.unscaledDeltaTime)
             {
                 float u=Mathf.SmoothStep(0,1,t/worldLevelDuration);
@@ -261,13 +333,13 @@ namespace PuzzleApple.V5
                 SetWorldShotVisibility(keepBars?1:alpha,alpha);
                 yield return null;
             }
-            if(keepBars)SetWorldShotVisibility(1,0);
-            else EndWorldShot();
+            SetWorldShotVisibility(keepBars?1:0,0);
+            if(!keepBars)EndWorldShot();
         }
         void EndWorldShot()
         {
             ReleaseWorldCamera();
-            SetWorldShotVisibility(0);
+            if(foldCaption)sentenceRuntime.presentation.RetractBars();
             SentenceCaption.Clear(ref foldCaption);
         }
         void ShowDialog()

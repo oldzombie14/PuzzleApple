@@ -16,7 +16,7 @@ namespace PuzzleApple.V5.Editor
             e.OpenWorld(-1);yield return Wait.Wait(()=>e.room.Opened&&!e.Busy,"open world");
             var j=e.journey;var p=e.player;var d=j.EndingDoor;var a=j.Ascent;
             e.board.Panel.SetOpen(false);e.sentenceRuntime.presentation.enabledShots=false;
-            Check(!j.LightsOn && j.Brightness==0 && d.DoorGlow==1 && Mathf.Abs(d.TotalEnergy-.15f)<.001f,"dark far room begins with a glowing door and .15 energy");
+            Check(!j.LightsOn && j.Brightness==0 && d.DoorGlow==1 && Mathf.Approximately(d.TotalEnergy,d.baseEnergy+d.doorCapacity),"dark far room begins with the door's settled supply");
             Check(!d.Charged && d.TotalEnergy<1,"initial lamps do not charge all door rails");
             p.Teleport(j.Root.TransformPoint(new Vector3(0,.08f,j.pathLength-5)),j.Root.rotation);
             j.SetDoor(true);yield return Wait.Wait(()=>j.DoorProgress==1,"white door opens");

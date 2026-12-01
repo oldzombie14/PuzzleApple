@@ -78,13 +78,14 @@ namespace PuzzleApple.V5
 
         public bool CanMove(CognitionState.Group group,PassageJourney.LightSpace? targetScope=null,bool newEffect=false)
         {
-            var scope=targetScope??entry.sentenceRuntime.EffectScope(group);
-            foreach(var output in entry.Entities.Query<SentenceMotionOutput>(scope)){
-                if(!output.WouldChange(group,scope))continue;
-                // Earlier speech may still be waiting for the same presentation to start.
-                if(!newEffect || FirstOwner(output,group,entry.board.State.Groups,out _)==null)return true;
-            }
-            return false;
+            return ChangingOutputs(group, targetScope ?? entry.sentenceRuntime.EffectScope(group), newEffect).Any();
+        }
+
+        internal IEnumerable<SentenceMotionOutput> ChangingOutputs(CognitionState.Group group, PassageJourney.LightSpace scope, bool starting)
+        {
+            foreach (var output in entry.Entities.Query<SentenceMotionOutput>(scope))
+                if (output.WouldChange(group, scope) && (!starting || FirstOwner(output, group, entry.board.State.Groups, out _) == null))
+                    yield return output;
         }
 
         public bool OwnsVisibleMotion(CognitionState.Group group,PassageJourney.LightSpace scope)

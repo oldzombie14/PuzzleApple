@@ -114,7 +114,31 @@ namespace PuzzleApple.V5.Editor
                     yield return Input(mouse,at,2);yield return Input(mouse,at,0);
                     Check(selection.Selected<0 && state.Groups.Count==0,"right-clicking "+part+" removes the entire selection");
                 }
-                Result="PASS: "+margins+"; drag, split and right-click on word, period and padding";
+                if(state.RequirePeriod){
+                    entry.OpenWorld(-1);
+                    yield return ChargeDoorChecks.Wait(()=>entry.room.Opened && !entry.Busy,"open Intro");
+                    yield return ChargeDoorChecks.UnlockFirstPassage(entry);
+                    entry.journey.SetDoor(true);
+                    yield return ChargeDoorChecks.Wait(()=>entry.journey.DoorProgress==1,"unlock the platform");
+                    board.Panel.SetOpen(true);
+                    yield return ChargeDoorChecks.Wait(()=>board.Panel.FullyOpen,"open sentence workspace");
+                    var active=PeriodChecks.Draft(board,"floor","mirror","light");
+                    Check(state.Speak(active.Id),"speak the first motion sentence");
+                    var conflict=PeriodChecks.Draft(board,"floor","move");
+                    state.Speak(conflict.Id);
+                    Check(active.Effective && conflict.Conflicted,"spoken and conflicting sentences coexist");
+                    foreach(var sentence in new[]{active,conflict}){
+                        yield return new WaitForSecondsRealtime(.35f);
+                        var row=board.GroupRect(sentence.Id);
+                        var visible=board.GroupContentBounds(sentence.Id,true);
+                        var low=ScreenPoint(row,visible.min)-new Vector2(4,2);
+                        var high=ScreenPoint(row,visible.max)+new Vector2(4,2);
+                        // Start inside the period's transparent pointer margin, below and to its right.
+                        yield return Drag(mouse,new Vector2(high.x,low.y),new Vector2(low.x,high.y));
+                        Check(selection.Selected==sentence.Id && active.Effective && conflict.Conflicted,"box the visible ink of a spoken or conflicting sentence");
+                    }
+                }
+                Result="PASS: "+margins+"; spoken and waiting sentences, drag, split and right-click on word, period and padding";
             }
             finally { InputSystem.RemoveDevice(mouse); }
         }

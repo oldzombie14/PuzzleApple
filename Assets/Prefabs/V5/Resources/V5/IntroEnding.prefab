@@ -54,7 +54,8 @@ MonoBehaviour:
   starCount: 64
   safetyWallHeight: 3
   fallRecoveryDepth: 8
-  igniteClip: {fileID: 0}
+  igniteClip: {fileID: 8300000, guid: 002c1d3ef6514428b4d7f9e98aa6b779, type: 3}
+  igniteVolume: 0.17
   swellClip: {fileID: 0}
   flashClip: {fileID: 0}
 --- !u!1 &6932904452128332600
@@ -119,11 +120,11 @@ MonoBehaviour:
   doorCapacity: 0.4
   dockedCapacity: 0.595
   passingCapacity: 0.1
-  initialEnergy: 0.15
   incompleteLimit: 0.95
   passingRadius: 4
   doorEmission: 1.5
   colorFadeSeconds: 1.5
+  railGap: 0.22
   fullWarmColor: {r: 1, g: 0.9, b: 0.85, a: 1}
 --- !u!114 &2287008111605134044
 MonoBehaviour:

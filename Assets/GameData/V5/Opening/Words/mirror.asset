@@ -15,3 +15,5 @@ MonoBehaviour:
   id: mirror
   displayText: mirror
   symbol: {fileID: 21300000, guid: 2b5d17148475497bad7f7f062b38cd9d, type: 3}
+  classes: 6
+  property: {fileID: 11400000, guid: dc3441c8bdc24609a945f9fc40b2eb8f, type: 2}

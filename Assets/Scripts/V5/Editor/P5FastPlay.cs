@@ -3,7 +3,7 @@ using UnityEngine.SceneManagement;
 
 namespace PuzzleApple.V5.Editor
 {
-    // P5 has no mutable static gameplay state. Keep scene reload so every run is fresh.
+    // Chapter I has no mutable static gameplay state. Keep scene reload so every run is fresh.
     [InitializeOnLoad]
     public static class P5FastPlay
     {
@@ -21,7 +21,7 @@ namespace PuzzleApple.V5.Editor
         {
             if (state == PlayModeStateChange.ExitingEditMode &&
                 SceneManager.sceneCount == 1 &&
-                SceneManager.GetActiveScene().path == "Assets/Scenes/V5/P5.unity")
+                SceneManager.GetActiveScene().path == "Assets/Scenes/V5/ChapterI.unity")
             {
                 started = EditorApplication.timeSinceStartup;
                 SessionState.SetBool(Key + "Enabled", EditorSettings.enterPlayModeOptionsEnabled);

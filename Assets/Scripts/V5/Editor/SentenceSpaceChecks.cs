@@ -106,7 +106,7 @@ namespace PuzzleApple.V5.Editor
                 foreach (var mapping in catalog.mappings)
                     Check(mapping.space && (int)mapping.legacy > 0 && ((int)mapping.legacy & ((int)mapping.legacy - 1)) == 0 &&
                         catalog.ToLegacy(catalog.FromLegacy(mapping.legacy)) == mapping.legacy, "single-bit legacy mapping round trip");
-                Check(catalog.FromLegacy(LegacySpace.All).Count == 6, "Intro compatibility union preserves six spaces");
+                Check(catalog.FromLegacy(LegacySpace.All).Count == 6, "ChapterOne compatibility union preserves six spaces");
                 bool rejected = false;
                 try { catalog.ToLegacy(Set(spaces[39])); } catch (InvalidOperationException) { rejected = true; }
                 Check(rejected, "legacy consumers reject unmapped assets instead of silently truncating them");

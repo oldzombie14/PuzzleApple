@@ -4,7 +4,7 @@ using System.Linq;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using PuzzleApple.V5.Cognition;
-using PuzzleApple.V5.Outdoor;
+using PuzzleApple.V5.Playground;
 
 namespace PuzzleApple.V5.Editor
 {
@@ -30,15 +30,15 @@ namespace PuzzleApple.V5.Editor
         static IEnumerator Route(WorldEntry e)
         {
             e.OpenWorld(-1);
-            yield return Until(()=>e.room.Opened && !e.Busy && e.outdoor.Prepared,"prepare outdoor frame");
+            yield return Until(()=>e.room.Opened && !e.Busy && e.playground.Prepared,"prepare playground frame");
             e.board.Panel.SetOpen(false);
             int switches=0;
             string uncovered=null;
             void OnSwitch(Scene from,Scene to)
             {
-                bool white=from==e.gameObject.scene || to.name=="ChapterI";
+                bool white=from==e.gameObject.scene || to.name=="ChapterII";
                 var curtain=e.blackBackground;
-                if(!e.outdoor.Transitioning || !e.player.CinematicLocked || !e.board.Panel.InputBlocked ||
+                if(!e.playground.Transitioning || !e.player.CinematicLocked || !e.board.Panel.InputBlocked ||
                     !curtain.isActiveAndEnabled || curtain.color!=(white?Color.white:Color.black))
                     uncovered=from.name+" to "+to.name;
                 switches++;
@@ -47,16 +47,16 @@ namespace PuzzleApple.V5.Editor
             try
             {
                 yield return WhiteAscentChecks.Leave(e);
-                var world=e.outdoor.World;
+                var world=e.playground.World;
                 var region=world.GetComponent<WorldDropRegion>();
-                var outdoorLamp=world.field.Spawn(world.exit.position+Vector3.up,0,InstanceShape.Cube,region);
+                var playgroundLamp=world.field.Spawn(world.exit.position+Vector3.up,0,InstanceShape.Cube,region);
                 yield return ChapterChecks.Cross(e,world.chapterFrame);
                 yield return Traverse(e,true);
-                var hiddenField=e.outdoor.Lesson.Field;
+                var hiddenField=e.playground.Lesson.Field;
                 Check(PlayerInstance.Remaining==PlayerInstance.Limit && hiddenField.PlayerCount==0,"gallery arrival reclaims lesson instances");
-                yield return ChapterChecks.WalkToMirror(e,e.outdoor.Chapter);
-                yield return Until(()=>e.outdoor.IsOutside && !e.outdoor.Transitioning,"gallery mirror returns to the open field");
-                Check(PlayerInstance.Remaining==PlayerInstance.Limit && !outdoorLamp && hiddenField.PlayerCount==0,"return to field with clean capacity and no previous instance");
+                yield return ChapterChecks.WalkToMirror(e,e.playground.Chapter);
+                yield return Until(()=>e.playground.IsOutside && !e.playground.Transitioning,"gallery mirror returns to the open field");
+                Check(PlayerInstance.Remaining==PlayerInstance.Limit && !playgroundLamp && hiddenField.PlayerCount==0,"return to field with clean capacity and no previous instance");
                 Check(switches==4 && uncovered==null,"all four scene changes are opaque with the correct colour and input locked: "+uncovered);
                 Check(!e.player.CinematicLocked && !e.board.Panel.InputBlocked && !e.blackBackground.gameObject.activeSelf,
                     "mirror return restores input and removes the curtain");
@@ -66,7 +66,7 @@ namespace PuzzleApple.V5.Editor
         }
         public static IEnumerator Traverse(WorldEntry e,bool exerciseFailure=false)
         {
-            var pass=e.outdoor;
+            var pass=e.playground;
             yield return Until(()=>pass.InLesson && !pass.Transitioning,"enter mirror lesson");
             var lesson=pass.Lesson;var state=e.board.State;var player=e.player;
             if(exerciseFailure){
@@ -94,7 +94,7 @@ namespace PuzzleApple.V5.Editor
             if(exerciseFailure){
                 var field=lesson.Field;
                 var capacity=PlayerInstance.Remaining;
-                Check(capacity==PlayerInstance.Limit && pass.World.field.PlayerCount==0,"chapter entry reclaims outdoor lamps");
+                Check(capacity==PlayerInstance.Limit && pass.World.field.PlayerCount==0,"chapter entry reclaims playground lamps");
                 yield return Until(()=>!e.sentenceRuntime.presentation.Playing && !e.board.Panel.InputBlocked,
                     "mirror presentation releases editing");
                 state.Unsay(mirrorLights.Id);
@@ -144,14 +144,14 @@ namespace PuzzleApple.V5.Editor
             },"mirror lesson door fades in");
             yield return Until(()=>lesson.Energy==4 && lesson.Charge==1,"two lamps and illuminated door fill charge");
             Check(slab.sharedMaterial==e.journey.roomMaterial && slab.sharedMaterial.GetFloat("_Smoothness")==0,
-                "lesson uses the matte white Intro charge door finish");
+                "lesson uses the matte white Chapter I charge door finish");
             ChargeDoorChecks.CheckDoorAppearance(e.journey,slab.transform.parent,slab.transform,false,lesson.doorSlabMaterial);
             Check(lesson.Openness==0,"full charge waits for the rider to approach");
             e.board.Panel.SetOpen(false);
             var deck=lesson.GetComponentsInChildren<BoxCollider>().Where(c=>lesson.lift.IsDeck(c))
                 .OrderBy(c=>(c.bounds.center-lesson.Ground.bounds.center).sqrMagnitude).First();
             var dock=deck.bounds.center;
-            Check(Mathf.Abs(deck.bounds.min.x-lesson.Ground.bounds.max.x-e.journey.platformDockGap)<.003f,"dock gap matches the Intro platform");
+            Check(Mathf.Abs(deck.bounds.min.x-lesson.Ground.bounds.max.x-e.journey.platformDockGap)<.003f,"dock gap matches the Chapter I platform");
             player.Teleport(lesson.transform.TransformPoint(new Vector3(lesson.chamberSize*.5f-.45f,.08f,0)),lesson.transform.rotation*Quaternion.Euler(0,90,0));
             yield return Until(()=>lesson.Openness==1,"approaching the charged door raises it without a sentence");
             player.Teleport(lesson.transform.TransformPoint(new Vector3(-1.2f,.08f,0)),lesson.transform.rotation);

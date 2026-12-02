@@ -6,7 +6,7 @@ using UnityEngine.UI;
 
 namespace PuzzleApple.V5
 {
-    // Owned by the P5 session. Routes supply their destination work and, where needed,
+    // Owned by the Chapter I session. Routes supply their destination work and, where needed,
     // their own lead-in animation. Only the transition owns the curtain and input locks.
     public sealed class SceneTransition : MonoBehaviour
     {
@@ -26,7 +26,7 @@ namespace PuzzleApple.V5
         }
 
         internal IEnumerator Run(WorldEntry entry, Color color, float coverSeconds, float revealSeconds,
-            IEnumerator destination, IEnumerator intro = null, Action<float> exposure = null, float holdSeconds = 0)
+            IEnumerator destination, IEnumerator chapterOne = null, Action<float> exposure = null, float holdSeconds = 0)
         {
             if (Busy) yield break;
             Busy = true;
@@ -45,7 +45,7 @@ namespace PuzzleApple.V5
             curtain.gameObject.SetActive(true);
             try
             {
-                if (intro != null) yield return intro;
+                if (chapterOne != null) yield return chapterOne;
                 yield return Fade(color, color.a, 1, coverSeconds*(1-color.a), exposure);
                 // Present an opaque frame before touching the destination on the main thread.
                 yield return null;
@@ -73,7 +73,7 @@ namespace PuzzleApple.V5
                     player.SuppressInteractionThisFrame();
                     player.RestoreGameplayCursor();
                 }
-                if (entry && entry.outdoor) entry.outdoor.ResetCrossing();
+                if (entry && entry.playground) entry.playground.ResetCrossing();
             }
         }
 

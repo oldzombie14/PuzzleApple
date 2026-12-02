@@ -23,7 +23,7 @@ namespace PuzzleApple.V5.Editor
         public static void Run(bool mirrorFirst=false)
         {
             var e=UnityEngine.Object.FindFirstObjectByType<WorldEntry>();
-            Check(Application.isPlaying&&e&&!e.room.Opened,"fresh P5 Play");
+            Check(Application.isPlaying&&e&&!e.room.Opened,"fresh Chapter I Play");
             Result="Running";
             e.StartCoroutine(Route(e,mirrorFirst));
         }
@@ -41,43 +41,43 @@ namespace PuzzleApple.V5.Editor
         }
         static IEnumerator BuildRoute(WorldEntry entry, bool checkStates = false)
         {
-            var passage = entry.outdoor;
+            var passage = entry.playground;
             var start = entry.gameObject.scene;
-            Check(start.buildIndex == 0 && start.path == "Assets/Scenes/V5/P5.unity", "P5 is the build entry");
+            Check(start.buildIndex == 0 && start.path == "Assets/Scenes/V5/ChapterI.unity", "Chapter I is the build entry");
             entry.OpenWorld(-1);
-            yield return Until(() => entry.room.Opened && !entry.Busy, "open intro");
+            yield return Until(() => entry.room.Opened && !entry.Busy, "open Chapter I");
             yield return WhiteAscentChecks.Leave(entry);
-            var outdoor = passage.World;
-            var worldMotion = outdoor.world.MotionOutput.StateSource<Outdoor.WorldSentenceEffects.MotionState>();
+            var playground = passage.World;
+            var worldMotion = playground.world.MotionOutput.StateSource<Playground.WorldSentenceEffects.MotionState>();
             var groundState = checkStates ? Copy(worldMotion.CaptureState()) : default;
             if (checkStates)
             {
                 var world = passage.World;
                 var emission = world.stateSource.GetComponents<SentenceEntity>().SelectMany(entity => entity.Outputs)
                     .Single(output => ReferenceEquals(output.Source, world));
-                var dimmer = emission.StateSource<Outdoor.OutdoorWorld.LightState>();
+                var dimmer = emission.StateSource<Playground.PlaygroundWorld.LightState>();
                 var original = dimmer.CaptureState();
                 emission.Command(false);
-                yield return Until(() => world.stateSource.Brightness < .8f && world.stateSource.Brightness > 0, "outdoor dimmer in flight");
+                yield return Until(() => world.stateSource.Brightness < .8f && world.stateSource.Brightness > 0, "playground dimmer in flight");
                 emission.Hold();
-                var night = JsonUtility.FromJson<Outdoor.OutdoorWorld.LightState>(JsonUtility.ToJson(dimmer.CaptureState()));
+                var night = JsonUtility.FromJson<Playground.PlaygroundWorld.LightState>(JsonUtility.ToJson(dimmer.CaptureState()));
                 Check(dimmer.TryRestoreState(original) && dimmer.TryRestoreState(night), "restore sky and lamps");
                 yield return null;
                 Check(world.stateSource.Brightness == night.lamps.brightness && world.environment.NightBlend == night.nightBlend,
-                    "held outdoor dimmer preserves both levels");
+                    "held playground dimmer preserves both levels");
                 emission.Command(true);
-                yield return Until(() => !emission.Settling(true), "outdoor lighting resumes");
+                yield return Until(() => !emission.Settling(true), "playground lighting resumes");
                 var door = world.door.GetComponents<SentenceEntity>().SelectMany(entity => entity.Outputs)
                     .Single(output => ReferenceEquals(output.Source, world));
                 var frame = door.StateSource<EmissionState>();
                 var saved = frame.CaptureState();
                 door.Hold();
                 Check(frame.TryRestoreState(new EmissionState(.35f)) && door.Value == .35f && frame.TryRestoreState(saved),
-                    "threshold frame restores independently from outdoor lamps");
+                    "threshold frame restores independently from playground lamps");
             }
             yield return Cross(entry, passage.World.chapterFrame);
             yield return ChapterLessonChecks.Traverse(entry);
-            yield return Until(() => passage.InChapter && !passage.Transitioning, "cross into Chapter I");
+            yield return Until(() => passage.InChapter && !passage.Transitioning, "cross into Chapter II");
             foreach (var room in new[] { passage.Chapter, passage.Garden, passage.Vitruvian })
             {
                 Check(room && room.gameObject.scene.isLoaded && room.gameObject.scene.buildIndex > 0 &&
@@ -94,20 +94,20 @@ namespace PuzzleApple.V5.Editor
                 underground.clouds.travel += Vector3.forward * 7;
                 underground.stars = Quaternion.Euler(0, 17, 0);
                 Check(worldMotion.TryRestoreState(underground) && entry.player.transform.position == away &&
-                    Mathf.Abs(outdoor.ground.transform.position.y - underground.groundY) < .001f &&
+                    Mathf.Abs(playground.ground.transform.position.y - underground.groundY) < .001f &&
                     worldMotion.CaptureState().clouds.travel == underground.clouds.travel &&
                     Quaternion.Angle(worldMotion.CaptureState().stars, underground.stars) < .01f,
-                    "inactive outdoor ground, cloud and star pose restore without carrying the chapter player");
-                Check(worldMotion.TryRestoreState(groundState), "outdoor height restored before return");
+                    "inactive playground ground, cloud and star pose restore without carrying the chapter player");
+                Check(worldMotion.TryRestoreState(groundState), "playground height restored before return");
                 foreach (var room in new[] { passage.Chapter, passage.Garden, passage.Vitruvian })
                 {
                     var position = room.MotionOutput.StateSource<ChapterRoom.MotionState>();
-                    Outdoor.LightMotion created = null;
+                    Playground.LightMotion created = null;
                     if (room.puzzle)
                     {
                         var lamp = room.puzzle.field.Spawn(room.puzzle.ball.transform.position + Vector3.right * 2,
                             0, InstanceShape.Sphere, room.GetComponent<WorldDropRegion>());
-                        created = lamp.GetComponent<Outdoor.LightMotion>();
+                        created = lamp.GetComponent<Playground.LightMotion>();
                     }
                     var rest = Copy(position.CaptureState());
                     var sample = Copy(rest);
@@ -150,8 +150,8 @@ namespace PuzzleApple.V5.Editor
                     "bad ball snapshot does not partially restore the source");
             }
             yield return WalkToMirror(entry, passage.Chapter);
-            yield return Until(() => passage.IsOutside && !passage.Transitioning, "return to outdoor");
-            Result = checkStates ? "PASS: outdoor light, frame and sky, cross-region ground restore, chapter lamps, orbit and created lamp" : "PASS: P5, outdoor prefab, three V5 chapter scenes and return crossing";
+            yield return Until(() => passage.IsOutside && !passage.Transitioning, "return to playground");
+            Result = checkStates ? "PASS: playground light, frame and sky, cross-region ground restore, chapter lamps, orbit and created lamp" : "PASS: Chapter I, Playground, Chapter II lesson, gallery, side rooms and return crossing";
         }
         static T Copy<T>(T state) where T : struct => JsonUtility.FromJson<T>(JsonUtility.ToJson(state));
         internal static IEnumerator Cross(WorldEntry e,Transform frame)
@@ -164,13 +164,13 @@ namespace PuzzleApple.V5.Editor
         }
         internal static IEnumerator FoldGalleryForCheck(WorldEntry entry)
         {
-            var box=entry.outdoor.Chapter.box;
+            var box=entry.playground.Chapter.box;
             box.CloseInPlace(entry.player.transform.position);
             yield return Until(()=>box.Progress==0,"prepare closed-box interaction");
         }
         static IEnumerator Route(WorldEntry e,bool mirrorFirst)
         {
-            var passage=e.outdoor;
+            var passage=e.playground;
             var state=e.board.State;
             e.OpenWorld(-1);
             yield return Until(()=>e.room.Opened&&!e.Busy,"initial open");
@@ -182,15 +182,15 @@ namespace PuzzleApple.V5.Editor
             var musicVoices=passage.World.Audio.GetComponents<AudioSource>();
             var voice=musicVoices.Single(a=>a.clip==passage.World.music.clip);
             Check(voice.isPlaying && voice.volume<passage.World.music.volume,"return music fades across scene switch");
-            yield return Until(()=>!voice.isPlaying && musicVoices.Any(a=>a.clip==e.introMusic.clip && a.isPlaying),"crossfade back to intro");
+            yield return Until(()=>!voice.isPlaying && musicVoices.Any(a=>a.clip==e.chapterOneMusic.clip && a.isPlaying),"crossfade back to Chapter I");
             Check(j.enabled&&!passage.InChapter,"indoor restored");
             yield return WhiteAscentChecks.Revisit(e);
             yield return Until(()=>passage.IsOutside&&!passage.Transitioning,"second fall");
             var frame=passage.World.chapterFrame;
             yield return Cross(e,frame);
-            yield return Until(()=>passage.IsOutside && passage.Transitioning && e.blackBackground.color.a>.06f && e.blackBackground.color.a<.98f,"outdoor picture fades before the switch");
+            yield return Until(()=>passage.IsOutside && passage.Transitioning && e.blackBackground.color.a>.06f && e.blackBackground.color.a<.98f,"playground picture fades before the switch");
             voice=musicVoices.Single(a=>a.clip==passage.World.music.clip);
-            Check(voice.isPlaying && voice.volume<passage.World.music.volume,"outdoor music is fading at the frame");
+            Check(voice.isPlaying && voice.volume<passage.World.music.volume,"playground music is fading at the frame");
             yield return Until(()=>passage.InLesson && passage.Transitioning && e.blackBackground.color.a>.02f && e.blackBackground.color.a<.94f,"the teaching chamber fades in after loading");
             yield return ChapterLessonChecks.Traverse(e);
             yield return Until(()=>passage.InChapter&&!passage.Transitioning,"picture frame arrival");
@@ -201,17 +201,17 @@ namespace PuzzleApple.V5.Editor
             Check(rim.GetColor("_BaseColor").r>.95f && rim.GetColor("_EmissionColor").r>.5f,"the arrival rim is visible inside the dark box");
             state.TryAcquireWord("chapter.drop.light",e.board.Catalog.Word("light"));
             yield return CheckDropRegion(e);
-            bool outdoorLight=passage.World.stateSource.TargetOn;
+            bool playgroundLight=passage.World.stateSource.TargetOn;
             state.TryAcquireSentence("chapter.check.off","negative light");
             yield return Until(()=>chapter.bulb.intensity<.001f&&!state.Groups.Any(g=>g.RuleId=="light.off"),"off retires");
-            Check(RenderSettings.ambientLight==UnityEngine.Object.FindFirstObjectByType<RoomLighting>(FindObjectsInactive.Include).closedAmbient,"intro closed ambient");
+            Check(RenderSettings.ambientLight==UnityEngine.Object.FindFirstObjectByType<RoomLighting>(FindObjectsInactive.Include).closedAmbient,"Chapter I closed ambient");
             var ink=new MaterialPropertyBlock();
             foreach(var side in chapter.box.GetComponent<FoldingInterior>().surfaces)
             {
                 side.renderer.GetPropertyBlock(ink);
                 Check(ink.GetVector("_ContactSeams").sqrMagnitude>3.9f && ink.GetFloat("_ClosedWeight")>.99f,"four visible closed creases on "+side.renderer.name);
             }
-            Check(passage.World.stateSource.TargetOn==outdoorLight,"light command stops at portal");
+            Check(passage.World.stateSource.TargetOn==playgroundLight,"light command stops at portal");
             if(mirrorFirst)
             {
                 yield return CollectMirror(e,chapter);
@@ -244,7 +244,7 @@ namespace PuzzleApple.V5.Editor
                     "shared gallery ink on "+surface.name);
             }
             yield return WalkToMirror(e,chapter);
-            yield return Until(()=>passage.IsOutside && !passage.Transitioning,"return to outdoor frame");
+            yield return Until(()=>passage.IsOutside && !passage.Transitioning,"return to playground frame");
             yield return Cross(e,frame);
             yield return ChapterLessonChecks.Traverse(e);
             yield return Until(()=>passage.InChapter&&!passage.Transitioning,"revisit chapter");
@@ -277,7 +277,7 @@ namespace PuzzleApple.V5.Editor
         }
         static IEnumerator CheckGarden(WorldEntry e)
         {
-            var passage=e.outdoor;
+            var passage=e.playground;
             var chapter=passage.Chapter;
             var garden=passage.Garden;
             var gate=chapter.gardenThreshold;
@@ -290,7 +290,7 @@ namespace PuzzleApple.V5.Editor
             yield return null;
             Check(e.chamberLight.TryCollect()&&e.chamberLight.KnownFeedbackWord=="light","painting lamp light interaction");
             var galleryFill=chapter.roomFill;
-            Check(galleryFill.style==e.journey.LightStyle,"shared Intro and gallery lighting style");
+            Check(galleryFill.style==e.journey.LightStyle,"shared Chapter I and gallery lighting style");
             float litFill=galleryFill.Fill;
             state.TryAcquireSentence("garden.gallery.off","negative light");
             yield return Until(()=>chapter.paintingSpot.intensity==0,"painting spotlight fades out");
@@ -317,7 +317,7 @@ namespace PuzzleApple.V5.Editor
         }
         static IEnumerator CheckDropRegion(WorldEntry e)
         {
-            var pass=e.outdoor;var region=pass.DropRegion;var panel=e.board.Panel;
+            var pass=e.playground;var region=pass.DropRegion;var panel=e.board.Panel;
             Check(region && !region.allowInstantiation,"chapter placement disabled by default");
             yield return Until(()=>!e.Busy && !e.chamberLight.Collecting && !e.sentenceRuntime.presentation.Playing,
                 "finish presentation before dragging in "+region.gameObject.scene.name);

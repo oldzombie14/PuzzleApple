@@ -271,7 +271,7 @@ namespace PuzzleApple.V5.Editor
                 Check(Physics.Raycast(centre,Vector3.down,2,~0,QueryTriggerInteraction.Ignore),"solid centre");
                 Check(Physics.Raycast(centre+j.Root.right*(floor.holeSize*.5f+1),Vector3.down,2,~0,QueryTriggerInteraction.Ignore),"solid rim");
                 e.player.Teleport(centre,j.Root.rotation);yield return new WaitForSecondsRealtime(1.2f);
-                Check(e.player.GetComponent<CharacterController>().isGrounded && !e.outdoor.IsOutside,"standing on the centre stays indoors");
+                Check(e.player.GetComponent<CharacterController>().isGrounded && !e.playground.IsOutside,"standing on the centre stays indoors");
                 Result="PASS: floor collection, impacts, directed movement, dark pause, retirement, solid centre and no mural";
             }
             finally{presentation.enabledShots=shots;Application.runInBackground=background;}

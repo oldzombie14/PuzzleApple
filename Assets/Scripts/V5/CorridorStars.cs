@@ -253,7 +253,7 @@ namespace PuzzleApple.V5
         public bool Moving => journey && journey.entry.sentenceRuntime && !journey.entry.sentenceRuntime.MotionFrozen &&
             journey.DemonstrationLampMoving(MotionOutput,true,-1,Space);
 
-        public void Bind(PassageJourney owner, float startZ, float doorHeight, float entranceThickness,
+        public void Bind(PassageJourney owner, float pathLength, float doorHeight, float entranceThickness,
             Material pathMaterial, Material edgeMaterial, PassageJourney.LightSpace space)
         {
             journey = owner;
@@ -262,14 +262,14 @@ namespace PuzzleApple.V5
             edgeInk = edgeMaterial;
             Observation = gameObject.AddComponent<ObservableBehaviour>();
             Observation.lesson = owner.movementObservation.lesson;
-            transform.SetParent(owner.Root, false);
-            transform.localPosition = Vector3.forward * startZ;
+            // Star groups are placed in the scene alongside their passages.
+            transform.SetParent(owner.Root, true);
             glow = new MaterialPropertyBlock();
             glow.SetFloat("_FogInfluence", 0);
             var axis = transform.forward;
             float near = entranceThickness * .5f;
             depthPlane = new Vector4(axis.x,axis.y,axis.z,-Vector3.Dot(axis,transform.position)-near);
-            visibleLength = owner.pathLength - near - .15f;
+            visibleLength = pathLength - near - .15f;
             glow.SetVector("_CorridorAxis",depthPlane);
             glow.SetFloat("_CorridorLength",visibleLength);
             var renderers = GetComponentsInChildren<MeshRenderer>(true);
@@ -321,7 +321,7 @@ namespace PuzzleApple.V5
                     star.halo = StarGlowStyle.CreateHalo(star.shape,haloInk);
                 }
                 star.light.size = star.TwinkleSize();
-                star.SetFlightBounds(owner.pathLength,owner.PathWidth,doorHeight);
+                star.SetFlightBounds(pathLength,owner.PathWidth,doorHeight);
                 stars[i] = star;
             }
             gameObject.SetActive(true);

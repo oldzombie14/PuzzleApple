@@ -20,7 +20,7 @@ namespace PuzzleApple.V5
         void Awake() => entry = GetComponent<WorldEntry>();
 
         bool Available => entry.Entered && !entry.Busy && !entry.ConfirmingExit && !entry.Exiting &&
-            !entry.outdoor.Transitioning && !entry.board.Panel.InputBlocked && !entry.player.CinematicLocked &&
+            !entry.playground.Transitioning && !entry.board.Panel.InputBlocked && !entry.player.CinematicLocked &&
             !entry.chamberLight.Collecting;
 
         void Update()
@@ -73,11 +73,11 @@ namespace PuzzleApple.V5
             tray.anchoredPosition = Vector2.up * Height;
             background.GetComponent<Image>().color = new Color(.075f, .075f, .075f, .96f);
             interaction = background.GetComponent<CanvasGroup>();
-            AddChoice("chapter 0", 0, false);
-            AddChoice("chapter I", .5f, true);
+            AddChoice("Chapter I", 0, false);
+            AddChoice("Chapter II", .5f, true);
         }
 
-        void AddChoice(string label, float left, bool chapterI)
+        void AddChoice(string label, float left, bool chapterII)
         {
             var choice = new GameObject(label, typeof(RectTransform), typeof(Text), typeof(Button));
             var rect = (RectTransform)choice.transform;
@@ -100,7 +100,7 @@ namespace PuzzleApple.V5
             button.onClick.AddListener(() => {
                 if (!open || !Available) return;
                 SetOpen(false);
-                entry.RestartAtChapter(chapterI);
+                entry.RestartAtChapter(chapterII);
             });
         }
     }

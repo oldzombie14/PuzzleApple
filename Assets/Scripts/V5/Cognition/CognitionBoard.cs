@@ -577,7 +577,7 @@ namespace PuzzleApple.V5.Cognition
                 if(!RectTransformUtility.RectangleContainsScreenPoint(panel.ContentRoot,screen))
                 {
                     var entry=FindFirstObjectByType<WorldEntry>();
-                    if(entry&&entry.outdoor)entry.outdoor.TryWorldDrop(this,token.Meaning,screen);
+                    if(entry&&entry.playground)entry.playground.TryWorldDrop(this,token.Meaning,screen);
                     CancelDrag();State.ReturnToLibrary(d.GroupId,d.WordId,false);return;
                 }
             }

@@ -64,7 +64,7 @@ namespace PuzzleApple.V5
         Vector3 moveDirection,roomMin,roomMax;
         public bool Moving=>Brightness>0&&entry&&entry.Entered&&entry.room.Opened&&entry.sentenceRuntime&&
             (MotionOutput?.HasMotion(SentenceMotion.Light)==true)&&
-            (!entry.outdoor||!entry.outdoor.IsOutside&&!entry.outdoor.InChapter)&&
+            (!entry.playground||!entry.playground.IsOutside&&!entry.playground.InChapter)&&
             (!entry.portableClosure||!entry.portableClosure.Isolated);
         public Vector3 RoomCentre=>(roomMin+roomMax)*.5f;
         Material material;
@@ -181,15 +181,15 @@ namespace PuzzleApple.V5
             emitter=null;target=null;
             if(!CanShowAim || (!entry.room.Opened && !entry.OpeningReticleVisible))return null;
             var view=entry.player.view;
-            if(entry.outdoor&&entry.outdoor.IsOutside)return entry.outdoor.World.LookedAtWord(new Ray(view.position,view.forward),out emitter,out target);
+            if(entry.playground&&entry.playground.IsOutside)return entry.playground.World.LookedAtWord(new Ray(view.position,view.forward),out emitter,out target);
             var ray = new Ray(view.position, view.forward);
-            if(entry.outdoor && entry.outdoor.InLesson)
-                return entry.outdoor.Lesson.WordAt(ray,collectionDistance,out emitter,out target);
+            if(entry.playground && entry.playground.InLesson)
+                return entry.playground.Lesson.WordAt(ray,collectionDistance,out emitter,out target);
             emitter = PickStar(ray, collectionDistance, out var hit);
             if(emitter)return "light";
             target=hit.collider;
             if(!target)return null;
-            if(entry.outdoor&&entry.outdoor.InChapter)return entry.outdoor.CurrentRoom.WordAt(hit,out emitter);
+            if(entry.playground&&entry.playground.InChapter)return entry.playground.CurrentRoom.WordAt(hit,out emitter);
             if(entry.journey){var word=entry.journey.WordAt(hit.collider,hit.distance);if(word!=null){if(word=="light")emitter=hit.collider.GetComponent<Renderer>();return word;}}
             if(entry.board.State.Knows("floor") && edges && edges.surfaces.Contains(hit.collider.GetComponent<Renderer>()) && hit.normal.y>.9f && hit.point.y<RoomCentre.y)return "floor";
             if((!entry.journey||!entry.journey.BeyondChamber)&&Brightness>0&&hit.collider.GetComponentInParent<ChamberLight>()==this){emitter=surface;return "light";}
@@ -283,14 +283,14 @@ namespace PuzzleApple.V5
             if(entry.Busy)return false;
             string word=LookedAtWord(out var emitter,out var target);if(word==null)return false;
             if(knownFeedback!=null){StopCoroutine(knownFeedback);knownFeedback=null;knownSymbol.gameObject.SetActive(false);}
-            if(word=="mirror" && entry.outdoor && entry.outdoor.InLesson && entry.outdoor.Lesson.CollectMirror())return true;
+            if(word=="mirror" && entry.playground && entry.playground.InLesson && entry.playground.Lesson.CollectMirror())return true;
             bool litDoor=false;
             if(word=="door" && target){
-                if(entry.outdoor && entry.outdoor.InLesson){
-                    litDoor=entry.outdoor.Lesson.DoorLit;
-                }else if(entry.outdoor && entry.outdoor.IsOutside){
-                    var world=entry.outdoor.World;
-                    litDoor=target.GetComponentInParent<Outdoor.ThresholdDoor>()==world.door && world.doors.appearance.SentenceLit;
+                if(entry.playground && entry.playground.InLesson){
+                    litDoor=entry.playground.Lesson.DoorLit;
+                }else if(entry.playground && entry.playground.IsOutside){
+                    var world=entry.playground.World;
+                    litDoor=target.GetComponentInParent<Playground.ThresholdDoor>()==world.door && world.doors.appearance.SentenceLit;
                 }else if(entry.journey){
                     var j=entry.journey;
                     if(ChargeDoorAt(target)){
@@ -313,8 +313,8 @@ namespace PuzzleApple.V5
                     litFloor=entry.sentenceRuntime.Emits(SentenceCapabilityCatalog.Default.floor,space);
                 }
                 bool litMirror = word=="mirror" && entry.sentenceRuntime.MirrorGlow(entry.journey.PlayerSpace)>0;
-                if(litMirror && entry.outdoor.InChapter){
-                    var mirrors=entry.outdoor.CurrentRoom.mirrors;
+                if(litMirror && entry.playground.InChapter){
+                    var mirrors=entry.playground.CurrentRoom.mirrors;
                     if(mirrors && mirrors.splitter && target.transform.IsChildOf(mirrors.splitter))litMirror=false;
                 }
                 ShowKnownVocabulary(word,litDoor||litFloor||litMirror?"light":null);

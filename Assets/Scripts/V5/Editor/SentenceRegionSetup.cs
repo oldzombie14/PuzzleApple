@@ -26,7 +26,7 @@ namespace PuzzleApple.V5.Editor
             WriteLock("RailRoomProgressLock",Space.RailRoom,Space.ReturnPath);
             WriteLock("ApproachPathProgressLock",Space.ApproachPath,Space.RailRoom);
             WriteLock("RoomEntranceProgressLock",Space.FarRoom,Space.ApproachPath);
-            const string endingPath="Assets/Prefabs/V5/Resources/V5/IntroEnding.prefab";
+            const string endingPath="Assets/Prefabs/V5/Resources/V5/ChapterIEnding.prefab";
             var ending=PrefabUtility.LoadPrefabContents(endingPath);
             try{
                 var gate=ending.GetComponent<ProgressLock>();if(!gate)gate=ending.AddComponent<ProgressLock>();
@@ -34,7 +34,7 @@ namespace PuzzleApple.V5.Editor
                 PrefabUtility.SaveAsPrefabAsset(ending,endingPath);
             }finally{PrefabUtility.UnloadPrefabContents(ending);}
             var active=SceneManager.GetActiveScene();
-            foreach(var name in new[]{"ChapterI_Garden","ChapterI_Vitruvian"}){
+            foreach(var name in new[]{"ChapterII_Garden","ChapterII_Vitruvian"}){
                 var path="Assets/Scenes/V5/"+name+".unity";
                 if(SceneManager.GetSceneByPath(path).isLoaded)throw new System.InvalidOperationException("Close the Chapter scene first to preserve its unsaved edits.");
                 var scene=EditorSceneManager.OpenScene(path,OpenSceneMode.Additive);

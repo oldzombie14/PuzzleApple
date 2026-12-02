@@ -76,7 +76,7 @@ namespace PuzzleApple.V5
         {
             support=null;carrierTravel=Vector3.zero;
             bool active=motor.enabled;motor.enabled=false;
-            if(journey && journey.entry.outdoor)journey.entry.outdoor.ResetCrossing();
+            if(journey && journey.entry.playground)journey.entry.playground.ResetCrossing();
             transform.SetPositionAndRotation(position,rotation);motor.enabled=active;
             if(journey)journey.RefreshCollisionExclusions();
             launchVelocity=Vector3.zero;vertical=0;view.localRotation=Quaternion.identity;AdoptCurrentView();
@@ -112,7 +112,7 @@ namespace PuzzleApple.V5
         }
         internal void AdvanceMovement(Vector2 input,bool controls,float deltaTime,bool jumpPressed=false)
         {
-            var pass=journey?journey.entry.outdoor:null;
+            var pass=journey?journey.entry.playground:null;
             var chapter=pass && pass.InChapter?pass.CurrentRoom:null;
             float targetSpeed=chapter?chapter.WalkingMultiplier(transform.position):1;
             float transition=chapter && chapter.layout?chapter.layout.speedTransition:.4f;

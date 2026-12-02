@@ -238,10 +238,10 @@ namespace PuzzleApple.V5
         float SnapshotLighting()
         {
             if(!worldEntry)return 1;
-            var outdoor=worldEntry.outdoor;
-            if(outdoor&&outdoor.InLesson)return outdoor.Lesson.StarBrightness;
-            if(outdoor&&outdoor.InChapter)return outdoor.CurrentRoom.Brightness;
-            if(outdoor&&outdoor.IsOutside)return outdoor.World.stateSource.Brightness;
+            var playground=worldEntry.playground;
+            if(playground&&playground.InLesson)return playground.Lesson.StarBrightness;
+            if(playground&&playground.InChapter)return playground.CurrentRoom.Brightness;
+            if(playground&&playground.IsOutside)return playground.World.stateSource.Brightness;
             var journey=worldEntry.journey;
             if(journey&&journey.InCorridor)return journey.CorridorBrightness;
             if(journey&&journey.InTutorial)return journey.Tutorial.SphereBrightness;
@@ -366,7 +366,7 @@ namespace PuzzleApple.V5
             else
             {
                 var entry=FindFirstObjectByType<WorldEntry>();var group=board.State.Find(draggedGroup);
-                if(entry&&entry.outdoor&&group?.Independent==true)entry.outdoor.TryWorldDrop(board,group.Words[0].Meaning,screen);
+                if(entry&&entry.playground&&group?.Independent==true)entry.playground.TryWorldDrop(board,group.Words[0].Meaning,screen);
                 CancelLibraryDrag();
             }
             draggedGroup=-1;

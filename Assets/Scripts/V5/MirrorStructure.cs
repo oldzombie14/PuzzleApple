@@ -189,7 +189,7 @@ namespace PuzzleApple.V5
             return Mathf.Max(.001f,Vector3.Distance(position,cam.transform.position)*2*Mathf.Tan(cam.fieldOfView*Mathf.Deg2Rad*.5f)*1.5f/Mathf.Max(1,cam.pixelHeight));
         }
         void LateUpdate(){
-            if(!room.Entry || !Entry.outdoor.InChapter || twins.Count==0)return;
+            if(!room.Entry || !Entry.playground.InChapter || twins.Count==0)return;
             UpdateFrameFinish();
             var runtime=Entry.sentenceRuntime;var space=room.Space;var board=Entry.board;
             bool box=room.box && !room.box.Opened;

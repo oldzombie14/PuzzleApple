@@ -19,10 +19,9 @@ namespace PuzzleApple.V5.Editor
         {
             bool background=Application.runInBackground;Application.runInBackground=true;
             var p=e.player;var source=UnityEngine.Object.FindFirstObjectByType<WallPassage>();var journey=e.journey;
-            var renderers=source.walls.Select(w=>w.GetComponent<Renderer>()).ToArray();var colliders=source.walls.Select(w=>w.GetComponent<Collider>()).ToArray();
-            var renderStates=renderers.Select(r=>r.enabled).ToArray();var collisionStates=colliders.Select(c=>c.enabled).ToArray();
-            GameObject testWall=null,testPassage=null,testJourney=null;
-            bool isolated=false; var lighting=UnityEngine.Object.FindFirstObjectByType<RoomLighting>();
+            var h=source;var j=journey;var wall=h.SelectedWall;
+            Check(!source.Revealed,"check the concealed doorway before first reveal");
+            var original=h.exitWall;var testWall=original.gameObject;
             try
             {
                 e.EnterWorld();yield return Until(()=>e.Entered);e.OpenWorld(-1);yield return Until(()=>e.room.Opened&&!e.Busy);
@@ -30,38 +29,13 @@ namespace PuzzleApple.V5.Editor
                 Check(e.chamberLight.reticle.activeSelf&&!e.chamberLight.hoverEye.gameObject.activeSelf,"X on ordinary surface");
                 p.view.LookAt(e.chamberLight.transform);p.AdoptCurrentView();yield return null;
                 Check(e.chamberLight.hoverEye.gameObject.activeSelf&&!e.chamberLight.reticle.activeSelf,"eye on collectible light");
-                e.chamberLight.SetOn(false);yield return Until(()=>e.chamberLight.Brightness==0);yield return null;
-                Check(e.chamberLight.reticle.activeSelf&&!e.chamberLight.hoverEye.gameObject.activeSelf&&!e.chamberLight.TryCollect(),"dark lamp uses X and cannot collect");
                 e.board.Panel.SetOpen(true);yield return null;Check(!e.chamberLight.reticle.activeSelf&&!e.chamberLight.hoverEye.gameObject.activeSelf,"panel hides world cursor");
                 e.board.Panel.SetOpen(false);e.chamberLight.SetOn(true);yield return Until(()=>e.chamberLight.Brightness==1);yield return null;
                 p.view.LookAt(e.chamberLight.transform);p.AdoptCurrentView();yield return null;
                 Check(e.chamberLight.TryCollect(),"collection starts");Check(!e.chamberLight.reticle.activeSelf&&!e.chamberLight.hoverEye.gameObject.activeSelf,"collection hides cursor");
                 yield return Until(()=>!e.chamberLight.Collecting);yield return null;Check(e.chamberLight.hoverEye.color.a<.4f,"known-word eye subdued");
-                source.enabled=false;source.Entrance.parent.gameObject.SetActive(false);journey.enabled=false;journey.Root.gameObject.SetActive(false);p.journey=null;p.enabled=false;isolated=true;
-                foreach(var r in renderers)r.enabled=false;foreach(var c in colliders)c.enabled=false;
-                for(int wall=0;wall<4;wall++)
+                // Use the authored opening and its real room geometry.
                 {
-                    e.chamberLight.SetOn(true);yield return Until(()=>e.chamberLight.Brightness==1);
-                    var original=source.walls[wall];testWall=GameObject.CreatePrimitive(PrimitiveType.Cube);testWall.name="Temporary passage test wall";
-                    var wallMaterial=renderers[wall].sharedMaterial;
-                    // The source's randomly selected wall is now an aperture-only cover.
-                    // Rebuild from its solid wall material, not that runtime mask.
-                    if(wallMaterial.HasProperty("_PassageCover") && wallMaterial.GetFloat("_PassageCover")>.5f)
-                        wallMaterial=source.Entrance.parent.Find("Wall with passage").GetComponent<Renderer>().sharedMaterial;
-                    testWall.transform.SetPositionAndRotation(original.position,original.rotation);testWall.transform.localScale=original.lossyScale;testWall.GetComponent<Renderer>().sharedMaterial=wallMaterial;
-                    testJourney=new GameObject("Temporary passage test journey");var j=testJourney.AddComponent<PassageJourney>();j.enabled=false;j.entry=e;j.whitePath=journey.whitePath;j.blackSurround=journey.blackSurround;j.roomMaterial=journey.roomMaterial;j.lampMaterial=journey.lampMaterial;
-                    j.floorSurface=testJourney.AddComponent<FloorImpactSurface>();j.floorSurface.journey=j;j.floorSurface.floorMaterial=journey.floorSurface.floorMaterial;
-                    j.movementObservation=testJourney.AddComponent<ObservableBehaviour>();
-                    j.movementObservation.lesson=journey.movementObservation.lesson;
-                    var setup=new UnityEditor.SerializedObject(j);
-                    setup.FindProperty("firstStars").objectReferenceValue=UnityEngine.Object.Instantiate(journey.Stars,j.transform);
-                    setup.FindProperty("secondStars").objectReferenceValue=UnityEngine.Object.Instantiate(journey.ReturnStars,j.transform);
-                    setup.ApplyModifiedPropertiesWithoutUndo();
-                    testPassage=new GameObject("Temporary passage test");var h=testPassage.AddComponent<WallPassage>();h.lamp=e.chamberLight;h.journey=j;h.walls=new[]{testWall.transform};h.width=source.width;h.height=source.height;h.sillHeight=source.sillHeight;h.edgeMaterial=source.edgeMaterial;
-                    // WallPassage.Start binds the new room's sentence targets through the active journey.
-                    e.journey=j;lighting.journey=j;
-                    yield return null;yield return null;
-                    j.enabled=true;
                     Check(Mathf.Abs(h.Entrance.localPosition.x)<.001f,"centred opening on wall "+wall);
                     var stairSurface=h.Entrance.Find("Entrance stairs/Tread 1").GetComponent<Renderer>().sharedMaterial;
                     Check(stairSurface.GetFloat("_StairBlendLength")>j.doorwayFloorBlendLength &&
@@ -87,7 +61,6 @@ namespace PuzzleApple.V5.Editor
                         !top.GetComponent<Collider>() && Vector3.Dot(-top.forward,Vector3.up)>.999f,
                         "the lit sill covers the walking collider up to the corridor");
                     var horizontal=j.Root.GetComponentsInChildren<Renderer>(true)
-                        .Concat(h.Entrance.GetComponentsInChildren<Renderer>(true))
                         .Where(r=>r.sharedMaterial && r.sharedMaterial.shader==h.edgeMaterial.shader &&
                             Mathf.Abs(Vector3.Dot(r.transform.up,j.Root.right))>.99f);
                     var lowBars=horizontal.Where(r=>j.Root.InverseTransformPoint(r.bounds.center).y<.1f).ToArray();
@@ -101,6 +74,10 @@ namespace PuzzleApple.V5.Editor
                     foreach(bool on in new[]{true,false,true})
                     {
                         e.chamberLight.SetOn(on);yield return Until(()=>Mathf.Approximately(e.chamberLight.Brightness,on?1:0));yield return null;
+                        if(!on){
+                            p.view.LookAt(e.chamberLight.transform);p.AdoptCurrentView();yield return null;
+                            Check(!e.chamberLight.TryCollect(),"dark lamp cannot be collected");
+                        }
                         bool concealed=on&&!h.Revealed;
                         Check(testWall.GetComponent<Renderer>().enabled==concealed,"first darkness reveals passage permanently");
                         var origin=h.Entrance.TransformPoint(new Vector3(0,-h.sillHeight+.08f,concealed?-1.3f:-3f));
@@ -127,16 +104,13 @@ namespace PuzzleApple.V5.Editor
                     }
                     p.Teleport(j.Root.TransformPoint(new Vector3(0,-h.sillHeight+.08f,-1)),j.Root.rotation);yield return new WaitForEndOfFrame();
                     Check(!testWall.GetComponent<Renderer>().forceRenderingOff,"return restores original wall rendering");
-                    e.journey=journey;lighting.journey=journey;
-                    UnityEngine.Object.Destroy(testPassage);UnityEngine.Object.Destroy(testJourney);UnityEngine.Object.Destroy(testWall);yield return null;
                 }
-                Result="PASS: four centred entries; initial lit cover, first reveal and retained lit doorway; jump, stair walk and return; black exterior GPU samples; restored chamber; collection cursor states";
+                Result="PASS: authored front doorway, lit cover, permanent reveal, jump, stair walk and return";
             }
             finally
             {
-                if(testPassage)UnityEngine.Object.Destroy(testPassage);if(testJourney)UnityEngine.Object.Destroy(testJourney);if(testWall)UnityEngine.Object.Destroy(testWall);
-                if(isolated){for(int i=0;i<renderers.Length;i++){renderers[i].enabled=renderStates[i];colliders[i].enabled=collisionStates[i];}source.Entrance.parent.gameObject.SetActive(true);source.enabled=true;journey.Root.gameObject.SetActive(true);journey.enabled=true;}
-                e.journey=journey;lighting.journey=journey;p.journey=journey;p.Teleport(new Vector3(0,.08f,0),Quaternion.identity);p.enabled=true;journey.RefreshCollisionExclusions();Application.runInBackground=background;
+                p.Teleport(new Vector3(0,.08f,0),Quaternion.identity);
+                Application.runInBackground=background;
             }
         }
         static bool ExteriorIsBlack(Camera camera,WallPassage passage)
@@ -147,7 +121,7 @@ namespace PuzzleApple.V5.Editor
             {
                 RenderTexture.active=frame;pixels.ReadPixels(new Rect(0,0,frame.width,frame.height),0,0);pixels.Apply();
                 Vector3 origin=passage.Entrance.InverseTransformPoint(camera.transform.position);
-                float thickness=Mathf.Min(passage.walls[0].lossyScale.x,passage.walls[0].lossyScale.z);
+                float thickness=Mathf.Min(passage.exitWall.lossyScale.x,passage.exitWall.lossyScale.z);
                 for(int y=frame.height*3/5;y<frame.height-2;y+=13)for(int x=2;x<frame.width-2;x+=13)
                 {
                     // A wide-FOV oblique view near the door also includes forward rays.

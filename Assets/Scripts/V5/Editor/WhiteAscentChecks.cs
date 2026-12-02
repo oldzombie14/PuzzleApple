@@ -38,7 +38,7 @@ namespace PuzzleApple.V5.Editor
             Check(particles.Find("Ripple stars").GetComponent<ParticleSystem>().particleCount==16,"both rings release black stars");
             yield return new WaitForSecondsRealtime(1);
             Check(Quaternion.Angle(aim,p.view.rotation)<.2f,"steady view through ignition");
-            yield return Wait.Wait(()=>e.outdoor.IsOutside,"outdoor activation");
+            yield return Wait.Wait(()=>e.playground.IsOutside,"playground activation");
             Check(Vector3.Angle(p.view.forward,p.transform.forward)<1,"arrives level under the flash");
             var overlay=e.blackBackground;
             Check(overlay.gameObject.activeInHierarchy && overlay.color.r>.99f && overlay.color.a>.98f && p.CinematicLocked,"full white covers the actual scene switch");
@@ -58,16 +58,16 @@ namespace PuzzleApple.V5.Editor
             yield return Wait.Wait(()=>Vector3.Distance(guide.position,endpoint)<5,"guide reaches the lower centre of the world view");
             e.board.Panel.SetOpen(false);
             yield return null;
-            var marker=e.outdoor.World.IntroWord;var mirror=e.outdoor.World.ChapterWord;
-            Check(marker && mirror && marker.Completed && marker.Glow==1 && !mirror.Completed && mirror.Glow==0,"Intro core word glows after completion, Chapter I remains black");
+            var marker=e.playground.World.ChapterOneWord;var mirror=e.playground.World.ChapterWord;
+            Check(marker && mirror && marker.Completed && marker.Glow==1 && !mirror.Completed && mirror.Glow==0,"Chapter I core word glows after completion, Chapter II remains black");
             Check(marker.GetComponentsInChildren<Collider>().Length==0 && mirror.GetComponentsInChildren<Collider>().Length==0,"core words do not obstruct crossings");
-            VitruvianChecks.Capture(p,marker.transform.position-e.outdoor.World.door.transform.forward*5,marker.transform.position,"outdoor-light-word");
-            VitruvianChecks.Capture(p,mirror.transform.position-e.outdoor.World.chapterFrame.forward*4,mirror.transform.position,"outdoor-mirror-word");
+            VitruvianChecks.Capture(p,marker.transform.position-e.playground.World.door.transform.forward*5,marker.transform.position,"playground-light-word");
+            VitruvianChecks.Capture(p,mirror.transform.position-e.playground.World.chapterFrame.forward*4,mirror.transform.position,"playground-mirror-word");
         }
         public static IEnumerator Revisit(WorldEntry e){
             var a=e.journey.Ascent;
             e.player.Teleport(a.Landing.position+Vector3.up*.4f,a.transform.rotation);
-            yield return Wait.Wait(()=>e.outdoor.IsOutside && !a.Playing,"ordinary upper crossing");
+            yield return Wait.Wait(()=>e.playground.IsOutside && !a.Playing,"ordinary upper crossing");
             Check(a.WhiteAmount==0 && !a.Symbol.gameObject.activeSelf && !e.board.Panel.IsOpen,"revisit skips altar and tutorial");
         }
         public static void RunStars(){
@@ -109,7 +109,7 @@ namespace PuzzleApple.V5.Editor
         static IEnumerator Route(WorldEntry e){
             yield return ChargeDoorChecks.OpenEnding(e);
             var j=e.journey;var d=j.EndingDoor;var a=j.Ascent;var p=e.player;
-            var midpoint=a.transform.TransformPoint(new Vector3(0,a.totalRise*.5f+.1f,a.TopZ-32*a.stepRun));
+            var midpoint=a.transform.TransformPoint(new Vector3(0,a.totalRise*.5f+.1f,Mathf.Lerp(2f,a.TopZ,.5f)));
             p.Teleport(midpoint,a.transform.rotation);yield return new WaitForEndOfFrame();
             Check(a.transform.Cast<Transform>().Count(t=>t.name=="White tread")==64 && Mathf.Abs(a.WhiteAmount-.5f)<.07f,"64 steps and half-white at the physical midpoint");
             var advance=typeof(FirstPersonController).GetMethod("AdvanceMovement",System.Reflection.BindingFlags.NonPublic|System.Reflection.BindingFlags.Instance);
@@ -127,13 +127,13 @@ namespace PuzzleApple.V5.Editor
             Check(a.WhiteAmount==0,"walking down restores indoor view");
             e.board.State.TryAcquireSentence("ascent.world","light world");
             yield return Leave(e);
-            var frame=e.outdoor.World.door.transform;
+            var frame=e.playground.World.door.transform;
             e.player.Teleport(frame.TransformPoint(new Vector3(0,.12f,-.55f)),frame.rotation);yield return null;yield return null;
             p.GetComponent<CharacterController>().Move(frame.forward*1.2f);
-            yield return Wait.Wait(()=>!e.outdoor.IsOutside&&!e.outdoor.Transitioning,"white door returns indoors");
+            yield return Wait.Wait(()=>!e.playground.IsOutside&&!e.playground.Transitioning,"white door returns indoors");
             Check(Vector3.Distance(p.transform.position,d.RoomLanding)<1 && !a.Symbol.gameObject.activeSelf,"room-side return and retained completion");
             yield return Revisit(e);
-            Result="PASS: charged doorway, physical ascent and reversible whiteness, altar click, full white transition, level view, return and ordinary revisit; outdoor activation "+e.outdoor.ActivationMilliseconds.ToString("F1")+" ms";
+            Result="PASS: charged doorway, physical ascent and reversible whiteness, altar click, full white transition, level view, return and ordinary revisit; playground activation "+e.playground.ActivationMilliseconds.ToString("F1")+" ms";
         }
     }
 }

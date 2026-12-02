@@ -107,7 +107,7 @@ namespace PuzzleApple.V5.Editor
         static IEnumerator Exercise(WorldEntry e)
         {
             Check(e.board.State.RequirePeriod, "formal period design");
-            e.OpenWorld(-1); yield return Wait(() => e.room.Opened && !e.Busy, "open Intro");
+            e.OpenWorld(-1); yield return Wait(() => e.room.Opened && !e.Busy, "open ChapterOne");
             yield return MatchTargets(e);
             var b = e.board; var show = e.sentenceRuntime.presentation; var j = e.journey; var p = e.player;
             p.MovementLocked = true;
@@ -151,9 +151,9 @@ namespace PuzzleApple.V5.Editor
                 show.settings = originalSettings;
                 yield return Wait(() => e.chamberLight.Brightness == 1, "effect continues after interruption");
 
-                var all = Space.All | Space.Outdoor | Space.Gallery | Space.Garden | Space.Vitruvian;
+                var all = Space.All | Space.Playground | Space.Gallery | Space.Garden | Space.Vitruvian;
                 foreach (var words in new[] { "negative door", "light move door", "light world", "light light", "light door", "light floor" })
-                    foreach (Space room in new[] { Space.Chamber, Space.FirstPath, Space.SphereRoom, Space.ReturnPath, Space.FarRoom, Space.Ascent, Space.Outdoor, Space.Gallery })
+                    foreach (Space room in new[] { Space.Chamber, Space.FirstPath, Space.SphereRoom, Space.ReturnPath, Space.FarRoom, Space.Ascent, Space.Playground, Space.Gallery })
                         Check(!Resolve(e, Probe(e, words), room, all).HasValue, "current-view policy: " + words + " / " + room);
                 var onDoor = Probe(e, "positive door");
                 Point(Resolve(e, onDoor, Space.FirstPath, all), j.Door.position, "white-door hint");

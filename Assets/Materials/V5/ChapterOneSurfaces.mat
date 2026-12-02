@@ -1,0 +1,2343 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!21 &-8625159377654862159
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: Tread 1 0
+  m_Shader: {fileID: 4800000, guid: cc088f67ea2cf2b4e87864211248ebe1, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords:
+  - _ENVIRONMENTREFLECTIONS_OFF
+  - _SPECULARHIGHLIGHTS_OFF
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: 3000
+  stringTagMap: {}
+  disabledShaderPasses:
+  - MOTIONVECTORS
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _BaseMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _BumpMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _DetailAlbedoMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _DetailMask:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _DetailNormalMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _EmissionMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _HintFloor:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _HintLight:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _HintMove:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _MainTex:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _MetallicGlossMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _MuralNormal:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _OcclusionMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _ParallaxMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _SpecGlossMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - unity_Lightmaps:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - unity_LightmapsInd:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - unity_ShadowMasks:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats:
+    - _AddPrecomputedVelocity: 0
+    - _AlphaClip: 0
+    - _AlphaToMask: 0
+    - _Blend: 0
+    - _BlendModePreserveSpecular: 1
+    - _Brightness: 0
+    - _BumpScale: 1
+    - _ChargeDoorEmission: 0
+    - _ClearCoatMask: 0
+    - _ClearCoatSmoothness: 0
+    - _ClosedWeight: 0
+    - _CoreWidth: 0.008
+    - _CoreWidthPixels: 0.75
+    - _CorridorFill: 0.35
+    - _CorridorLight: 1
+    - _CorridorPureWhite: 1
+    - _Cull: 2
+    - _Cutoff: 0.5
+    - _DarkLevel: 0.006
+    - _DetailAlbedoMapScale: 1
+    - _DetailNormalMapScale: 1
+    - _Dissolve: 1
+    - _DoorBackBrightness: 0
+    - _DoorDiffuseFill: 0
+    - _DoorInset: 0
+    - _DoorLining: 0
+    - _DstBlend: 10
+    - _DstBlendAlpha: 0
+    - _EdgeWidth: 1.25
+    - _EnvironmentReflections: 0
+    - _FrontWhite: 1
+    - _GlossMapScale: 0
+    - _Glossiness: 0
+    - _GlossyReflections: 0
+    - _IsDoorLeaf: 0
+    - _JoinedTread: 0
+    - _LightBandEdge: 0.45
+    - _LightStepBlend: 0
+    - _LightSteps: 4
+    - _LiningShade: 0
+    - _Metallic: 0
+    - _MirrorFrameGlow: 0
+    - _MuralEnabled: 0
+    - _OcclusionStrength: 1
+    - _Parallax: 0.005
+    - _PassageCover: 0
+    - _PassageOpacity: 1
+    - _Plane: 0
+    - _PlatformFloorGlow: 0
+    - _PlatformPathLevel: 1
+    - _PlatformPathWeight: 0
+    - _PlayableFloor: 1
+    - _QueueOffset: 0
+    - _ReceiveShadows: 1
+    - _RoomExitWidth: 0
+    - _SculptureRelief: 0
+    - _SeamCore: 0.09
+    - _Smoothness: 0
+    - _SmoothnessTextureChannel: 0
+    - _SpecularHighlights: 0
+    - _SrcBlend: 5
+    - _SrcBlendAlpha: 1
+    - _StairBlendLength: 3.6
+    - _Surface: 0
+    - _SurfaceMode: 0
+    - _TwoSidedDoor: 0
+    - _UseInkRoomBounds: 0
+    - _WorkflowMode: 1
+    - _XRMotionVectorsPass: 1
+    - _ZWrite: 0
+    m_Colors:
+    - _BaseColor: {r: 1, g: 1, b: 1, a: 1}
+    - _BlackExitSill: {r: 0, g: 0, b: 0, a: 0}
+    - _BracketNotch: {r: 0, g: 0, b: 0, a: 0}
+    - _ChargeDoorEmissionTint: {r: 1, g: 1, b: 1, a: 1}
+    - _Color: {r: 1, g: 1, b: 1, a: 1}
+    - _DoorBackColor: {r: 1, g: 1, b: 1, a: 1}
+    - _EmissionColor: {r: 0, g: 0, b: 0, a: 1}
+    - _FloorColor: {r: 1, g: 1, b: 1, a: 1}
+    - _HandledDoorFloor: {r: 0, g: 0, b: 0, a: 0}
+    - _HandledDoorMouth: {r: 0, g: 0, b: 0, a: 0}
+    - _HingeWallCut: {r: 0, g: 0, b: 0, a: 0}
+    - _InkColor: {r: 0, g: 0, b: 0, a: 1}
+    - _InkDoorway: {r: 0, g: 0, b: 0, a: 0}
+    - _InkRoomMax: {r: 0, g: 0, b: 0, a: 0}
+    - _InkRoomMin: {r: 0, g: 0, b: 0, a: 0}
+    - _InteriorEdgeMax: {r: 0.5, g: 0.5, b: 0.5, a: 0}
+    - _InteriorEdgeMin: {r: -0.5, g: -0.5, b: -0.5, a: 0}
+    - _InteriorNormal: {r: 0, g: 1, b: 0, a: 0}
+    - _InteriorTint: {r: 1, g: 1, b: 1, a: 1}
+    - _NicheFillAnchor: {r: 0, g: 0, b: 0, a: 0}
+    - _PanelSize: {r: 6, g: 0.1, b: 6, a: 0}
+    - _PassageFloorBlend: {r: 0, g: 0, b: 0, a: 0}
+    - _RoomShellInward: {r: 0, g: 0, b: 0, a: 0}
+    - _ShadeColor: {r: 0.72, g: 0.72, b: 0.72, a: 1}
+    - _ShadowColor: {r: 0.41999996, g: 0.41999996, b: 0.41999996, a: 1}
+    - _SpecColor: {r: 0.19999996, g: 0.19999996, b: 0.19999996, a: 1}
+    - _StairBlendAxis: {r: 0, g: 0, b: 1, a: -12.4}
+    - _StairRoomSample: {r: 0, g: 0.95, b: 13.99, a: 1}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1
+--- !u!21 &-8604157333152278937
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: Path edge 0
+  m_Shader: {fileID: 4800000, guid: 8d7df08752ad5fa4ca7b461564072b0d, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs: []
+    m_Ints: []
+    m_Floats:
+    - _FlowSpeed: 0.55
+    - _RepeatLength: 1.2
+    - _Visibility: 1
+    m_Colors:
+    - _Color: {r: 1, g: 1, b: 1, a: 1}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1
+--- !u!21 &-7925272224663692186
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: Charge fill 0
+  m_Shader: {fileID: 4800000, guid: 933532a4fcc9baf4fa0491de14d08ed7, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords:
+  - _EMISSION
+  - _SPECULAR_SETUP
+  m_InvalidKeywords: []
+  m_LightmapFlags: 2
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap:
+    RenderType: Opaque
+  disabledShaderPasses:
+  - MOTIONVECTORS
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _BaseMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _BumpMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _DetailAlbedoMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _DetailMask:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _DetailNormalMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _EmissionMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _MainTex:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _MetallicGlossMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _OcclusionMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _ParallaxMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _SpecGlossMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - unity_Lightmaps:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - unity_LightmapsInd:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - unity_ShadowMasks:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats:
+    - _AddPrecomputedVelocity: 0
+    - _AlphaClip: 0
+    - _AlphaToMask: 0
+    - _Blend: 0
+    - _BlendModePreserveSpecular: 1
+    - _BumpScale: 1
+    - _ClearCoatMask: 0
+    - _ClearCoatSmoothness: 0
+    - _Cull: 2
+    - _Cutoff: 0.5
+    - _DetailAlbedoMapScale: 1
+    - _DetailNormalMapScale: 1
+    - _DstBlend: 0
+    - _DstBlendAlpha: 0
+    - _EnvironmentReflections: 1
+    - _GlossMapScale: 0
+    - _Glossiness: 0
+    - _GlossyReflections: 0
+    - _Metallic: 0
+    - _OcclusionStrength: 1
+    - _Parallax: 0.005
+    - _QueueOffset: 0
+    - _ReceiveShadows: 1
+    - _Smoothness: 0.25
+    - _SmoothnessTextureChannel: 0
+    - _SpecularHighlights: 1
+    - _SrcBlend: 1
+    - _SrcBlendAlpha: 1
+    - _Surface: 0
+    - _WorkflowMode: 0
+    - _XRMotionVectorsPass: 1
+    - _ZWrite: 1
+    m_Colors:
+    - _BaseColor: {r: 1, g: 1, b: 1, a: 1}
+    - _Color: {r: 1, g: 1, b: 1, a: 1}
+    - _EmissionColor: {r: 1.2, g: 1.2, b: 1.2, a: 1.2}
+    - _SpecColor: {r: 0.04, g: 0.04, b: 0.04, a: 1}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1
+--- !u!21 &-5238227673157512735
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: Charge fill 0
+  m_Shader: {fileID: 4800000, guid: 933532a4fcc9baf4fa0491de14d08ed7, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords:
+  - _EMISSION
+  - _SPECULAR_SETUP
+  m_InvalidKeywords: []
+  m_LightmapFlags: 2
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap:
+    RenderType: Opaque
+  disabledShaderPasses:
+  - MOTIONVECTORS
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _BaseMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _BumpMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _DetailAlbedoMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _DetailMask:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _DetailNormalMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _EmissionMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _MainTex:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _MetallicGlossMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _OcclusionMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _ParallaxMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _SpecGlossMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - unity_Lightmaps:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - unity_LightmapsInd:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - unity_ShadowMasks:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats:
+    - _AddPrecomputedVelocity: 0
+    - _AlphaClip: 0
+    - _AlphaToMask: 0
+    - _Blend: 0
+    - _BlendModePreserveSpecular: 1
+    - _BumpScale: 1
+    - _ClearCoatMask: 0
+    - _ClearCoatSmoothness: 0
+    - _Cull: 2
+    - _Cutoff: 0.5
+    - _DetailAlbedoMapScale: 1
+    - _DetailNormalMapScale: 1
+    - _DstBlend: 0
+    - _DstBlendAlpha: 0
+    - _EnvironmentReflections: 1
+    - _GlossMapScale: 0
+    - _Glossiness: 0
+    - _GlossyReflections: 0
+    - _Metallic: 0
+    - _OcclusionStrength: 1
+    - _Parallax: 0.005
+    - _QueueOffset: 0
+    - _ReceiveShadows: 1
+    - _Smoothness: 0.25
+    - _SmoothnessTextureChannel: 0
+    - _SpecularHighlights: 1
+    - _SrcBlend: 1
+    - _SrcBlendAlpha: 1
+    - _Surface: 0
+    - _WorkflowMode: 0
+    - _XRMotionVectorsPass: 1
+    - _ZWrite: 1
+    m_Colors:
+    - _BaseColor: {r: 1, g: 1, b: 1, a: 1}
+    - _Color: {r: 1, g: 1, b: 1, a: 1}
+    - _EmissionColor: {r: 1.2, g: 1.2, b: 1.2, a: 1.2}
+    - _SpecColor: {r: 0.04, g: 0.04, b: 0.04, a: 1}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1
+--- !u!21 &-4701751736560366429
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: Passage upright 0
+  m_Shader: {fileID: 4800000, guid: 8d7df08752ad5fa4ca7b461564072b0d, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs: []
+    m_Ints: []
+    m_Floats:
+    - _FlowSpeed: 0.55
+    - _RepeatLength: 1.2
+    - _Visibility: 0
+    m_Colors:
+    - _Color: {r: 1, g: 1, b: 1, a: 1}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1
+--- !u!21 &-3354322823373182305
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: Sculpted light 0
+  m_Shader: {fileID: 4800000, guid: 1216618fefac4c646bc418d33f71ba58, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _Mask:
+        m_Texture: {fileID: 2800000, guid: e1825a5d21674aae9668bccbb4ba35a5, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats:
+    - _MaskScale: 1.1111112
+    m_Colors:
+    - _Edge: {r: 0.035, g: 0.035, b: 0.035, a: 1}
+    - _Face: {r: 1, g: 1, b: 1, a: 1}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1
+--- !u!21 &-2689922235414865478
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: Charge fill 0
+  m_Shader: {fileID: 4800000, guid: 933532a4fcc9baf4fa0491de14d08ed7, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords:
+  - _EMISSION
+  - _SPECULAR_SETUP
+  m_InvalidKeywords: []
+  m_LightmapFlags: 2
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap:
+    RenderType: Opaque
+  disabledShaderPasses:
+  - MOTIONVECTORS
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _BaseMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _BumpMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _DetailAlbedoMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _DetailMask:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _DetailNormalMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _EmissionMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _MainTex:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _MetallicGlossMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _OcclusionMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _ParallaxMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _SpecGlossMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - unity_Lightmaps:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - unity_LightmapsInd:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - unity_ShadowMasks:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats:
+    - _AddPrecomputedVelocity: 0
+    - _AlphaClip: 0
+    - _AlphaToMask: 0
+    - _Blend: 0
+    - _BlendModePreserveSpecular: 1
+    - _BumpScale: 1
+    - _ClearCoatMask: 0
+    - _ClearCoatSmoothness: 0
+    - _Cull: 2
+    - _Cutoff: 0.5
+    - _DetailAlbedoMapScale: 1
+    - _DetailNormalMapScale: 1
+    - _DstBlend: 0
+    - _DstBlendAlpha: 0
+    - _EnvironmentReflections: 1
+    - _GlossMapScale: 0
+    - _Glossiness: 0
+    - _GlossyReflections: 0
+    - _Metallic: 0
+    - _OcclusionStrength: 1
+    - _Parallax: 0.005
+    - _QueueOffset: 0
+    - _ReceiveShadows: 1
+    - _Smoothness: 0.25
+    - _SmoothnessTextureChannel: 0
+    - _SpecularHighlights: 1
+    - _SrcBlend: 1
+    - _SrcBlendAlpha: 1
+    - _Surface: 0
+    - _WorkflowMode: 0
+    - _XRMotionVectorsPass: 1
+    - _ZWrite: 1
+    m_Colors:
+    - _BaseColor: {r: 1, g: 1, b: 1, a: 1}
+    - _Color: {r: 1, g: 1, b: 1, a: 1}
+    - _EmissionColor: {r: 1.2, g: 1.2, b: 1.2, a: 1.2}
+    - _SpecColor: {r: 0.04, g: 0.04, b: 0.04, a: 1}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1
+--- !u!21 &-2192982916672656868
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: Path edge 0
+  m_Shader: {fileID: 4800000, guid: 8d7df08752ad5fa4ca7b461564072b0d, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs: []
+    m_Ints: []
+    m_Floats:
+    - _FlowSpeed: 0.55
+    - _RepeatLength: 1.2
+    - _Visibility: 1
+    m_Colors:
+    - _Color: {r: 1, g: 1, b: 1, a: 1}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1
+--- !u!21 &-2165532113310691361
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: Passage upright 0
+  m_Shader: {fileID: 4800000, guid: 8d7df08752ad5fa4ca7b461564072b0d, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs: []
+    m_Ints: []
+    m_Floats:
+    - _FlowSpeed: 0.55
+    - _RepeatLength: 1.2
+    - _Visibility: 0
+    m_Colors:
+    - _Color: {r: 1, g: 1, b: 1, a: 1}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1
+--- !u!21 &-1585750311123440089
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: Passage upright 0
+  m_Shader: {fileID: 4800000, guid: 8d7df08752ad5fa4ca7b461564072b0d, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs: []
+    m_Ints: []
+    m_Floats:
+    - _FlowSpeed: 0.55
+    - _RepeatLength: 1.2
+    - _Visibility: 1
+    m_Colors:
+    - _Color: {r: 1, g: 1, b: 1, a: 1}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1
+--- !u!21 &-545028269467453990
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: Move tutorial Sphere 0
+  m_Shader: {fileID: 4800000, guid: 933532a4fcc9baf4fa0491de14d08ed7, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords:
+  - _EMISSION
+  - _ENVIRONMENTREFLECTIONS_OFF
+  - _SPECULARHIGHLIGHTS_OFF
+  - _SPECULAR_SETUP
+  m_InvalidKeywords: []
+  m_LightmapFlags: 6
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap:
+    RenderType: Opaque
+  disabledShaderPasses:
+  - MOTIONVECTORS
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _BaseMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _BumpMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _DetailAlbedoMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _DetailMask:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _DetailNormalMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _EmissionMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _MainTex:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _MetallicGlossMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _OcclusionMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _ParallaxMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _SpecGlossMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - unity_Lightmaps:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - unity_LightmapsInd:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - unity_ShadowMasks:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats:
+    - _AddPrecomputedVelocity: 0
+    - _AlphaClip: 0
+    - _AlphaToMask: 0
+    - _Blend: 0
+    - _BlendModePreserveSpecular: 1
+    - _BumpScale: 1
+    - _ClearCoatMask: 0
+    - _ClearCoatSmoothness: 0
+    - _Cull: 2
+    - _Cutoff: 0.5
+    - _DetailAlbedoMapScale: 1
+    - _DetailNormalMapScale: 1
+    - _DstBlend: 0
+    - _DstBlendAlpha: 0
+    - _EnvironmentReflections: 0
+    - _GlossMapScale: 0
+    - _Glossiness: 0
+    - _GlossyReflections: 0
+    - _Metallic: 0
+    - _OcclusionStrength: 1
+    - _Parallax: 0.005
+    - _QueueOffset: 0
+    - _ReceiveShadows: 1
+    - _Smoothness: 0.25
+    - _SmoothnessTextureChannel: 0
+    - _SpecularHighlights: 0
+    - _SrcBlend: 1
+    - _SrcBlendAlpha: 1
+    - _Surface: 0
+    - _WorkflowMode: 0
+    - _XRMotionVectorsPass: 1
+    - _ZWrite: 1
+    m_Colors:
+    - _BaseColor: {r: 0.12, g: 0.12, b: 0.12, a: 1}
+    - _Color: {r: 0.11999995, g: 0.11999995, b: 0.11999995, a: 1}
+    - _EmissionColor: {r: 0, g: 0, b: 0, a: 0}
+    - _SpecColor: {r: 0.04, g: 0.04, b: 0.04, a: 1}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1
+--- !u!21 &-487698344883243989
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: Doorway floor 0
+  m_Shader: {fileID: 4800000, guid: cc088f67ea2cf2b4e87864211248ebe1, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses:
+  - DepthNormals
+  - DepthOnly
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _BaseMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _HintFloor:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _HintLight:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _HintMove:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _MuralNormal:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats:
+    - _Brightness: 1
+    - _BumpScale: 1
+    - _ChargeDoorEmission: 0
+    - _ClosedWeight: 0
+    - _CoreWidth: 0.008
+    - _CoreWidthPixels: 0.75
+    - _CorridorFill: 0.35
+    - _CorridorLight: 1
+    - _CorridorPureWhite: 0
+    - _Cull: 2
+    - _Cutoff: 0.5
+    - _DarkLevel: 0.006
+    - _Dissolve: 0
+    - _DoorBackBrightness: 0
+    - _DoorDiffuseFill: 0
+    - _DoorInset: 0
+    - _DoorLining: 0
+    - _DstBlend: 0
+    - _EdgeWidth: 1.25
+    - _FrontWhite: 1
+    - _IsDoorLeaf: 0
+    - _JoinedTread: 0
+    - _LightBandEdge: 0.45
+    - _LightStepBlend: 0
+    - _LightSteps: 4
+    - _LiningShade: 0
+    - _Metallic: 0
+    - _MirrorFrameGlow: 0
+    - _MuralEnabled: 0
+    - _OcclusionStrength: 1
+    - _PassageCover: 0
+    - _PassageOpacity: 1
+    - _Plane: 0
+    - _PlatformFloorGlow: 0
+    - _PlatformPathLevel: 1
+    - _PlatformPathWeight: 0
+    - _PlayableFloor: 0
+    - _RoomExitWidth: 3.6
+    - _SculptureRelief: 0
+    - _SeamCore: 0.09
+    - _Smoothness: 0
+    - _SrcBlend: 1
+    - _StairBlendLength: 0
+    - _Surface: 0
+    - _SurfaceMode: 2
+    - _TwoSidedDoor: 0
+    - _UseInkRoomBounds: 0
+    - _ZWrite: 1
+    m_Colors:
+    - _BaseColor: {r: 1, g: 1, b: 1, a: 1}
+    - _BlackExitSill: {r: 0, g: 0, b: 0, a: 0}
+    - _BracketNotch: {r: 0, g: 0, b: 0, a: 0}
+    - _ChargeDoorEmissionTint: {r: 1, g: 1, b: 1, a: 1}
+    - _DoorBackColor: {r: 1, g: 1, b: 1, a: 1}
+    - _FloorColor: {r: 1, g: 1, b: 1, a: 1}
+    - _HandledDoorFloor: {r: 0, g: 0, b: 0, a: 0}
+    - _HandledDoorMouth: {r: 0, g: 0, b: 0, a: 0}
+    - _HingeWallCut: {r: 0, g: 0, b: 0, a: 0}
+    - _InkColor: {r: 0, g: 0, b: 0, a: 1}
+    - _InkDoorway: {r: 0, g: 0, b: 0, a: 0}
+    - _InkRoomMax: {r: 0, g: 0, b: 0, a: 0}
+    - _InkRoomMin: {r: 0, g: 0, b: 0, a: 0}
+    - _InteriorEdgeMax: {r: 0.5, g: 0.5, b: 0.5, a: 0}
+    - _InteriorEdgeMin: {r: -0.5, g: -0.5, b: -0.5, a: 0}
+    - _InteriorNormal: {r: 0, g: 1, b: 0, a: 0}
+    - _InteriorTint: {r: 1, g: 1, b: 1, a: 1}
+    - _NicheFillAnchor: {r: 0, g: 0, b: 0, a: 0}
+    - _PanelSize: {r: 6, g: 0.1, b: 6, a: 0}
+    - _PassageFloorBlend: {r: 0, g: 0, b: 0, a: 0}
+    - _RoomShellInward: {r: 0, g: 0, b: 0, a: 0}
+    - _ShadeColor: {r: 0.72, g: 0.72, b: 0.72, a: 1}
+    - _ShadowColor: {r: 0.41999996, g: 0.41999996, b: 0.41999996, a: 1}
+    - _SpecColor: {r: 0.19999996, g: 0.19999996, b: 0.19999996, a: 1}
+    - _StairBlendAxis: {r: 0, g: 0, b: 0, a: 0}
+    - _StairRoomSample: {r: 0, g: 0, b: 0, a: 0}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1
+--- !u!21 &-62255765187903800
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: Room far wall 0
+  m_Shader: {fileID: 4800000, guid: cc088f67ea2cf2b4e87864211248ebe1, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses:
+  - DepthNormals
+  - DepthOnly
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _BaseMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _HintFloor:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _HintLight:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _HintMove:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _MuralNormal:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats:
+    - _Brightness: 1
+    - _BumpScale: 1
+    - _ChargeDoorEmission: 0
+    - _ClosedWeight: 0
+    - _CoreWidth: 0.008
+    - _CoreWidthPixels: 0.75
+    - _CorridorFill: 0.35
+    - _CorridorLight: 1
+    - _CorridorPureWhite: 0
+    - _Cull: 2
+    - _Cutoff: 0.5
+    - _DarkLevel: 0.006
+    - _Dissolve: 0
+    - _DoorBackBrightness: 0
+    - _DoorDiffuseFill: 0
+    - _DoorInset: 0
+    - _DoorLining: 0
+    - _DstBlend: 0
+    - _EdgeWidth: 1.25
+    - _FrontWhite: 1
+    - _IsDoorLeaf: 0
+    - _JoinedTread: 0
+    - _LightBandEdge: 0.45
+    - _LightStepBlend: 0
+    - _LightSteps: 4
+    - _LiningShade: 0
+    - _Metallic: 0
+    - _MirrorFrameGlow: 0
+    - _MuralEnabled: 0
+    - _OcclusionStrength: 1
+    - _PassageCover: 0
+    - _PassageOpacity: 1
+    - _Plane: 1
+    - _PlatformFloorGlow: 0
+    - _PlatformPathLevel: 1
+    - _PlatformPathWeight: 0
+    - _PlayableFloor: 0
+    - _RoomExitWidth: 3.6
+    - _SculptureRelief: 0
+    - _SeamCore: 0.09
+    - _Smoothness: 0
+    - _SrcBlend: 1
+    - _StairBlendLength: 0
+    - _Surface: 0
+    - _SurfaceMode: 2
+    - _TwoSidedDoor: 0
+    - _UseInkRoomBounds: 0
+    - _ZWrite: 1
+    m_Colors:
+    - _BaseColor: {r: 1, g: 1, b: 1, a: 1}
+    - _BlackExitSill: {r: 0, g: 0, b: 0, a: 0}
+    - _BracketNotch: {r: 0, g: 0, b: 0, a: 0}
+    - _ChargeDoorEmissionTint: {r: 1, g: 1, b: 1, a: 1}
+    - _DoorBackColor: {r: 1, g: 1, b: 1, a: 1}
+    - _FloorColor: {r: 1, g: 1, b: 1, a: 1}
+    - _HandledDoorFloor: {r: 0, g: 0, b: 0, a: 0}
+    - _HandledDoorMouth: {r: 0, g: 0, b: 0, a: 0}
+    - _HingeWallCut: {r: 0, g: 0, b: 0, a: 0}
+    - _InkColor: {r: 0, g: 0, b: 0, a: 1}
+    - _InkDoorway: {r: 0, g: 0, b: 0, a: 0}
+    - _InkRoomMax: {r: 0, g: 0, b: 0, a: 0}
+    - _InkRoomMin: {r: 0, g: 0, b: 0, a: 0}
+    - _InteriorEdgeMax: {r: 0.5, g: 0.5, b: 0.5, a: 0}
+    - _InteriorEdgeMin: {r: -0.5, g: -0.5, b: -0.5, a: 0}
+    - _InteriorNormal: {r: 0, g: 1, b: 0, a: 0}
+    - _InteriorTint: {r: 1, g: 1, b: 1, a: 1}
+    - _NicheFillAnchor: {r: 0, g: 0, b: 0, a: 0}
+    - _PanelSize: {r: 6, g: 0.1, b: 6, a: 0}
+    - _PassageFloorBlend: {r: 0, g: 0, b: 0, a: 0}
+    - _RoomShellInward: {r: 0, g: 0, b: 0, a: 0}
+    - _ShadeColor: {r: 0.72, g: 0.72, b: 0.72, a: 1}
+    - _ShadowColor: {r: 0.41999996, g: 0.41999996, b: 0.41999996, a: 1}
+    - _SpecColor: {r: 0.19999996, g: 0.19999996, b: 0.19999996, a: 1}
+    - _StairBlendAxis: {r: 0, g: 0, b: 0, a: 0}
+    - _StairRoomSample: {r: 0, g: 0, b: 0, a: 0}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1
+--- !u!21 &2100000
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: ChapterOneSurfaces
+  m_Shader: {fileID: 4800000, guid: 2e6025b534985bd429469619530d9fc8, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs: []
+    m_Ints: []
+    m_Floats:
+    - _Emission: 0.32
+    - _InkPixels: 1.8
+    - _WalkableTread: 0
+    m_Colors:
+    - _TreadNeighbours: {r: 0, g: 0, b: 0, a: 0}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1
+--- !u!21 &1695512174037641807
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: Room ceiling 0
+  m_Shader: {fileID: 4800000, guid: cc088f67ea2cf2b4e87864211248ebe1, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses:
+  - DepthNormals
+  - DepthOnly
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _BaseMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _HintFloor:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _HintLight:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _HintMove:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _MuralNormal:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats:
+    - _Brightness: 1
+    - _BumpScale: 1
+    - _ChargeDoorEmission: 0
+    - _ClosedWeight: 0
+    - _CoreWidth: 0.008
+    - _CoreWidthPixels: 0.75
+    - _CorridorFill: 0.35
+    - _CorridorLight: 1
+    - _CorridorPureWhite: 0
+    - _Cull: 2
+    - _Cutoff: 0.5
+    - _DarkLevel: 0.006
+    - _Dissolve: 0
+    - _DoorBackBrightness: 0
+    - _DoorDiffuseFill: 0
+    - _DoorInset: 0
+    - _DoorLining: 0
+    - _DstBlend: 0
+    - _EdgeWidth: 1.25
+    - _FrontWhite: 1
+    - _IsDoorLeaf: 0
+    - _JoinedTread: 0
+    - _LightBandEdge: 0.45
+    - _LightStepBlend: 0
+    - _LightSteps: 4
+    - _LiningShade: 0
+    - _Metallic: 0
+    - _MirrorFrameGlow: 0
+    - _MuralEnabled: 0
+    - _OcclusionStrength: 1
+    - _PassageCover: 0
+    - _PassageOpacity: 1
+    - _Plane: 0
+    - _PlatformFloorGlow: 0
+    - _PlatformPathLevel: 1
+    - _PlatformPathWeight: 0
+    - _PlayableFloor: 0
+    - _RoomExitWidth: 3.6
+    - _SculptureRelief: 0
+    - _SeamCore: 0.09
+    - _Smoothness: 0
+    - _SrcBlend: 1
+    - _StairBlendLength: 0
+    - _Surface: 0
+    - _SurfaceMode: 2
+    - _TwoSidedDoor: 0
+    - _UseInkRoomBounds: 0
+    - _ZWrite: 1
+    m_Colors:
+    - _BaseColor: {r: 1, g: 1, b: 1, a: 1}
+    - _BlackExitSill: {r: 0, g: 0, b: 0, a: 0}
+    - _BracketNotch: {r: 0, g: 0, b: 0, a: 0}
+    - _ChargeDoorEmissionTint: {r: 1, g: 1, b: 1, a: 1}
+    - _DoorBackColor: {r: 1, g: 1, b: 1, a: 1}
+    - _FloorColor: {r: 1, g: 1, b: 1, a: 1}
+    - _HandledDoorFloor: {r: 0, g: 0, b: 0, a: 0}
+    - _HandledDoorMouth: {r: 0, g: 0, b: 0, a: 0}
+    - _HingeWallCut: {r: 0, g: 0, b: 0, a: 0}
+    - _InkColor: {r: 0, g: 0, b: 0, a: 1}
+    - _InkDoorway: {r: 0, g: 0, b: 0, a: 0}
+    - _InkRoomMax: {r: 0, g: 0, b: 0, a: 0}
+    - _InkRoomMin: {r: 0, g: 0, b: 0, a: 0}
+    - _InteriorEdgeMax: {r: 0.5, g: 0.5, b: 0.5, a: 0}
+    - _InteriorEdgeMin: {r: -0.5, g: -0.5, b: -0.5, a: 0}
+    - _InteriorNormal: {r: 0, g: 1, b: 0, a: 0}
+    - _InteriorTint: {r: 1, g: 1, b: 1, a: 1}
+    - _NicheFillAnchor: {r: 0, g: 0, b: 0, a: 0}
+    - _PanelSize: {r: 6, g: 0.1, b: 6, a: 0}
+    - _PassageFloorBlend: {r: 0, g: 0, b: 0, a: 0}
+    - _RoomShellInward: {r: 0, g: 0, b: 0, a: 0}
+    - _ShadeColor: {r: 0.72, g: 0.72, b: 0.72, a: 1}
+    - _ShadowColor: {r: 0.41999996, g: 0.41999996, b: 0.41999996, a: 1}
+    - _SpecColor: {r: 0.19999996, g: 0.19999996, b: 0.19999996, a: 1}
+    - _StairBlendAxis: {r: 0, g: 0, b: 0, a: 0}
+    - _StairRoomSample: {r: 0, g: 0, b: 0, a: 0}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1
+--- !u!21 &1956658247509599399
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: Approach walkway 0
+  m_Shader: {fileID: 4800000, guid: cc088f67ea2cf2b4e87864211248ebe1, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses:
+  - MOTIONVECTORS
+  - DepthNormals
+  - DepthOnly
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _BaseMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _HintFloor:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _HintLight:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _HintMove:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _MainTex:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _MuralNormal:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats:
+    - _AddPrecomputedVelocity: 0
+    - _AlphaClip: 0
+    - _AlphaToMask: 0
+    - _Blend: 0
+    - _BlendOp: 0
+    - _Brightness: 0
+    - _BumpScale: 1
+    - _ChargeDoorEmission: 0
+    - _ClosedWeight: 0
+    - _CoreWidth: 0.008
+    - _CoreWidthPixels: 0.75
+    - _CorridorFill: 0.35
+    - _CorridorLight: 1
+    - _CorridorPureWhite: 0
+    - _Cull: 2
+    - _Cutoff: 0.5
+    - _DarkLevel: 0.006
+    - _Dissolve: 0
+    - _DoorBackBrightness: 0
+    - _DoorDiffuseFill: 0
+    - _DoorInset: 0
+    - _DoorLining: 0
+    - _DstBlend: 0
+    - _DstBlendAlpha: 0
+    - _EdgeWidth: 1.25
+    - _FrontWhite: 1
+    - _IsDoorLeaf: 0
+    - _JoinedTread: 0
+    - _LightBandEdge: 0.45
+    - _LightStepBlend: 0
+    - _LightSteps: 4
+    - _LiningShade: 0
+    - _Metallic: 0
+    - _MirrorFrameGlow: 0
+    - _MuralEnabled: 0
+    - _OcclusionStrength: 1
+    - _PassageCover: 0
+    - _PassageOpacity: 1
+    - _Plane: 0
+    - _PlatformFloorGlow: 0
+    - _PlatformPathLevel: 1
+    - _PlatformPathWeight: 0
+    - _PlayableFloor: 0
+    - _QueueOffset: 0
+    - _RoomExitWidth: 0
+    - _SampleGI: 0
+    - _SculptureRelief: 0
+    - _SeamCore: 0.09
+    - _Smoothness: 0
+    - _SrcBlend: 1
+    - _SrcBlendAlpha: 1
+    - _StairBlendLength: 0
+    - _Surface: 0
+    - _SurfaceMode: 1
+    - _TwoSidedDoor: 0
+    - _UseInkRoomBounds: 0
+    - _XRMotionVectorsPass: 1
+    - _ZWrite: 1
+    m_Colors:
+    - _BaseColor: {r: 1, g: 1, b: 1, a: 1}
+    - _BlackExitSill: {r: 0, g: 0, b: 0, a: 0}
+    - _BracketNotch: {r: 0, g: 0, b: 0, a: 0}
+    - _ChargeDoorEmissionTint: {r: 1, g: 1, b: 1, a: 1}
+    - _Color: {r: 1, g: 1, b: 1, a: 1}
+    - _DoorBackColor: {r: 1, g: 1, b: 1, a: 1}
+    - _FloorColor: {r: 1, g: 1, b: 1, a: 1}
+    - _HandledDoorFloor: {r: 0, g: 0, b: 0, a: 0}
+    - _HandledDoorMouth: {r: 0, g: 0, b: 0, a: 0}
+    - _HingeWallCut: {r: 0, g: 0, b: 0, a: 0}
+    - _InkColor: {r: 0, g: 0, b: 0, a: 1}
+    - _InkDoorway: {r: 0, g: 0, b: 0, a: 0}
+    - _InkRoomMax: {r: 0, g: 0, b: 0, a: 0}
+    - _InkRoomMin: {r: 0, g: 0, b: 0, a: 0}
+    - _InteriorEdgeMax: {r: 0.5, g: 0.5, b: 0.5, a: 0}
+    - _InteriorEdgeMin: {r: -0.5, g: -0.5, b: -0.5, a: 0}
+    - _InteriorNormal: {r: 0, g: 1, b: 0, a: 0}
+    - _InteriorTint: {r: 1, g: 1, b: 1, a: 1}
+    - _NicheFillAnchor: {r: 0, g: 0, b: 0, a: 0}
+    - _PanelSize: {r: 6, g: 0.1, b: 6, a: 0}
+    - _PassageFloorBlend: {r: 0, g: 0, b: 17.649994, a: 0.3}
+    - _RoomShellInward: {r: 0, g: 0, b: 0, a: 0}
+    - _ShadeColor: {r: 0.72, g: 0.72, b: 0.72, a: 1}
+    - _ShadowColor: {r: 0.42, g: 0.42, b: 0.42, a: 1}
+    - _SpecColor: {r: 0.19999996, g: 0.19999996, b: 0.19999996, a: 1}
+    - _StairBlendAxis: {r: 0, g: 0, b: 0, a: 0}
+    - _StairRoomSample: {r: 0, g: 0, b: 0, a: 0}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1
+--- !u!21 &2129290683251947953
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: Door wall 0
+  m_Shader: {fileID: 4800000, guid: cc088f67ea2cf2b4e87864211248ebe1, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses:
+  - DepthNormals
+  - DepthOnly
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _BaseMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _HintFloor:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _HintLight:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _HintMove:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _MuralNormal:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats:
+    - _Brightness: 1
+    - _BumpScale: 1
+    - _ChargeDoorEmission: 0
+    - _ClosedWeight: 0
+    - _CoreWidth: 0.008
+    - _CoreWidthPixels: 0.75
+    - _CorridorFill: 0.35
+    - _CorridorLight: 1
+    - _CorridorPureWhite: 0
+    - _Cull: 2
+    - _Cutoff: 0.5
+    - _DarkLevel: 0.006
+    - _Dissolve: 0
+    - _DoorBackBrightness: 0
+    - _DoorDiffuseFill: 0
+    - _DoorInset: 0
+    - _DoorLining: 0
+    - _DstBlend: 0
+    - _EdgeWidth: 1.25
+    - _FrontWhite: 1
+    - _IsDoorLeaf: 0
+    - _JoinedTread: 0
+    - _LightBandEdge: 0.45
+    - _LightStepBlend: 0
+    - _LightSteps: 4
+    - _LiningShade: 0
+    - _Metallic: 0
+    - _MirrorFrameGlow: 0
+    - _MuralEnabled: 0
+    - _OcclusionStrength: 1
+    - _PassageCover: 0
+    - _PassageOpacity: 1
+    - _Plane: 1
+    - _PlatformFloorGlow: 0
+    - _PlatformPathLevel: 1
+    - _PlatformPathWeight: 0
+    - _PlayableFloor: 0
+    - _RoomExitWidth: 3.6
+    - _SculptureRelief: 0
+    - _SeamCore: 0.09
+    - _Smoothness: 0
+    - _SrcBlend: 1
+    - _StairBlendLength: 0
+    - _Surface: 0
+    - _SurfaceMode: 2
+    - _TwoSidedDoor: 0
+    - _UseInkRoomBounds: 0
+    - _ZWrite: 1
+    m_Colors:
+    - _BaseColor: {r: 1, g: 1, b: 1, a: 1}
+    - _BlackExitSill: {r: 0, g: 0, b: 0, a: 0}
+    - _BracketNotch: {r: 0, g: 0, b: 0, a: 0}
+    - _ChargeDoorEmissionTint: {r: 1, g: 1, b: 1, a: 1}
+    - _DoorBackColor: {r: 1, g: 1, b: 1, a: 1}
+    - _FloorColor: {r: 1, g: 1, b: 1, a: 1}
+    - _HandledDoorFloor: {r: 0, g: 0, b: 0, a: 0}
+    - _HandledDoorMouth: {r: 0, g: 0, b: 0, a: 0}
+    - _HingeWallCut: {r: 0, g: 0, b: 0, a: 0}
+    - _InkColor: {r: 0, g: 0, b: 0, a: 1}
+    - _InkDoorway: {r: 0, g: 0, b: 0, a: 0}
+    - _InkRoomMax: {r: 0, g: 0, b: 0, a: 0}
+    - _InkRoomMin: {r: 0, g: 0, b: 0, a: 0}
+    - _InteriorEdgeMax: {r: 0.5, g: 0.5, b: 0.5, a: 0}
+    - _InteriorEdgeMin: {r: -0.5, g: -0.5, b: -0.5, a: 0}
+    - _InteriorNormal: {r: 0, g: 1, b: 0, a: 0}
+    - _InteriorTint: {r: 1, g: 1, b: 1, a: 1}
+    - _NicheFillAnchor: {r: 0, g: 0, b: 0, a: 0}
+    - _PanelSize: {r: 6, g: 0.1, b: 6, a: 0}
+    - _PassageFloorBlend: {r: 0, g: 0, b: 0, a: 0}
+    - _RoomShellInward: {r: 0, g: 0, b: 0, a: 0}
+    - _ShadeColor: {r: 0.72, g: 0.72, b: 0.72, a: 1}
+    - _ShadowColor: {r: 0.41999996, g: 0.41999996, b: 0.41999996, a: 1}
+    - _SpecColor: {r: 0.19999996, g: 0.19999996, b: 0.19999996, a: 1}
+    - _StairBlendAxis: {r: 0, g: 0, b: 0, a: 0}
+    - _StairRoomSample: {r: 0, g: 0, b: 0, a: 0}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1
+--- !u!21 &2892299861208714328
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: Charge fill 0
+  m_Shader: {fileID: 4800000, guid: 933532a4fcc9baf4fa0491de14d08ed7, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords:
+  - _EMISSION
+  - _SPECULAR_SETUP
+  m_InvalidKeywords: []
+  m_LightmapFlags: 2
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap:
+    RenderType: Opaque
+  disabledShaderPasses:
+  - MOTIONVECTORS
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _BaseMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _BumpMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _DetailAlbedoMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _DetailMask:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _DetailNormalMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _EmissionMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _MainTex:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _MetallicGlossMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _OcclusionMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _ParallaxMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _SpecGlossMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - unity_Lightmaps:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - unity_LightmapsInd:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - unity_ShadowMasks:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats:
+    - _AddPrecomputedVelocity: 0
+    - _AlphaClip: 0
+    - _AlphaToMask: 0
+    - _Blend: 0
+    - _BlendModePreserveSpecular: 1
+    - _BumpScale: 1
+    - _ClearCoatMask: 0
+    - _ClearCoatSmoothness: 0
+    - _Cull: 2
+    - _Cutoff: 0.5
+    - _DetailAlbedoMapScale: 1
+    - _DetailNormalMapScale: 1
+    - _DstBlend: 0
+    - _DstBlendAlpha: 0
+    - _EnvironmentReflections: 1
+    - _GlossMapScale: 0
+    - _Glossiness: 0
+    - _GlossyReflections: 0
+    - _Metallic: 0
+    - _OcclusionStrength: 1
+    - _Parallax: 0.005
+    - _QueueOffset: 0
+    - _ReceiveShadows: 1
+    - _Smoothness: 0.25
+    - _SmoothnessTextureChannel: 0
+    - _SpecularHighlights: 1
+    - _SrcBlend: 1
+    - _SrcBlendAlpha: 1
+    - _Surface: 0
+    - _WorkflowMode: 0
+    - _XRMotionVectorsPass: 1
+    - _ZWrite: 1
+    m_Colors:
+    - _BaseColor: {r: 1, g: 1, b: 1, a: 1}
+    - _Color: {r: 1, g: 1, b: 1, a: 1}
+    - _EmissionColor: {r: 1.2, g: 1.2, b: 1.2, a: 1.2}
+    - _SpecColor: {r: 0.04, g: 0.04, b: 0.04, a: 1}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1
+--- !u!21 &4822085578118128351
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: Carved light 0
+  m_Shader: {fileID: 4800000, guid: 7310a6cfd81bf0d4b8a892b36e8aa6ed, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _MainTex:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats:
+    - _ExposureGain: 1
+    m_Colors:
+    - _GlyphEmission: {r: 0, g: 0, b: 0, a: 0}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1
+--- !u!21 &5598533778447264374
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: Room side wall 0
+  m_Shader: {fileID: 4800000, guid: cc088f67ea2cf2b4e87864211248ebe1, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses:
+  - DepthNormals
+  - DepthOnly
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _BaseMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _HintFloor:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _HintLight:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _HintMove:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _MuralNormal:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats:
+    - _Brightness: 1
+    - _BumpScale: 1
+    - _ChargeDoorEmission: 0
+    - _ClosedWeight: 0
+    - _CoreWidth: 0.008
+    - _CoreWidthPixels: 0.75
+    - _CorridorFill: 0.35
+    - _CorridorLight: 1
+    - _CorridorPureWhite: 0
+    - _Cull: 2
+    - _Cutoff: 0.5
+    - _DarkLevel: 0.006
+    - _Dissolve: 0
+    - _DoorBackBrightness: 0
+    - _DoorDiffuseFill: 0
+    - _DoorInset: 0
+    - _DoorLining: 0
+    - _DstBlend: 0
+    - _EdgeWidth: 1.25
+    - _FrontWhite: 1
+    - _IsDoorLeaf: 0
+    - _JoinedTread: 0
+    - _LightBandEdge: 0.45
+    - _LightStepBlend: 0
+    - _LightSteps: 4
+    - _LiningShade: 0
+    - _Metallic: 0
+    - _MirrorFrameGlow: 0
+    - _MuralEnabled: 0
+    - _OcclusionStrength: 1
+    - _PassageCover: 0
+    - _PassageOpacity: 1
+    - _Plane: 2
+    - _PlatformFloorGlow: 0
+    - _PlatformPathLevel: 1
+    - _PlatformPathWeight: 0
+    - _PlayableFloor: 0
+    - _RoomExitWidth: 3.6
+    - _SculptureRelief: 0
+    - _SeamCore: 0.09
+    - _Smoothness: 0
+    - _SrcBlend: 1
+    - _StairBlendLength: 0
+    - _Surface: 0
+    - _SurfaceMode: 2
+    - _TwoSidedDoor: 0
+    - _UseInkRoomBounds: 0
+    - _ZWrite: 1
+    m_Colors:
+    - _BaseColor: {r: 1, g: 1, b: 1, a: 1}
+    - _BlackExitSill: {r: 0, g: 0, b: 0, a: 0}
+    - _BracketNotch: {r: 0, g: 0, b: 0, a: 0}
+    - _ChargeDoorEmissionTint: {r: 1, g: 1, b: 1, a: 1}
+    - _DoorBackColor: {r: 1, g: 1, b: 1, a: 1}
+    - _FloorColor: {r: 1, g: 1, b: 1, a: 1}
+    - _HandledDoorFloor: {r: 0, g: 0, b: 0, a: 0}
+    - _HandledDoorMouth: {r: 0, g: 0, b: 0, a: 0}
+    - _HingeWallCut: {r: 0, g: 0, b: 0, a: 0}
+    - _InkColor: {r: 0, g: 0, b: 0, a: 1}
+    - _InkDoorway: {r: 0, g: 0, b: 0, a: 0}
+    - _InkRoomMax: {r: 0, g: 0, b: 0, a: 0}
+    - _InkRoomMin: {r: 0, g: 0, b: 0, a: 0}
+    - _InteriorEdgeMax: {r: 0.5, g: 0.5, b: 0.5, a: 0}
+    - _InteriorEdgeMin: {r: -0.5, g: -0.5, b: -0.5, a: 0}
+    - _InteriorNormal: {r: 0, g: 1, b: 0, a: 0}
+    - _InteriorTint: {r: 1, g: 1, b: 1, a: 1}
+    - _NicheFillAnchor: {r: 0, g: 0, b: 0, a: 0}
+    - _PanelSize: {r: 6, g: 0.1, b: 6, a: 0}
+    - _PassageFloorBlend: {r: 0, g: 0, b: 0, a: 0}
+    - _RoomShellInward: {r: 0, g: 0, b: 0, a: 0}
+    - _ShadeColor: {r: 0.72, g: 0.72, b: 0.72, a: 1}
+    - _ShadowColor: {r: 0.41999996, g: 0.41999996, b: 0.41999996, a: 1}
+    - _SpecColor: {r: 0.19999996, g: 0.19999996, b: 0.19999996, a: 1}
+    - _StairBlendAxis: {r: 0, g: 0, b: 0, a: 0}
+    - _StairRoomSample: {r: 0, g: 0, b: 0, a: 0}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1
+--- !u!21 &6380933616616068017
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: Move tutorial Floor 0
+  m_Shader: {fileID: 4800000, guid: cc088f67ea2cf2b4e87864211248ebe1, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords:
+  - _ENVIRONMENTREFLECTIONS_OFF
+  - _SPECULARHIGHLIGHTS_OFF
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses:
+  - MOTIONVECTORS
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _BaseMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _BumpMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _DetailAlbedoMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _DetailMask:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _DetailNormalMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _EmissionMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _HintFloor:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _HintLight:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _HintMove:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _MainTex:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _MetallicGlossMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _MuralNormal:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _OcclusionMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _ParallaxMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _SpecGlossMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - unity_Lightmaps:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - unity_LightmapsInd:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - unity_ShadowMasks:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats:
+    - _AddPrecomputedVelocity: 0
+    - _AlphaClip: 0
+    - _AlphaToMask: 0
+    - _Blend: 0
+    - _BlendModePreserveSpecular: 1
+    - _Brightness: 0
+    - _BumpScale: 1
+    - _ChargeDoorEmission: 0
+    - _ClearCoatMask: 0
+    - _ClearCoatSmoothness: 0
+    - _ClosedWeight: 0
+    - _CoreWidth: 0.008
+    - _CoreWidthPixels: 0.75
+    - _CorridorFill: 0.35
+    - _CorridorLight: 1
+    - _CorridorPureWhite: 0
+    - _Cull: 2
+    - _Cutoff: 0.5
+    - _DarkLevel: 0.006
+    - _DetailAlbedoMapScale: 1
+    - _DetailNormalMapScale: 1
+    - _Dissolve: 0
+    - _DoorBackBrightness: 0
+    - _DoorDiffuseFill: 0
+    - _DoorInset: 0
+    - _DoorLining: 0
+    - _DstBlend: 0
+    - _DstBlendAlpha: 0
+    - _EdgeWidth: 1.25
+    - _EnvironmentReflections: 0
+    - _FrontWhite: 1
+    - _GlossMapScale: 0
+    - _Glossiness: 0
+    - _GlossyReflections: 0
+    - _IsDoorLeaf: 0
+    - _JoinedTread: 0
+    - _LightBandEdge: 0.45
+    - _LightStepBlend: 0
+    - _LightSteps: 4
+    - _LiningShade: 0
+    - _Metallic: 0
+    - _MirrorFrameGlow: 0
+    - _MuralEnabled: 0
+    - _OcclusionStrength: 1
+    - _Parallax: 0.005
+    - _PassageCover: 0
+    - _PassageOpacity: 1
+    - _Plane: 0
+    - _PlatformFloorGlow: 0
+    - _PlatformPathLevel: 1
+    - _PlatformPathWeight: 0
+    - _PlayableFloor: 0
+    - _QueueOffset: 0
+    - _ReceiveShadows: 1
+    - _RoomExitWidth: 0
+    - _SculptureRelief: 0
+    - _SeamCore: 0.09
+    - _Smoothness: 0
+    - _SmoothnessTextureChannel: 0
+    - _SpecularHighlights: 0
+    - _SrcBlend: 1
+    - _SrcBlendAlpha: 1
+    - _StairBlendLength: 0
+    - _Surface: 0
+    - _SurfaceMode: 0
+    - _TwoSidedDoor: 0
+    - _UseInkRoomBounds: 0
+    - _WorkflowMode: 1
+    - _XRMotionVectorsPass: 1
+    - _ZWrite: 1
+    m_Colors:
+    - _BaseColor: {r: 1, g: 1, b: 1, a: 1}
+    - _BlackExitSill: {r: 0, g: 0, b: 0, a: 0}
+    - _BracketNotch: {r: 0, g: 0, b: 0, a: 0}
+    - _ChargeDoorEmissionTint: {r: 1, g: 1, b: 1, a: 1}
+    - _Color: {r: 1, g: 1, b: 1, a: 1}
+    - _DoorBackColor: {r: 1, g: 1, b: 1, a: 1}
+    - _EmissionColor: {r: 0, g: 0, b: 0, a: 1}
+    - _FloorColor: {r: 1, g: 1, b: 1, a: 1}
+    - _HandledDoorFloor: {r: 0, g: 0, b: 0, a: 0}
+    - _HandledDoorMouth: {r: 0, g: 0, b: 0, a: 0}
+    - _HingeWallCut: {r: 0, g: 0, b: 0, a: 0}
+    - _InkColor: {r: 0, g: 0, b: 0, a: 1}
+    - _InkDoorway: {r: 0, g: 0, b: 0, a: 0}
+    - _InkRoomMax: {r: 0, g: 0, b: 0, a: 0}
+    - _InkRoomMin: {r: 0, g: 0, b: 0, a: 0}
+    - _InteriorEdgeMax: {r: 0.5, g: 0.5, b: 0.5, a: 0}
+    - _InteriorEdgeMin: {r: -0.5, g: -0.5, b: -0.5, a: 0}
+    - _InteriorNormal: {r: 0, g: 1, b: 0, a: 0}
+    - _InteriorTint: {r: 1, g: 1, b: 1, a: 1}
+    - _NicheFillAnchor: {r: 0, g: 0, b: 0, a: 0}
+    - _PanelSize: {r: 6, g: 0.1, b: 6, a: 0}
+    - _PassageFloorBlend: {r: 0, g: 0, b: 0, a: 0}
+    - _RoomShellInward: {r: 0, g: 0, b: 0, a: 0}
+    - _ShadeColor: {r: 0.72, g: 0.72, b: 0.72, a: 1}
+    - _ShadowColor: {r: 0.41999996, g: 0.41999996, b: 0.41999996, a: 1}
+    - _SpecColor: {r: 0.19999996, g: 0.19999996, b: 0.19999996, a: 1}
+    - _StairBlendAxis: {r: 0, g: 0, b: 0, a: 0}
+    - _StairRoomSample: {r: 0, g: 0, b: 0, a: 0}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1
+--- !u!21 &7009112054594763685
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: White path 0
+  m_Shader: {fileID: 4800000, guid: cc088f67ea2cf2b4e87864211248ebe1, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses:
+  - MOTIONVECTORS
+  - DepthNormals
+  - DepthOnly
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _BaseMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _HintFloor:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _HintLight:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _HintMove:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _MainTex:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _MuralNormal:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats:
+    - _AddPrecomputedVelocity: 0
+    - _AlphaClip: 0
+    - _AlphaToMask: 0
+    - _Blend: 0
+    - _BlendOp: 0
+    - _Brightness: 0
+    - _BumpScale: 1
+    - _ChargeDoorEmission: 0
+    - _ClosedWeight: 0
+    - _CoreWidth: 0.008
+    - _CoreWidthPixels: 0.75
+    - _CorridorFill: 0.35
+    - _CorridorLight: 1
+    - _CorridorPureWhite: 0
+    - _Cull: 2
+    - _Cutoff: 0.5
+    - _DarkLevel: 0.006
+    - _Dissolve: 0
+    - _DoorBackBrightness: 0
+    - _DoorDiffuseFill: 0
+    - _DoorInset: 0
+    - _DoorLining: 0
+    - _DstBlend: 0
+    - _DstBlendAlpha: 0
+    - _EdgeWidth: 1.25
+    - _FrontWhite: 1
+    - _IsDoorLeaf: 0
+    - _JoinedTread: 0
+    - _LightBandEdge: 0.45
+    - _LightStepBlend: 0
+    - _LightSteps: 4
+    - _LiningShade: 0
+    - _Metallic: 0
+    - _MirrorFrameGlow: 0
+    - _MuralEnabled: 0
+    - _OcclusionStrength: 1
+    - _PassageCover: 0
+    - _PassageOpacity: 1
+    - _Plane: 0
+    - _PlatformFloorGlow: 0
+    - _PlatformPathLevel: 1
+    - _PlatformPathWeight: 0
+    - _PlayableFloor: 0
+    - _QueueOffset: 0
+    - _RoomExitWidth: 0
+    - _SampleGI: 0
+    - _SculptureRelief: 0
+    - _SeamCore: 0.09
+    - _Smoothness: 0
+    - _SrcBlend: 1
+    - _SrcBlendAlpha: 1
+    - _StairBlendLength: 3.6
+    - _Surface: 0
+    - _SurfaceMode: 1
+    - _TwoSidedDoor: 0
+    - _UseInkRoomBounds: 0
+    - _XRMotionVectorsPass: 1
+    - _ZWrite: 1
+    m_Colors:
+    - _BaseColor: {r: 1, g: 1, b: 1, a: 1}
+    - _BlackExitSill: {r: 0, g: 0, b: 0, a: 0}
+    - _BracketNotch: {r: 0, g: 0, b: 0, a: 0}
+    - _ChargeDoorEmissionTint: {r: 1, g: 1, b: 1, a: 1}
+    - _Color: {r: 1, g: 1, b: 1, a: 1}
+    - _DoorBackColor: {r: 1, g: 1, b: 1, a: 1}
+    - _FloorColor: {r: 1, g: 1, b: 1, a: 1}
+    - _HandledDoorFloor: {r: 0, g: 0, b: 0, a: 0}
+    - _HandledDoorMouth: {r: 0, g: 0, b: 0, a: 0}
+    - _HingeWallCut: {r: 0, g: 0, b: 0, a: 0}
+    - _InkColor: {r: 0, g: 0, b: 0, a: 1}
+    - _InkDoorway: {r: 0, g: 0, b: 0, a: 0}
+    - _InkRoomMax: {r: 0, g: 0, b: 0, a: 0}
+    - _InkRoomMin: {r: 0, g: 0, b: 0, a: 0}
+    - _InteriorEdgeMax: {r: 0.5, g: 0.5, b: 0.5, a: 0}
+    - _InteriorEdgeMin: {r: -0.5, g: -0.5, b: -0.5, a: 0}
+    - _InteriorNormal: {r: 0, g: 1, b: 0, a: 0}
+    - _InteriorTint: {r: 1, g: 1, b: 1, a: 1}
+    - _NicheFillAnchor: {r: 0, g: 0, b: 0, a: 0}
+    - _PanelSize: {r: 6, g: 0.1, b: 6, a: 0}
+    - _PassageFloorBlend: {r: 0, g: 0, b: 17.65, a: 0.4}
+    - _RoomShellInward: {r: 0, g: 0, b: 0, a: 0}
+    - _ShadeColor: {r: 0.72, g: 0.72, b: 0.72, a: 1}
+    - _ShadowColor: {r: 0.42, g: 0.42, b: 0.42, a: 1}
+    - _SpecColor: {r: 0.19999996, g: 0.19999996, b: 0.19999996, a: 1}
+    - _StairBlendAxis: {r: 0, g: 0, b: 1, a: -12.4}
+    - _StairRoomSample: {r: 0, g: 0.95, b: 13.99, a: 1}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1
+--- !u!21 &7419209299570795420
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: Room side wall 0
+  m_Shader: {fileID: 4800000, guid: cc088f67ea2cf2b4e87864211248ebe1, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses:
+  - DepthNormals
+  - DepthOnly
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _BaseMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _HintFloor:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _HintLight:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _HintMove:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _MuralNormal:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats:
+    - _Brightness: 1
+    - _BumpScale: 1
+    - _ChargeDoorEmission: 0
+    - _ClosedWeight: 0
+    - _CoreWidth: 0.008
+    - _CoreWidthPixels: 0.75
+    - _CorridorFill: 0.35
+    - _CorridorLight: 1
+    - _CorridorPureWhite: 0
+    - _Cull: 2
+    - _Cutoff: 0.5
+    - _DarkLevel: 0.006
+    - _Dissolve: 0
+    - _DoorBackBrightness: 0
+    - _DoorDiffuseFill: 0
+    - _DoorInset: 0
+    - _DoorLining: 0
+    - _DstBlend: 0
+    - _EdgeWidth: 1.25
+    - _FrontWhite: 1
+    - _IsDoorLeaf: 0
+    - _JoinedTread: 0
+    - _LightBandEdge: 0.45
+    - _LightStepBlend: 0
+    - _LightSteps: 4
+    - _LiningShade: 0
+    - _Metallic: 0
+    - _MirrorFrameGlow: 0
+    - _MuralEnabled: 0
+    - _OcclusionStrength: 1
+    - _PassageCover: 0
+    - _PassageOpacity: 1
+    - _Plane: 2
+    - _PlatformFloorGlow: 0
+    - _PlatformPathLevel: 1
+    - _PlatformPathWeight: 0
+    - _PlayableFloor: 0
+    - _RoomExitWidth: 3.6
+    - _SculptureRelief: 0
+    - _SeamCore: 0.09
+    - _Smoothness: 0
+    - _SrcBlend: 1
+    - _StairBlendLength: 0
+    - _Surface: 0
+    - _SurfaceMode: 2
+    - _TwoSidedDoor: 0
+    - _UseInkRoomBounds: 0
+    - _ZWrite: 1
+    m_Colors:
+    - _BaseColor: {r: 1, g: 1, b: 1, a: 1}
+    - _BlackExitSill: {r: 0, g: 0, b: 0, a: 0}
+    - _BracketNotch: {r: 0, g: 0, b: 0, a: 0}
+    - _ChargeDoorEmissionTint: {r: 1, g: 1, b: 1, a: 1}
+    - _DoorBackColor: {r: 1, g: 1, b: 1, a: 1}
+    - _FloorColor: {r: 1, g: 1, b: 1, a: 1}
+    - _HandledDoorFloor: {r: 0, g: 0, b: 0, a: 0}
+    - _HandledDoorMouth: {r: 0, g: 0, b: 0, a: 0}
+    - _HingeWallCut: {r: 0, g: 0, b: 0, a: 0}
+    - _InkColor: {r: 0, g: 0, b: 0, a: 1}
+    - _InkDoorway: {r: 0, g: 0, b: 0, a: 0}
+    - _InkRoomMax: {r: 0, g: 0, b: 0, a: 0}
+    - _InkRoomMin: {r: 0, g: 0, b: 0, a: 0}
+    - _InteriorEdgeMax: {r: 0.5, g: 0.5, b: 0.5, a: 0}
+    - _InteriorEdgeMin: {r: -0.5, g: -0.5, b: -0.5, a: 0}
+    - _InteriorNormal: {r: 0, g: 1, b: 0, a: 0}
+    - _InteriorTint: {r: 1, g: 1, b: 1, a: 1}
+    - _NicheFillAnchor: {r: 0, g: 0, b: 0, a: 0}
+    - _PanelSize: {r: 6, g: 0.1, b: 6, a: 0}
+    - _PassageFloorBlend: {r: 0, g: 0, b: 0, a: 0}
+    - _RoomShellInward: {r: 0, g: 0, b: 0, a: 0}
+    - _ShadeColor: {r: 0.72, g: 0.72, b: 0.72, a: 1}
+    - _ShadowColor: {r: 0.41999996, g: 0.41999996, b: 0.41999996, a: 1}
+    - _SpecColor: {r: 0.19999996, g: 0.19999996, b: 0.19999996, a: 1}
+    - _StairBlendAxis: {r: 0, g: 0, b: 0, a: 0}
+    - _StairRoomSample: {r: 0, g: 0, b: 0, a: 0}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1
+--- !u!21 &8359304828806496405
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: Passage upright 0
+  m_Shader: {fileID: 4800000, guid: 8d7df08752ad5fa4ca7b461564072b0d, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: 3000
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs: []
+    m_Ints: []
+    m_Floats:
+    - _FlowSpeed: 0.55
+    - _RepeatLength: 1.2
+    - _Visibility: 1
+    m_Colors:
+    - _Color: {r: 2.4, g: 2.4, b: 2.4, a: 1}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1

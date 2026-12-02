@@ -12,7 +12,7 @@ namespace PuzzleApple.V5
         static bool MoveLamps(SentenceMotion m)=>m==SentenceMotion.Light || m==SentenceMotion.LightToDoor ||
             m==SentenceMotion.LightToLight || m==SentenceMotion.LightToFloor;
 
-        public static void BindIntro(WorldEntry e)
+        public static void BindChapterOne(WorldEntry e)
         {
             var r=e.Entities;var j=e.journey;var c=SentenceCapabilityCatalog.Default;
             e.chamberLight.MotionOutput=SentenceMotionOutput.Bind(r,e.chamberLight,()=>Space.Chamber,c.position,Drift,
@@ -46,29 +46,29 @@ namespace PuzzleApple.V5
             created.MotionOutput=SentenceMotionOutput.Bind(room.Entry.Entities,created,()=>room.Space,c.position,
                 m=>puzzle.field.ActiveCount>0 && (Drift(m) || m==SentenceMotion.LightToFloor || m==SentenceMotion.LightToLight && puzzle.field.ActiveCount>1),
                 (m,g)=>created.CanMove(m),(g,s)=>puzzle.source.IsOff && g.Intent.TargetProperty!=null,
-                output=>{if(created)created.Apply(output.HasMotion);},stateType:typeof(Outdoor.LightSentenceEffects.MotionState),emits:()=>puzzle.field.AnyEmitting);
+                output=>{if(created)created.Apply(output.HasMotion);},stateType:typeof(Playground.LightSentenceEffects.MotionState),emits:()=>puzzle.field.AnyEmitting);
         }
-        public static void BindOutdoor(Outdoor.OutdoorWorld world)
+        public static void BindPlayground(Playground.PlaygroundWorld world)
         {
             var registry=world.Entry.Entities;var c=SentenceCapabilityCatalog.Default;var position=c.position;
-            world.lights.MotionOutput=SentenceMotionOutput.Bind(registry,world.lights,()=>Space.Outdoor,position,
+            world.lights.MotionOutput=SentenceMotionOutput.Bind(registry,world.lights,()=>Space.Playground,position,
                 m=>world.field.ActiveCount>0 && MoveLamps(m) && (m!=SentenceMotion.LightToDoor || world.door.Revealed) && (m!=SentenceMotion.LightToLight || world.field.ActiveCount>1),
                 (m,g)=>world.lights.CanMove(m),(g,s)=>{
                     if(!world.stateSource.IsOff||world.field.ActiveCount==0)return false;
                     if(g.Intent.Moves(c.light,c.door))return world.door.Revealed;
                     if(g.Intent.Moves(c.light,c.light))return world.field.ActiveCount>1;
                     return g.Intent.Moves(c.light,c.floor);
-                },output=>{if(world.lights)world.lights.Apply(output.HasMotion);},stateType:typeof(Outdoor.LightSentenceEffects.MotionState),emits:()=>world.field.AnyEmitting);
-            world.doors.MotionOutput=SentenceMotionOutput.Bind(registry,world.doors,()=>Space.Outdoor,position,m=>Swing(m)&&world.door.Revealed,
+                },output=>{if(world.lights)world.lights.Apply(output.HasMotion);},stateType:typeof(Playground.LightSentenceEffects.MotionState),emits:()=>world.field.AnyEmitting);
+            world.doors.MotionOutput=SentenceMotionOutput.Bind(registry,world.doors,()=>Space.Playground,position,m=>Swing(m)&&world.door.Revealed,
                 (m,g)=>m==SentenceMotion.Door&&world.door.Revealed,
-                apply:output=>{if(world.doors)world.doors.ApplyMotion(output.HasMotion);},stateSource:world.door,stateType:typeof(Outdoor.ThresholdDoor.MotionState));
-            world.world.MotionOutput=SentenceMotionOutput.Bind(registry,world.world,()=>Space.Outdoor,position,
+                apply:output=>{if(world.doors)world.doors.ApplyMotion(output.HasMotion);},stateSource:world.door,stateType:typeof(Playground.ThresholdDoor.MotionState));
+            world.world.MotionOutput=SentenceMotionOutput.Bind(registry,world.world,()=>Space.Playground,position,
                 m=>m==SentenceMotion.Floor || m==SentenceMotion.FloorToDoor && world.door.Revealed || m==SentenceMotion.FloorToLight && world.field.ActiveCount>0,
                 (m,g)=>m==SentenceMotion.Floor ||
                     (m==SentenceMotion.FloorToLight || m==SentenceMotion.FloorToDoor)&&world.world.CanRise(m),
                 (g,s)=>g.Intent.Moves(c.floor,c.light)&&world.stateSource.IsOff&&world.field.ActiveCount>0,
-                output=>{if(world.world)world.world.Apply(output.HasMotion);},stateType:typeof(Outdoor.WorldSentenceEffects.MotionState));
-            world.world.MotionOutput.BindIllumination(SentenceMotion.Floor,()=>world.Entry.sentenceRuntime.Emits(c.floor,Space.Outdoor));
+                output=>{if(world.world)world.world.Apply(output.HasMotion);},stateType:typeof(Playground.WorldSentenceEffects.MotionState));
+            world.world.MotionOutput.BindIllumination(SentenceMotion.Floor,()=>world.Entry.sentenceRuntime.Emits(c.floor,Space.Playground));
             world.doors.MotionOutput.BindIllumination(SentenceMotion.Door,()=>world.door.Revealed && world.doors.appearance.SentenceLit);
         }
     }

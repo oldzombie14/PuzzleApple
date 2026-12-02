@@ -52,7 +52,7 @@ namespace PuzzleApple.V5
         {
             if (lamp) SentenceSceneBindings.BindLightSubject(registry, lamp, () => Space, () => brightness, output);
             foreach (var light in lights)
-                if (light.source && !light.source.GetComponentInParent<Outdoor.OpeningLight>())
+                if (light.source && !light.source.GetComponentInParent<Playground.OpeningLight>())
                     SentenceSceneBindings.BindLightSubject(registry, light.source, () => Space, () => light.source.intensity, output);
         }
         public bool FitsArrivalBox(CharacterController motor)
@@ -66,7 +66,7 @@ namespace PuzzleApple.V5
         LampBody lampBody;
         MaterialPropertyBlock properties;
         Color emission;
-        RoomLighting introLighting;
+        RoomLighting chapterOneLighting;
 
         public void Bind(WorldEntry owner)
         {
@@ -81,7 +81,7 @@ namespace PuzzleApple.V5
                 }
                 hoverOrigin=lamp.position;
             }
-            if(box)introLighting=FindFirstObjectByType<RoomLighting>(FindObjectsInactive.Include);
+            if(box)chapterOneLighting=FindFirstObjectByType<RoomLighting>(FindObjectsInactive.Include);
             foreach(var root in gameObject.scene.GetRootGameObjects())
                 foreach(var source in root.GetComponentsInChildren<Light>(true))
                     if(System.Array.IndexOf(artLights,source)<0)
@@ -178,7 +178,7 @@ namespace PuzzleApple.V5
             {
                 light.level=RoomLighting.AdvanceLevel(light.level,light.target,step,fraction);
                 float output=light.onIntensity;
-                if(box)output=light.inside?introLighting.FoldingIntensity(output,unfold):output*unfold;
+                if(box)output=light.inside?chapterOneLighting.FoldingIntensity(output,unfold):output*unfold;
                 light.source.intensity=output*light.level*entry.sentenceRuntime.LampBoost(Space);
             }
             if(emitter)
@@ -201,12 +201,12 @@ namespace PuzzleApple.V5
                 return;
             }
             RenderSettings.ambientMode=UnityEngine.Rendering.AmbientMode.Flat;
-            roomFill.closedFill=introLighting.closedAmbient;
+            roomFill.closedFill=chapterOneLighting.closedAmbient;
             roomFill.openness=unfold;
             boxFill.enabled=!box.Opened;
-            boxFill.closedFill=introLighting.closedAmbient;
+            boxFill.closedFill=chapterOneLighting.closedAmbient;
             boxFill.openness=unfold;
-            RenderSettings.ambientLight=introLighting.FoldingAmbient(roomFill.FillColor,unfold);
+            RenderSettings.ambientLight=chapterOneLighting.FoldingAmbient(roomFill.FillColor,unfold);
         }
         void ApplyProbe(Color fill)
         {
@@ -246,7 +246,7 @@ namespace PuzzleApple.V5
             if(lamp&&hit.attachedRigidbody==lamp&&brightness>0){lightSurface=emitter;return "light";}
             return null;
         }
-        public PassageJourney.LightSpace Space=>entry.outdoor.Vitruvian==this?PassageJourney.LightSpace.Vitruvian:entry.outdoor.Garden==this?PassageJourney.LightSpace.Garden:PassageJourney.LightSpace.Gallery;
+        public PassageJourney.LightSpace Space=>entry.playground.Vitruvian==this?PassageJourney.LightSpace.Vitruvian:entry.playground.Garden==this?PassageJourney.LightSpace.Garden:PassageJourney.LightSpace.Gallery;
         [System.Serializable]
         public struct MotionState
         {

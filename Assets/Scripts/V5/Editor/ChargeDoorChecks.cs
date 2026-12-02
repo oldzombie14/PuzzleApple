@@ -87,7 +87,7 @@ namespace PuzzleApple.V5.Editor
                 lift.GetComponentInChildren<ProgressLock>().BindBoundary(hold?null:lift);
         }
         public static IEnumerator UnlockFirstPassage(WorldEntry e){
-            var gate=UnityEngine.Object.FindFirstObjectByType<WallPassage>().GetComponentsInChildren<ProgressLock>().Single(g=>g.BoundarySource is WallPassage);
+            var gate=UnityEngine.Object.FindFirstObjectByType<WallPassage>().RevealLock;
             if(gate.Unlocked)yield break;
             bool restoreOn=e.chamberLight.TargetOn;
             e.chamberLight.SetOn(false);yield return Wait(()=>gate.Unlocked,"unlock first-passage reveal before testing later rooms");

@@ -7,16 +7,19 @@ export const initialRules = [
   {id:'A-0002', name:'Agent 工作规范', description:'开始 V5 工作时先读项目 AGENTS.md、全局规则和本批需求。\nUnity 脚本放 Assets/Scripts/，场景放 Assets/Scenes/，预制体放 Assets/Prefabs/，3D 素材放 Assets/ArtAssets-3D/。按用途在现有目录细分，沿用相邻资源命名；移动资源时保留 .meta 与 GUID。\n按本批明确的范围修改设计与实现。关卡初稿注明依据和待确认项；跨条目的设计变更在交接中列明。\n记录实际改动、验证结果和仍待验证的操作。验收结论由用户填写。用户标记会话完成后，将该批改动汇总一次归档。',origin:'AGENTS.md · 工作台协作流程'}
 ];
 const areaDrafts = {
-  Chamber:['Intro','从方盒开始学习组句与开盒。盒内灯响应作用范围内的开关灯命令。'],
-  FirstPath:['Intro','白门连接运动教学房。玩家可以观察通道星辰，习得 light 和移动例句。'],
-  SphereRoom:['Intro','大球初始熄灭并挡住出口。观察小球的示范，再用已经习得的移动句接管。'],
-  ReturnPath:['Intro','轨道平台连接运动教学房与飘灯房。收集 floor 后可通过移动句驱动平台。'],
-  FarRoom:['Intro','飘灯房初始只有远端充能门发光。房间解锁后，灯体参与光与运动的交互。'],
-  Ascent:['Intro','通过充能门后的上升通道前往开阔地。'],
-  Outdoor:['开阔地','白门返回 Intro；穿过画框进入 Chapter I。可在此处放置和回收自建灯。'],
-  Gallery:['Chapter I','展开入口方盒进入主展廊。由画框进入不同房间，入口镜通回开阔地。'],
-  Garden:['Chapter I','主展廊的画框通往花房。'],
-  Vitruvian:['Chapter I','通过角镜调整反射光路，使光线到达人物两脚之间。']
+  Chamber:['Chapter I','从方盒开始学习组句与开盒。盒内灯响应作用范围内的开关灯命令。'],
+  FirstPath:['Chapter I','白门连接运动教学房。玩家可以观察通道星辰，习得 light 和移动例句。'],
+  SphereRoom:['Chapter I','大球初始熄灭并挡住出口。观察小球的示范，再用已经习得的移动句接管。'],
+  ReturnPath:['Chapter I','轨道平台连接运动教学房与车库。收集 floor 后可通过移动句驱动平台。'],
+  RailRoom:['Chapter I','轨道平台驶入车库，点亮壁灯后可从内门步行离开。'],
+  ApproachPath:['Chapter I','连接车库内门与飘灯房入口。'],
+  ChapterLesson:['Chapter II','由 Playground 的画框抵达教学方盒，乘星空平台进入展廊。'],
+  FarRoom:['Chapter I','飘灯房初始只有远端充能门发光。房间解锁后，灯体参与光与运动的交互。'],
+  Ascent:['Chapter I','通过充能门后的上升通道前往Playground。'],
+  Playground:['Playground','白门返回 Chapter I；穿过画框进入 Chapter II。可在此处放置和回收自建灯。'],
+  Gallery:['Chapter II','展开入口方盒进入主展廊。由画框进入不同房间，入口镜通回Playground。'],
+  Garden:['Chapter II','主展廊的画框通往花房。'],
+  Vitruvian:['Chapter II','通过角镜调整反射光路，使光线到达人物两脚之间。']
 };
 const grammarDrafts = {
   'state.on':'开启作用范围内符合该符号开关性质的对象。对象按自身能力执行开启表现。',

@@ -13,7 +13,7 @@ namespace PuzzleApple.V5.Editor
         const string SettingsPath="Assets/GameData/V5/Resources/V5/ChapterLayout.asset";
         public override void OnInspectorGUI(){
             DrawDefaultInspector();
-            EditorGUILayout.HelpBox("Apply updates the three Chapter I scenes. The arrival box keeps its six metre dimensions.",MessageType.Info);
+            EditorGUILayout.HelpBox("Apply updates the three Chapter II scenes. The arrival box keeps its six metre dimensions.",MessageType.Info);
             if(GUILayout.Button("Apply chapter layout"))Apply();
         }
         static Transform Find(Scene scene,string name)=>scene.GetRootGameObjects().SelectMany(r=>r.GetComponentsInChildren<Transform>(true)).First(t=>t.name==name);
@@ -30,7 +30,7 @@ namespace PuzzleApple.V5.Editor
             var active=SceneManager.GetActiveScene();
             var scenes=new Scene[3];
             try{
-                var names=new[]{"ChapterI","ChapterI_Garden","ChapterI_Vitruvian"};
+                var names=new[]{"ChapterII","ChapterII_Garden","ChapterII_Vitruvian"};
                 for(int i=0;i<3;i++){
                     var path="Assets/Scenes/V5/"+names[i]+".unity";
                     if(SceneManager.GetSceneByPath(path).isLoaded)throw new InvalidOperationException("Close Chapter scenes before applying layout; their unsaved edits must be preserved.");
@@ -38,7 +38,7 @@ namespace PuzzleApple.V5.Editor
                 }
                 var gallery=scenes[0];var garden=scenes[1];var vitruvian=scenes[2];
                 var chapter=Room(gallery);var gardenRoom=Room(garden);
-                var content=Find(gallery,"ChapterI content");float oldScale=content.lossyScale.x;
+                var content=Find(gallery,"ChapterII content");float oldScale=content.lossyScale.x;
                 var corridor=Find(gallery,"Corridor");
                 var prefab=PrefabUtility.GetOutermostPrefabInstanceRoot(corridor.gameObject);
                 if(prefab)PrefabUtility.UnpackPrefabInstance(prefab,PrefabUnpackMode.Completely,InteractionMode.AutomatedAction);
@@ -55,7 +55,7 @@ namespace PuzzleApple.V5.Editor
                 float currentSill=Find(gallery,"Left wall below frame").GetComponent<Renderer>().bounds.max.y;
                 float targetBeforeScale=chapter.floor.bounds.max.y+settings.sillHeight*oldScale/settings.uniformScale;
                 float dy=targetBeforeScale-currentSill;
-                foreach(string n in new[]{"Living frame to ChapterI_Garden","Living frame to Vitruvian room","Vitruvian frame.001"})Find(gallery,n).position+=Vector3.up*dy;
+                foreach(string n in new[]{"Living frame to ChapterII_Garden","Living frame to Vitruvian room","Vitruvian frame.001"})Find(gallery,n).position+=Vector3.up*dy;
                 var nativeFrame=corridor.Find("frame.001");
                 float frameShift=chapter.gardenThreshold.position.y+.003723f*oldScale-nativeFrame.position.y;
                 nativeFrame.position+=Vector3.up*frameShift;

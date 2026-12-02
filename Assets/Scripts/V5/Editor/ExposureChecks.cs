@@ -23,7 +23,7 @@ namespace PuzzleApple.V5.Editor
             folder = Path.GetFullPath("Temp/ExposureChecks/" + (chapterOnly ? "chapter-balanced" : check ? "balanced" : "baseline"));
             Directory.CreateDirectory(folder);
             var entry = UnityEngine.Object.FindFirstObjectByType<WorldEntry>();
-            Check(entry, "P5 world entry exists");
+            Check(entry, "Chapter I world entry exists");
             entry.StartCoroutine(chapterOnly ? Chapter(entry) : Survey(entry));
         }
         static void Check(bool value, string label)
@@ -113,11 +113,11 @@ namespace PuzzleApple.V5.Editor
             }
             e.board.State.ClearWorkspace(); e.player.MovementLocked = false;
             yield return WhiteAscentChecks.Leave(e);
-            var world = e.outdoor.World;
+            var world = e.playground.World;
             foreach (bool boost in new[] { false, true })
             {
                 Illuminate(e, boost);
-                yield return View(e, world.exit.position + Vector3.forward * 10, world.door.transform.position + Vector3.up * 3, "outdoor-" + (boost ? "boosted" : "normal"));
+                yield return View(e, world.exit.position + Vector3.forward * 10, world.door.transform.position + Vector3.up * 3, "playground-" + (boost ? "boosted" : "normal"));
             }
             e.board.State.ClearWorkspace(); e.player.MovementLocked = false;
             yield return Chapter(e);
@@ -127,8 +127,8 @@ namespace PuzzleApple.V5.Editor
             yield return VitruvianChecks.Gallery(e);
             e.sentenceRuntime.presentation.enabledShots = false;
             VitruvianChecks.Say(e.board, "positive", "world");
-            yield return ChargeDoorChecks.Wait(() => e.outdoor.Chapter.box.Opened && !e.Busy, "open chapter");
-            foreach (var room in new[] { e.outdoor.Chapter, e.outdoor.Garden, e.outdoor.Vitruvian })
+            yield return ChargeDoorChecks.Wait(() => e.playground.Chapter.box.Opened && !e.Busy, "open chapter");
+            foreach (var room in new[] { e.playground.Chapter, e.playground.Garden, e.playground.Vitruvian })
             {
                 room.SetLight(true); if (room.puzzle) room.puzzle.SetOn(true);
                 var feet = room.floor.bounds.center; feet.y = room.floor.bounds.max.y + .08f;

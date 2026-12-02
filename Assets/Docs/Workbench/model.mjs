@@ -24,7 +24,7 @@ export function seed(snapshot) {
   for(const k of ['properties','outputs','spaces'])snapshot[k].forEach(x=>add(k,{key:x.key,name:x.name,description:'',source:x,origin:'implementation'}));
   const propNames={PotentialLight:'可发光',Light:'正在发光',Door:'门'};
   const outputNames={Emission:'发光',Hinge:'铰链旋转',Lift:'升降',Position:'位置'};
-  const spaceNames={Chamber:'盒内',FirstPath:'第一段通道',SphereRoom:'教学球房',ReturnPath:'返回通道',FarRoom:'远端灯房',Ascent:'上升通道',Outdoor:'室外',Gallery:'画廊',Garden:'花房',Vitruvian:'维特鲁威人房'};
+  const spaceNames={Chamber:'盒内',FirstPath:'第一段通道',SphereRoom:'教学球房',ReturnPath:'返回通道',FarRoom:'远端灯房',Ascent:'上升通道',RailRoom:'车库',ApproachPath:'普通通道',ChapterLesson:'镜面教学方盒',Playground:'Playground',Gallery:'画廊',Garden:'花房',Vitruvian:'维特鲁威人房'};
   for(const [k,names]of [['properties',propNames],['outputs',outputNames],['spaces',spaceNames]])for(const r of d[k])r.name=names[r.name]??r.name;
   const ids=(k,names)=>d[k].filter(x=>names.includes(x.source.name)).map(x=>x.id);
   for(const [name,spaces,properties,outputs,description]of [
@@ -35,8 +35,8 @@ export function seed(snapshot) {
     ['白色铰链门',['FirstPath','SphereRoom'],['Door'],['Hinge'],'门的进度锁与动作资格仍由现有控制器判断。'],
     ['返回通道入口门',['ReturnPath'],['Door'],['Hinge'],'具体控制范围由 ControlSpaces 提供。'],
     ['充能升降门',['FarRoom','Ascent'],['Door'],['Lift'],'开关和运动资格受充能状态控制。'],
-    ['室外灯场',['Outdoor'],['PotentialLight','Light'],['Emission','Position'],'物理灯体独立登记，共享发光输出。'],
-    ['室外门',['Outdoor'],['Door'],['Emission'],'门的出现与消失使用发光输出；运动另行登记。']
+    ['室外灯场',['Playground'],['PotentialLight','Light'],['Emission','Position'],'物理灯体独立登记，共享发光输出。'],
+    ['室外门',['Playground'],['Door'],['Emission'],'门的出现与消失使用发光输出；运动另行登记。']
   ])add('entities',{name,spaces:ids('spaces',spaces),properties:ids('properties',properties),outputs:ids('outputs',outputs),description,conditions:'',source:{path:'Assets/Scripts/V5/Effects/SentenceSceneBindings.cs'},origin:'code-reference'});
   for(const r of snapshot.rules.filter(r=>r.deferred))add('sentences',{wordIds:r.words.map(w=>words.get(w)),notes:'mirror 暂不维护，保留当前实现。',deferred:true,active:true});
   upgradeDesign(d);

@@ -15,7 +15,7 @@ namespace PuzzleApple.V5.Editor
         internal static IEnumerator Exercise(WorldEntry e)
         {
             e.OpenWorld(-1);
-            yield return Wait(()=>e.room.Opened&&!e.Busy,"open Intro");
+            yield return Wait(()=>e.room.Opened&&!e.Busy,"open ChapterOne");
             var j=e.journey; var p=e.player; var b=e.board;
             var ending=j.EndingDoor;
             float settled=ending.baseEnergy+ending.doorCapacity;

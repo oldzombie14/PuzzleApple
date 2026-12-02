@@ -15,13 +15,13 @@ namespace PuzzleApple.V5.Editor
             Check(test(),label);
         }
         internal static IEnumerator Gallery(WorldEntry e){
-            e.OpenWorld(-1);yield return Until(()=>e.room.Opened && !e.Busy,"open Intro box");
+            e.OpenWorld(-1);yield return Until(()=>e.room.Opened && !e.Busy,"open ChapterOne box");
             e.sentenceRuntime.presentation.enabledShots=false;e.board.Panel.SetOpen(false);
-            yield return Until(()=>e.outdoor.Prepared,"outdoors prepared");
+            yield return Until(()=>e.playground.Prepared,"playground prepared");
             yield return WhiteAscentChecks.Leave(e);
-            yield return ChapterChecks.Cross(e,e.outdoor.World.chapterFrame);
+            yield return ChapterChecks.Cross(e,e.playground.World.chapterFrame);
             yield return ChapterLessonChecks.Traverse(e);
-            yield return Until(()=>e.outdoor.InChapter && !e.outdoor.Transitioning,"enter gallery via frame");
+            yield return Until(()=>e.playground.InChapter && !e.playground.Transitioning,"enter gallery via frame");
         }
         internal static CognitionState.Group Say(CognitionBoard board,params string[] words){
             var g=PeriodChecks.Draft(board,words);
@@ -40,7 +40,7 @@ namespace PuzzleApple.V5.Editor
         static IEnumerator Exercise(WorldEntry e){
             yield return Gallery(e);
             yield return ChapterChecks.FoldGalleryForCheck(e);
-            var pass=e.outdoor;var board=e.board;var state=board.State;var p=e.player;
+            var pass=e.playground;var board=e.board;var state=board.State;var p=e.player;
             var chapter=pass.Chapter;var room=pass.Vitruvian;var puzzle=room.puzzle;
             bool squareEvent=false,circleEvent=false;
             puzzle.SquareChanged.AddListener(value=>squareEvent=value);puzzle.CircleChanged.AddListener(value=>circleEvent=value);
@@ -111,7 +111,7 @@ namespace PuzzleApple.V5.Editor
             Vector2 hit=camera.WorldToScreenPoint(ball);
             Check(pass.TryWorldDrop(board,"light",hit) && !pass.Picker.Open && puzzle.ball.TargetOn,"word drop hits orb without creating a lamp");
             yield return Until(()=>puzzle.CircleSolved,"lit orb completes a full continuous turn");
-            Check(puzzle.SquareSolved && squareEvent && circleEvent && !puzzle.ball.GetComponent<Outdoor.PlayerInstance>(),"independent square and circle coexist");
+            Check(puzzle.SquareSolved && squareEvent && circleEvent && !puzzle.ball.GetComponent<Playground.PlayerInstance>(),"independent square and circle coexist");
             Capture(p,room.transform.TransformPoint(new Vector3(0,4.3f,.35f)),rig.position+Vector3.up*5.4f,"square-circle");
             var trail=rig.Find("Orbital light trail").GetComponent<LineRenderer>();
             var ink=new MaterialPropertyBlock();
@@ -139,7 +139,7 @@ namespace PuzzleApple.V5.Editor
             Check(pass.TryWorldDrop(board,"light",empty) && pass.Picker.Open,"dropping away from ball opens picker");
             pass.Picker.Select(InstanceShape.Sphere);yield return null;
             Check(puzzle.field.PlayerCount==count+1,"creates a room lamp in the selected shape");
-            var created=puzzle.field.ActiveLamps.Single().GetComponent<Outdoor.PlayerInstance>();
+            var created=puzzle.field.ActiveLamps.Single().GetComponent<Playground.PlayerInstance>();
             var recovery=pass.GetComponent<InstanceRecovery>();
             recovery.Advance(created,true,true,false,0);recovery.Advance(created,false,false,true,.05f);
             Check(created.Recovering && puzzle.field.PlayerCount==count,"room lamp recovery leaves orb intact");

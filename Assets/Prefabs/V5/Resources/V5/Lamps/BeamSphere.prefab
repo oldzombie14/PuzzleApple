@@ -86,7 +86,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 9dedfce4b2fd27144a52b5ee3585d090, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::PuzzleApple.V5.Outdoor.OpeningLight
+  m_EditorClassIdentifier: Assembly-CSharp::PuzzleApple.V5.Playground.OpeningLight
   surface: {fileID: 335178553300041917}
   glow: {fileID: 0}
   appearanceSource: {fileID: 0}

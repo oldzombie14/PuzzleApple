@@ -27,13 +27,13 @@ namespace PuzzleApple.V5
         [Min(0)] public float doorwayFloorBlendLength=1.6f;
         public Shader floorPortalShader;
         public UnityEngine.Rendering.Volume glowVolume;
-        [Min(8)] public float pathLength=26;
-        [Min(0)] public float platformDockGap=.8f;
+        public float pathLength {get;private set;}
+        public float platformDockGap {get;private set;}
         [Min(.1f)] public float platformSpeed=2.2f;
         [Min(.2f)] public float sensorRange=3.5f, sensorLiftSeconds=1.15f;
         public PassagePlatform Platform {get;private set;}
-        public Vector3 roomSize=new Vector3(16,8,18);
-        [Range(2,24)] public int lampCount=14;
+        public Vector3 roomSize {get;private set;}
+        public int lampCount {get;private set;}
         public float ChargePowerRequired { get; private set; }
         const int ReferenceLampCount=10;
         float LampOutputScale => Mathf.Min(1,(float)ReferenceLampCount/lampCount);
@@ -77,11 +77,10 @@ namespace PuzzleApple.V5
         public bool BeyondChamber {get;private set;}
         public bool InSecondRoom {get;private set;}
         public MoveTutorialRoom Tutorial {get;private set;}
-        public float GarageStart => Tutorial ? Tutorial.ExitZ + pathLength : pathLength;
-        public float GarageExit => GarageStart + RailChargeRoom.Depth;
-        // Both walking corridors have the same clear length between wall faces.
+        public float GarageStart {get;private set;}
+        public float GarageExit {get;private set;}
         float ApproachOrigin => GarageExit + RoomWallThickness*.5f + chamberBoundary;
-        public float RoomStart => ApproachOrigin + pathLength;
+        public float RoomStart {get;private set;}
         public RailChargeRoom RailRoom {get;private set;}
         public PassageEntranceDoor GarageDoor {get;private set;}
         public PassageEntranceDoor GarageExitDoor {get;private set;}
@@ -145,120 +144,99 @@ namespace PuzzleApple.V5
         public float PathWidth=>pathWidth;
         internal const float RoomWallThickness=.30f;
         float chamberBoundary;
-        public void Build(Transform entrance,float width,float openingHeight,float wallThickness=.4f,Material openingEdgeMaterial=null)
+        internal void Bind(ChapterOneLayout layout,WallPassage opening,float wallThickness)
         {
-            Root=new GameObject("Passage and dark room - runtime").transform;Root.SetParent(transform,false);
-            Root.SetPositionAndRotation(entrance.position,entrance.rotation);pathWidth=width;
+            Root=layout.transform;
+            passage=opening;
             chamberBoundary=-wallThickness*.5f;
-            passage=entrance.GetComponentInParent<WallPassage>();
+            firstPathFloor=layout.firstFloor;
+            approachFloor=layout.approachFloor;
+            pathWidth=firstPathFloor.transform.localScale.x;
+            pathLength=layout.tutorialEntrance.transform.localPosition.z;
+            GarageDoor=layout.garageEntrance;
+            GarageExitDoor=layout.garageExit;
+            EntranceDoor=layout.farEntrance;
+            EndingDoor=layout.ending;
+            GarageStart=GarageDoor.transform.localPosition.z;
+            GarageExit=GarageExitDoor.transform.localPosition.z;
+            RoomStart=EntranceDoor.transform.localPosition.z;
+            roomSize=new Vector3(layout.farFloor.transform.localScale.x,
+                layout.farCeiling.bounds.min.y-layout.farFloor.bounds.max.y,EndingDoor.transform.localPosition.z-RoomStart);
             initialBackground=entry.player.view.GetComponent<Camera>().backgroundColor;
             cameraData=entry.player.view.GetComponent<UnityEngine.Rendering.Universal.UniversalAdditionalCameraData>();
-            initialPostProcessing=cameraData&&cameraData.renderPostProcessing;
-            // The sill supplies the walking surface across the full wall thickness.
-            float pathStart=wallThickness*.5f;
-            corridorMaterial=new Material(whitePath);
-            if(openingEdgeMaterial)doorEdge=new Material(openingEdgeMaterial);
-            EndingDoor=Instantiate(Resources.Load<GameObject>("V5/IntroEnding"),Root,false).GetComponent<ChargeDoor>();
-            EndingDoor.width=width;
-            EndingDoor.height=openingHeight;
-            float halfWall=RoomWallThickness*.5f;
-            firstPathFloor=BuildPath(pathStart, pathLength-halfWall, openingHeight, corridorMaterial, doorEdge,endsAtHinge:true);
-            passage.BindStairBlend(corridorMaterial,wallThickness);
-            lampInk=new Material(lampMaterial);emission=lampInk.GetColor("_EmissionColor");
-            lampInk.EnableKeyword("_EMISSION");
-            lampInk.SetFloat("_EnvironmentReflections",0);lampInk.EnableKeyword("_ENVIRONMENTREFLECTIONS_OFF");
-            lampInk.SetFloat("_SpecularHighlights",0);lampInk.EnableKeyword("_SPECULARHIGHLIGHTS_OFF");
-            Tutorial = gameObject.AddComponent<MoveTutorialRoom>();
-            Tutorial.Build(this, openingHeight,lampInk);
+            initialPostProcessing=cameraData && cameraData.renderPostProcessing;
+            corridorMaterial=layout.Animate(firstPathFloor.GetComponent<Renderer>().sharedMaterial);
+            approachMaterial=layout.Animate(approachFloor.GetComponent<Renderer>().sharedMaterial);
             returnMaterial=new Material(whitePath);
-            if(openingEdgeMaterial)returnEdge=new Material(openingEdgeMaterial);
-            BuildPath(Tutorial.ExitZ+halfWall, GarageStart+RailChargeRoom.TrackDepth, openingHeight, returnMaterial, returnEdge, true);
+            doorEdge=layout.Animate(layout.firstEdge.sharedMaterial);
+            returnEdge=layout.Animate(layout.railEdge.sharedMaterial);
+            approachEdge=layout.Animate(layout.approachEdge.sharedMaterial);
+            doorFilaments=layout.Animate(layout.doorEdge.sharedMaterial);
+            passage.BindStairBlend(corridorMaterial,wallThickness);
+            lampInk=layout.Animate(layout.exitSphere.surface.sharedMaterial);
+            emission=lampMaterial.GetColor("_EmissionColor");
+
+            Tutorial=gameObject.AddComponent<MoveTutorialRoom>();
+            Tutorial.Bind(this,layout,emission);
             RailRoom=gameObject.AddComponent<RailChargeRoom>();
-            RailRoom.Build(this,openingHeight);
-            Platform.SetRoomSurface(RailRoom.Surface,returnMaterial);
-            approachMaterial=new Material(whitePath);
-            if(openingEdgeMaterial) approachEdge=new Material(openingEdgeMaterial);
-            approachFloor=BuildPath(GarageExit+halfWall, RoomStart-halfWall, openingHeight,
-                approachMaterial,approachEdge,name:"Approach walkway");
-            float doorWidth=width,doorHeight=openingHeight;
-            float wallDepth=Tutorial.EntranceWall.transform.localScale.z;
-            var handledDoor=HandledDoor.Build(Root,new Vector3(0,0,WhiteDoorZ),doorWidth,doorHeight,
-                wallDepth,Tutorial.ShellMaterial);
-            Door=handledDoor.Leaf;
-            doorHinge=handledDoor.Pivot;
+            RailRoom.Bind(this,layout);
+            Platform=layout.platform;
+            var track=layout.enclosures[1].transform;
+            float trackStart=track.localPosition.z-track.localScale.z*.5f;
+            float halfDeck=pathWidth*.5f;
+            platformDockGap=Platform.transform.localPosition.z-trackStart-Platform.transform.localScale.z*.5f;
+            Platform.Bind(this,trackStart+halfDeck,trackStart+track.localScale.z-halfDeck);
+            Platform.SetRoomSurface(Platform.GetComponent<Renderer>().sharedMaterial,returnMaterial);
+            foreach(var enclosure in layout.enclosures)
+                foreach(var rail in enclosure.boundaries)
+                    if(rail.gameObject.activeSelf)rails.Add(rail);
+
+            Door=layout.whiteDoor.Leaf;
+            doorHinge=layout.whiteDoor.Pivot;
             WhiteDoorCollider=Door.GetComponent<BoxCollider>();
-            var lockTemplate=Resources.Load<ProgressLock>("V5/WhiteDoorProgressLock");
-            if(lockTemplate){var gate=Instantiate(lockTemplate,Door,false);gate.BindBoundary(this);}
-            doorColliders = doorHinge.GetComponentsInChildren<Collider>();
-            doorPlayer = entry.player.GetComponent<CharacterController>();
-            if(openingEdgeMaterial)
-            {
-                doorFilaments=new Material(doorEdge);
-                doorFilaments.SetFloat("_Visibility",0);
-                // Keep only narrow flowing outlines, outside the stationary white leaf.
-                AddOpenFrame(doorFilaments,WhiteDoorZ,doorHeight,wallDepth,WallPassage.FilamentWidth*.5f);
+            Door.GetComponentInChildren<ProgressLock>(true).BindBoundary(this);
+            doorColliders=doorHinge.GetComponentsInChildren<Collider>();
+            doorPlayer=entry.player.GetComponent<CharacterController>();
+            if(floorSurface){
+                floorSurface.Build(layout.farFloor);
+                floorSurface.BuildWalls(layout.farWalls);
             }
-            float roomStart=RoomStart-halfWall;
-            var nearWall=RoomBlock("Door wall",new Vector3(0,roomSize.y*.5f,RoomStart),
-                new Vector3(roomSize.x,roomSize.y,RoomWallThickness),Vector3.forward);
-            FitDoorWall(nearWall,doorWidth,doorHeight,Vector3.forward,EndingDoor.PocketBorder);
-            RoomBlock("Room floor",new Vector3(0,-.15f,(roomStart+RoomStart+roomSize.z)*.5f),new Vector3(roomSize.x,.3f,RoomStart+roomSize.z-roomStart),Vector3.up);
-            if(floorSurface)floorSurface.Build(Root.Find("Room floor").GetComponent<Renderer>());
-            RoomBlock("Room ceiling",new Vector3(0,roomSize.y+.15f,RoomStart+roomSize.z*.5f),new Vector3(roomSize.x,.3f,roomSize.z),Vector3.down);
-            EndingDoor.Build(this);
-            Ascent=EndingDoor.GetComponentInChildren<WhiteAscent>();Ascent.Build(this,EndingDoor);
-            float farZ=RoomStart+roomSize.z,opening=EndingDoor.MouthWidth,top=EndingDoor.MouthHeight;
-            var farWall=RoomBlock("Room far wall",new Vector3(0,roomSize.y*.5f,farZ),
-                new Vector3(roomSize.x,roomSize.y,RoomWallThickness),Vector3.back);
-            FitDoorWall(farWall,opening,top,Vector3.back,EndingDoor.PocketBorder);
-            foreach(float side in new[]{-1f,1f})RoomBlock("Room side wall",new Vector3(side*roomSize.x*.5f,roomSize.y*.5f,RoomStart+roomSize.z*.5f),new Vector3(RoomWallThickness,roomSize.y,roomSize.z),Vector3.left*side);
-            if(floorSurface)floorSurface.BuildWalls();
-            EndingDoor.BindFloor(Root.Find("Room floor").GetComponent<Renderer>());
-            FarRoomFill=RoomLightBalance.Create(Root,"Far room light balance",new Vector3(0,roomSize.y*.5f,RoomStart+roomSize.z*.5f),roomSize,LightStyle);
+            EndingDoor.Bind(this,layout);
+            Ascent=EndingDoor.GetComponentInChildren<WhiteAscent>();
+            Ascent.Bind(this,EndingDoor,layout);
+            EndingDoor.BindFloor(layout.farFloor);
+            FarRoomFill=layout.farFill;
             gathering=GetComponent<RoomLightGathering>();
-            if (!gathering) gathering=gameObject.AddComponent<RoomLightGathering>();
+            if(!gathering)gathering=gameObject.AddComponent<RoomLightGathering>();
             gathering.journey=this;
-            var template=LampPrefabs.Default.driftingCube;
-            var lampTemplate=template.GetComponent<LampBody>();
-            var tipDown=Quaternion.FromToRotation(Vector3.one.normalized,Vector3.down);
-            for(int i=0;i<lampCount;i++)
-            {
-                float scale=lampTemplate.SampleDiameter();
-                var position=new Vector3(Random.Range(-roomSize.x*.4f,roomSize.x*.4f),Random.Range(1,roomSize.y-1),RoomStart+Random.Range(1,roomSize.z-4));
-                // The interpolated rigidbody must start at this pose before Awake freezes rotation.
-                var motion=Instantiate(template,Root.TransformPoint(position),tipDown,Root);
+            lampCount=layout.DriftingLights.Length;
+            foreach(var motion in layout.DriftingLights){
                 var lamp=motion.GetComponent<LampBody>();
-                lamp.Place("Drifting light "+i, position, scale, lampInk);
-                lamp.glow.range=LightStyle.LampRange(LightStyle.LampIntensity(scale)*LampOutputScale);
-                motion.Initialize(this,gathering,i,lamp);
+                lamp.glow.range=LightStyle.LampRange(LightStyle.LampIntensity(lamp.transform.localScale.x)*LampOutputScale);
+                motion.Initialize(this,gathering,lamps.Count,lamp);
                 lamps.Add(motion);
-                ChargePowerRequired += motion.ChargePower * ReferenceLampCount / lampCount;
+                ChargePowerRequired+=motion.ChargePower*ReferenceLampCount/lampCount;
             }
             if(!collideLamps)for(int a=0;a<lamps.Count;a++)for(int b=a+1;b<lamps.Count;b++)Physics.IgnoreCollision(lamps[a].GetComponent<SphereCollider>(),lamps[b].GetComponent<SphereCollider>());
             RefreshCollisionExclusions();
-            if(movementObservation)
-            {
+            if(movementObservation){
                 movementObservation.members=lamps.ConvertAll(l=>l.GetComponent<SphereCollider>()).ToArray();
                 movementObservation.Available=false;
             }
-            ApproachStars=Instantiate(firstStars,Root,false);
-            ApproachStars.name="Approach corridor stars";
-            firstStars.Bind(this, 0, openingHeight, wallThickness, corridorMaterial, doorEdge,LightSpace.FirstPath);
-            ApproachStars.Bind(this,ApproachOrigin,openingHeight,wallThickness,approachMaterial,approachEdge,LightSpace.ApproachPath);
-            secondStars.Bind(this, Tutorial.ExitZ, openingHeight, RoomWallThickness, returnMaterial, returnEdge,LightSpace.ReturnPath);
-            GarageDoor=PassageEntranceDoor.Build(this,"Rail entrance lift",GarageStart,"RailRoomProgressLock",receivesPlatform:true);
-            GarageExitDoor=PassageEntranceDoor.Build(this,"Rail exit lift",GarageExit,"ApproachPathProgressLock",RailRoom);
-            EntranceDoor=PassageEntranceDoor.Build(this,"Room 3 entrance lift",RoomStart,"RoomEntranceProgressLock");
+            ApproachStars=layout.approachStars;
+            firstStars.Bind(this,pathLength,opening.height,wallThickness,corridorMaterial,doorEdge,LightSpace.FirstPath);
+            ApproachStars.Bind(this,RoomStart-ApproachOrigin,opening.height,wallThickness,approachMaterial,approachEdge,LightSpace.ApproachPath);
+            secondStars.Bind(this,GarageStart-Tutorial.ExitZ,opening.height,RoomWallThickness,returnMaterial,returnEdge,LightSpace.ReturnPath);
+            GarageDoor.Bind(this,null,true);
+            GarageExitDoor.Bind(this,RailRoom,false);
+            EntranceDoor.Bind(this,null,false);
             BoundaryChanged+=UpdateFirstFloorBlend;
             GarageExitDoor.BoundaryChanged+=UpdateApproachFloorBlend;
             EntranceDoor.BoundaryChanged+=UpdateApproachFloorBlend;
             UpdateFirstFloorBlend();
             UpdateApproachFloorBlend();
-            AddOpenFrame(returnEdge,GarageStart,openingHeight);
-            AddOpenFrame(approachEdge,GarageExit,openingHeight);
-            AddOpenFrame(approachEdge,RoomStart,openingHeight);
             ApplyLight();
-            SentenceSceneBindings.BindIntro(entry);
+            SentenceSceneBindings.BindChapterOne(entry);
         }
         internal float FirstPathLight=>corridorMaterial ? corridorMaterial.GetFloat("_CorridorLight") : 1;
         void UpdateFirstFloorBlend()=>SetFloorBlend(corridorMaterial,firstPathFloor,0,DoorProgress,
@@ -271,63 +249,6 @@ namespace PuzzleApple.V5
                 endOpen*doorwayFloorBlendLength,floor.transform.localScale.z,sampleDepth));
         }
 
-        // Follow the two wall faces around the jambs and lintel. The rails pass through the open bottom.
-        void AddOpenFrame(Material edge,float wallZ,float height,float wallDepth=RoomWallThickness,float sideInset=0)
-        {
-            if(!edge)return;
-            float faceOffset=wallDepth*.5f+.01f;
-            foreach(float z in new[]{wallZ-faceOffset,wallZ+faceOffset})
-                WallPassage.AddOpenFrameFace(Root,edge,z,pathWidth,height,sideInset);
-        }
-
-        Collider BuildPath(float pathStart,float roomStart,float h,Material pathMaterial,Material edge,bool movingFloor=false,string name="White path",bool endsAtHinge=false)
-        {
-            float centre=(pathStart+roomStart)*.5f, length=roomStart-pathStart;
-            const float deckSideClearance=.005f, railSurfaceOffset=.003f;
-            float surfaceWidth=movingFloor ? pathWidth-2*deckSideClearance : pathWidth;
-            float inset=Mathf.Min(length*.5f,surfaceWidth*.5f+platformDockGap);
-            const float thickness=.30f;
-            float pathY=(movingFloor ? .5f : -.5f)*thickness;
-            var path=Block(movingFloor?"Rail platform":name,new Vector3(0,pathY,movingFloor?pathStart+inset:centre),
-                new Vector3(surfaceWidth,thickness,movingFloor?surfaceWidth:length),pathMaterial);
-            if(movingFloor)
-            {
-                Platform=path.gameObject.AddComponent<PassagePlatform>();
-                float stopInset=Mathf.Min(length*.5f,pathWidth*.5f);
-                Platform.Bind(this,pathStart+stopInset,roomStart-stopInset);
-            }
-            var pathSurface=new MaterialPropertyBlock();pathSurface.SetFloat("_FrontWhite",0);
-            if(!movingFloor)pathSurface.SetFloat("_PlayableFloor",1);
-            if(endsAtHinge)pathSurface.SetVector("_HandledDoorFloor",new Vector4(.5f,0,0,0));
-            pathSurface.SetColor("_ShadeColor",new Color(.42f,.42f,.42f,1));
-            pathSurface.SetFloat("_CorridorPureWhite",pureWhiteCorridor?1:0);path.SetPropertyBlock(pathSurface);
-            var enclosure=Instantiate(Resources.Load<PassageEnclosure>("V5/PassageEnclosure"),Root,false);
-            enclosure.Fit(centre,length,pathWidth,movingFloor,blackSurround,rails);
-            var floor=path.GetComponent<Collider>();
-            if(!edge)return floor;
-            if(movingFloor)
-            {
-                AddOpenFrame(edge,Tutorial.ExitZ,h);
-                var lip=WallPassage.CreateFilament(Root,edge,"Rail sill edge",
-                    new Vector3(0,railSurfaceOffset,pathStart),pathWidth);
-                lip.transform.localRotation=Quaternion.Euler(90,90,0);
-            }
-            // Lift the rail ink off both the bank and the passing deck to avoid coplanar fragments.
-            foreach(float edgeHeight in movingFloor ? new[]{railSurfaceOffset,thickness+railSurfaceOffset} : new[]{.012f})
-            {
-                foreach(float x in new[]{-pathWidth*.5f,pathWidth*.5f})
-                {
-                    var line=WallPassage.CreateFilament(Root,edge,"Path edge",new Vector3(x,edgeHeight,(pathStart+roomStart)*.5f),roomStart-pathStart);
-                    line.transform.localRotation=Quaternion.Euler(90,0,0);
-                }
-                if(movingFloor)
-                {
-                    var end=WallPassage.CreateFilament(Root,edge,"Rail end edge",new Vector3(0,edgeHeight,roomStart),pathWidth);
-                    end.transform.localRotation=Quaternion.Euler(90,90,0);
-                }
-            }
-            return floor;
-        }
         void FixedUpdate()
         {
             if (!Root || !Root.gameObject.activeInHierarchy || !gathering) return;
@@ -351,25 +272,6 @@ namespace PuzzleApple.V5
             var player=entry.player.GetComponent<CharacterController>();
             foreach(var lamp in lamps)Physics.IgnoreCollision(lamp.GetComponent<SphereCollider>(),player,true);
             if (ignoringDoorPlayer) SetDoorPlayerCollision(true);
-        }
-        internal Renderer Block(string name,Vector3 position,Vector3 size,Material material)
-        {
-            var go=GameObject.CreatePrimitive(PrimitiveType.Cube);go.name=name;go.transform.SetParent(Root,false);go.transform.localPosition=position;go.transform.localScale=size;
-            var r=go.GetComponent<Renderer>();r.sharedMaterial=material;return r;
-        }
-        readonly List<Mesh> doorWallMeshes=new List<Mesh>();
-        internal void FitDoorWall(Renderer wall,float width,float height,Vector3 inward,float frameBorder=0,bool lined=false)
-        {
-            doorWallMeshes.Add(OpeningWallMesh.Fit(wall,width,height,inward==Vector3.forward,frameBorder,lined));
-        }
-        internal Renderer RoomBlock(string name,Vector3 p,Vector3 size,Vector3 inward)
-        {
-            var surface=Block(name,p,size,roomMaterial);
-            surface.gameObject.layer=29;
-            var properties=new MaterialPropertyBlock();
-            properties.SetVector("_RoomShellInward",inward);
-            surface.SetPropertyBlock(properties);
-            return surface;
         }
         public void OpenDoor()=>SetDoor(true);
         public void SetDoor(bool value){DoorOpen=value;DoorTransitionEnabled=true;}
@@ -429,14 +331,14 @@ namespace PuzzleApple.V5
             public bool Lit => lit();
         }
         [System.Flags]
-        public enum LightSpace { Chamber=1, FirstPath=2, SphereRoom=4, ReturnPath=8, FarRoom=16, All=Chamber|FirstPath|SphereRoom|ReturnPath|FarRoom|Ascent|RailRoom|ApproachPath, Outdoor=32, Gallery=64, Garden=128, Vitruvian=256, Ascent=512, ChapterLesson=1024, RailRoom=2048, ApproachPath=4096 }
+        public enum LightSpace { Chamber=1, FirstPath=2, SphereRoom=4, ReturnPath=8, FarRoom=16, All=Chamber|FirstPath|SphereRoom|ReturnPath|FarRoom|Ascent|RailRoom|ApproachPath, Playground=32, Gallery=64, Garden=128, Vitruvian=256, Ascent=512, ChapterLesson=1024, RailRoom=2048, ApproachPath=4096 }
 
         public LightSpace PlayerSpace {
             get {
-                var outdoor=entry.outdoor;
-                if(outdoor && outdoor.InLesson)return LightSpace.ChapterLesson;
-                if(outdoor && outdoor.InChapter)return outdoor.CurrentRoom.Space;
-                if(outdoor && outdoor.IsOutside)return LightSpace.Outdoor;
+                var playground=entry.playground;
+                if(playground && playground.InLesson)return LightSpace.ChapterLesson;
+                if(playground && playground.InChapter)return playground.CurrentRoom.Space;
+                if(playground && playground.IsOutside)return LightSpace.Playground;
                 if(!BeyondChamber || entry.portableClosure && entry.portableClosure.Isolated)return LightSpace.Chamber;
                 if(EndingDoor && Root && EndingDoor.OnStairSide(Root.InverseTransformPoint(entry.player.transform.position)))return LightSpace.Ascent;
                 if(InSecondRoom)return LightSpace.FarRoom;
@@ -447,9 +349,9 @@ namespace PuzzleApple.V5
             }
         }
 
-        public LightSpace ChapterSpaces=>entry.outdoor && entry.outdoor.InLesson?LightSpace.ChapterLesson:
-            entry.outdoor && entry.outdoor.IsOutside?LightSpace.Outdoor:
-            entry.outdoor && entry.outdoor.InChapter?LightSpace.Gallery|LightSpace.Garden|LightSpace.Vitruvian:LightSpace.All;
+        public LightSpace ChapterSpaces=>entry.playground && entry.playground.InLesson?LightSpace.ChapterLesson:
+            entry.playground && entry.playground.IsOutside?LightSpace.Playground:
+            entry.playground && entry.playground.InChapter?LightSpace.Gallery|LightSpace.Garden|LightSpace.Vitruvian:LightSpace.All;
         public SentenceScopePool ScopePool { get; } = new SentenceScopePool();
         public SentenceSpaceSet SentenceRegion()
         {
@@ -578,7 +480,7 @@ namespace PuzzleApple.V5
             if(cameraData)cameraData.renderPostProcessing=initialPostProcessing;
         }
         float SwingAngle(float progress)=>openAngle*Mathf.SmoothStep(0,1,progress);
-        public bool CanCycleDoor => Door && (!entry.outdoor || !entry.outdoor.IsOutside && !entry.outdoor.InChapter)
+        public bool CanCycleDoor => Door && (!entry.playground || !entry.playground.IsOutside && !entry.playground.InChapter)
             && (!entry.portableClosure || !entry.portableClosure.Isolated);
 
         void UpdateDoorSwing()
@@ -667,6 +569,6 @@ namespace PuzzleApple.V5
             var desired=p+delta;desired.x=Mathf.Clamp(desired.x,-pathWidth*.5f+.3f,pathWidth*.5f-.3f);
             return Root.TransformVector(desired-p);
         }
-        void OnDestroy(){foreach(var mesh in doorWallMeshes)Destroy(mesh);if(doorFilaments)Destroy(doorFilaments);if(approachMaterial)Destroy(approachMaterial);if(approachEdge)Destroy(approachEdge);if(returnMaterial)Destroy(returnMaterial);if(returnEdge)Destroy(returnEdge);if(corridorMaterial)Destroy(corridorMaterial);if(lampInk)Destroy(lampInk);if(doorEdge)Destroy(doorEdge);}
+        void OnDestroy(){if(returnMaterial)Destroy(returnMaterial);}
     }
 }

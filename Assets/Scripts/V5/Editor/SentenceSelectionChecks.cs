@@ -8,7 +8,7 @@ using UnityEngine.InputSystem.LowLevel;
 
 namespace PuzzleApple.V5.Editor
 {
-    // Run in a fresh P5 Play with either punctuation mode, using the real UI input module.
+    // Run in a fresh Chapter I Play with either punctuation mode, using the real UI input module.
     public static class SentenceSelectionChecks
     {
         public static string Result { get; private set; }
@@ -116,7 +116,7 @@ namespace PuzzleApple.V5.Editor
                 }
                 if(state.RequirePeriod){
                     entry.OpenWorld(-1);
-                    yield return ChargeDoorChecks.Wait(()=>entry.room.Opened && !entry.Busy,"open Intro");
+                    yield return ChargeDoorChecks.Wait(()=>entry.room.Opened && !entry.Busy,"open ChapterOne");
                     yield return ChargeDoorChecks.UnlockFirstPassage(entry);
                     entry.journey.SetDoor(true);
                     yield return ChargeDoorChecks.Wait(()=>entry.journey.DoorProgress==1,"unlock the platform");

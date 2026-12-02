@@ -22,7 +22,7 @@ namespace PuzzleApple.V5.Editor
         public static void RunConnectivity() => Begin(ConnectivityChecks.Run, () => ConnectivityChecks.Result);
         public static void RunScope() => Begin(SentenceScopeChecks.Run, () => SentenceScopeChecks.Result);
         public static void RunReveal() => Begin(SentenceScopeChecks.RunFirstPassage, () => SentenceScopeChecks.Result);
-        public static void RunOutdoor() => Begin(OutdoorChecks.RunCompletion, () => OutdoorChecks.Result);
+        public static void RunPlayground() => Begin(PlaygroundChecks.RunCompletion, () => PlaygroundChecks.Result);
         public static void RunCharge() => Begin(ChargeDoorChecks.Run, () => ChargeDoorChecks.Result);
         public static void RunDrops() => Begin(WorldDropChecks.Run, () => WorldDropChecks.Result);
         public static void RunDoors() => Begin(RoomThreeChecks.RunGlobalDoors, () => RoomThreeChecks.Result);
@@ -76,7 +76,7 @@ namespace PuzzleApple.V5.Editor
                 var outside = new CommandProbe();
                 var outsideHost = new GameObject("Locked-region participant"); hosts.Add(outsideHost);
                 SentenceSceneBindings.BindLight(entry.Entities, outsideHost.transform, outside, () => Space.FirstPath, () => 0);
-                var reveal = UnityEngine.Object.FindFirstObjectByType<WallPassage>().GetComponentsInChildren<ProgressLock>().Single(g => g.BoundarySource is WallPassage);
+                var reveal = UnityEngine.Object.FindFirstObjectByType<WallPassage>().RevealLock;
                 reveal.Unlock();
                 yield return null; yield return null;
                 Check((entry.journey.SentenceScope() & Space.FirstPath) != 0 && outside.Commands == 0,
@@ -182,11 +182,11 @@ namespace PuzzleApple.V5.Editor
             Check(newDoors.Length == oldDoors.Count && oldDoors.SetEquals(newDoors), "door target identities in " + scope);
             var doorOutputs = entry.Entities.QueryOutputs(scope, catalog.door).ToArray();
             Check(doorOutputs.Length == oldDoors.Count && oldDoors.SetEquals(doorOutputs.Select(output => output.Source as ISwitchableDoor)), "door output identities in " + scope);
-            CheckField(entry.outdoor.World ? entry.outdoor.World.field : null);
-            CheckField(entry.outdoor.Vitruvian && entry.outdoor.Vitruvian.puzzle ? entry.outdoor.Vitruvian.puzzle.field : null);
+            CheckField(entry.playground.World ? entry.playground.World.field : null);
+            CheckField(entry.playground.Vitruvian && entry.playground.Vitruvian.puzzle ? entry.playground.Vitruvian.puzzle.field : null);
         }
 
-        static void CheckField(Outdoor.OpeningLightField field)
+        static void CheckField(Playground.OpeningLightField field)
         {
             if (!field) return;
             var catalog = SentenceCapabilityCatalog.Default;
@@ -201,8 +201,8 @@ namespace PuzzleApple.V5.Editor
 
         static IEnumerable<ISwitchableLight> LegacyLights(WorldEntry e, Space scope)
         {
-            var p = e.outdoor;
-            if ((scope & Space.Outdoor) != 0) yield return p.World;
+            var p = e.playground;
+            if ((scope & Space.Playground) != 0) yield return p.World;
             if ((scope & Space.Gallery) != 0) yield return p.Chapter;
             if ((scope & Space.Vitruvian) != 0) { yield return p.Vitruvian; yield return p.Vitruvian.puzzle; }
             if ((scope & Space.Garden) != 0) yield return p.Garden;
@@ -212,7 +212,7 @@ namespace PuzzleApple.V5.Editor
         static IEnumerable<ISwitchableDoor> LegacyDoors(WorldEntry e, Space scope)
         {
             var j = e.journey;
-            if ((scope & Space.Outdoor) != 0) yield return e.outdoor.World;
+            if ((scope & Space.Playground) != 0) yield return e.playground.World;
             if ((scope & j.WhiteDoorSpaces) != 0) yield return j.WhiteDoor;
         }
     }

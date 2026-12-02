@@ -19,13 +19,13 @@ namespace PuzzleApple.V5
         }
         public bool CanFold
         {
-            get{if(entry.outdoor&&entry.outdoor.InChapter)return entry.outdoor.Chapter.box.Opened;
+            get{if(entry.playground&&entry.playground.InChapter)return entry.playground.Chapter.box.Opened;
                 var region=Region();return region?region.allowBox:!entry.journey||!entry.journey.InCorridor||entry.journey.allowCorridorClosure;}
         }
         public void Prepare()
         {
             var region=Region();
-            bool chapter=entry.outdoor&&entry.outdoor.InChapter;
+            bool chapter=entry.playground&&entry.playground.InChapter;
             bool isolate=chapter||(region?region.isolateEnvironment:entry.journey&&entry.journey.BeyondChamber);
             if(Isolated||!isolate)return;
             Isolated=true;entry.room.PortablePlacement=true;
@@ -53,13 +53,13 @@ namespace PuzzleApple.V5
         }
         public void FinishOpening(FoldingRoom opened)
         {
-            if(opened==entry.room && opened.Opened && entry.outdoor && entry.outdoor.InChapter)
+            if(opened==entry.room && opened.Opened && entry.playground && entry.playground.InChapter)
                 SetChapterInterior(true);
         }
         void SetChapterInterior(bool chapter)
         {
             entry.room.GetComponent<FoldingInterior>().enabled=!chapter;
-            entry.outdoor.Chapter.box.GetComponent<FoldingInterior>().enabled=chapter;
+            entry.playground.Chapter.box.GetComponent<FoldingInterior>().enabled=chapter;
         }
         void OnDestroy(){Restore();}
     }

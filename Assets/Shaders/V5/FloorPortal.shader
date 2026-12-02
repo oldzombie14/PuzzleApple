@@ -2,7 +2,7 @@ Shader "PuzzleApple/V5/Floor Portal"
 {
     Properties
     {
-        _BaseMap("Outdoor view", 2D) = "black" {}
+        _BaseMap("Playground view", 2D) = "black" {}
         _Shimmer("Air refraction", Range(0,1)) = 0
     }
     SubShader

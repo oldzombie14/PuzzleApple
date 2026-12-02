@@ -14,7 +14,7 @@ namespace PuzzleApple.V5.Editor
         {if(!value){Result="FAIL: "+message;throw new InvalidOperationException(Result);}}
         public static void Run()
         {
-            if(!Application.isPlaying)throw new InvalidOperationException("Fresh P5 Play required.");
+            if(!Application.isPlaying)throw new InvalidOperationException("Fresh Chapter I Play required.");
             var entry=UnityEngine.Object.FindFirstObjectByType<WorldEntry>();
             Result="Running";entry.StartCoroutine(Check(entry));
         }
@@ -51,7 +51,7 @@ namespace PuzzleApple.V5.Editor
                 Require(e.Entered&&b.Panel.IsOpen&&!b.Panel.InputBlocked,"entry and automatic panel");
                 Require(new[]{"positive","negative","world"}.All(s.Knows)&&!s.Knows("light"),"three initial symbols, light requires collection");
                 var musicVoices=e.MusicPlayer.GetComponents<AudioSource>().Where(a=>a.loop).ToArray();
-                Require(e.introMusic && e.introMusic.clip && musicVoices.All(a=>!a.isPlaying),"initial box is silent");
+                Require(e.chapterOneMusic && e.chapterOneMusic.clip && musicVoices.All(a=>!a.isPlaying),"initial box is silent");
                 yield return new WaitForEndOfFrame();
                 Drag(e,"world");yield return null;
                 Drag(e,"positive",b.GroupRect(s.Groups.Single().Id));yield return new WaitForSecondsRealtime(.2f);
@@ -61,14 +61,14 @@ namespace PuzzleApple.V5.Editor
                 if(s.RequirePeriod)s.Speak(on.Id);
                 yield return Until(()=>e.Busy && e.feedback.StrongCount==1);
                 Require(b.Panel.IsOpen && on.Effective && b.GroupRect(on.Id).GetComponent<CanvasGroup>().alpha>.95f,"spoken command remains visible during initial feedback");
-                yield return Until(()=>musicVoices.Any(a=>a.isPlaying && a.clip==e.introMusic.clip && a.volume>0 && a.volume<e.introMusic.volume));
+                yield return Until(()=>musicVoices.Any(a=>a.isPlaying && a.clip==e.chapterOneMusic.clip && a.volume>0 && a.volume<e.chapterOneMusic.volume));
                 yield return Until(()=>e.room.Progress>.2f && e.room.Progress<.8f);
                 var subtitle=UnityEngine.Object.FindObjectsByType<CanvasGroup>(FindObjectsSortMode.None).FirstOrDefault(x=>x.name=="Sentence caption");
                 Require(subtitle && subtitle.alpha>0 && subtitle.alpha<1 && !b.Panel.IsOpen,"world caption fades as the box unfolds");
                 yield return Until(()=>e.room.Opened&&!e.Busy);
                 Require(e.room.Opened&&!e.Busy&&e.feedback.StrongCount==1,"on world opens via UI token state");
-                var introVoice=musicVoices.Single(a=>a.isPlaying && a.clip==e.introMusic.clip);
-                Require(Mathf.Approximately(introVoice.volume,e.introMusic.volume),"intro reaches its listening volume");
+                var chapterOneVoice=musicVoices.Single(a=>a.isPlaying && a.clip==e.chapterOneMusic.clip);
+                Require(Mathf.Approximately(chapterOneVoice.volume,e.chapterOneMusic.volume),"chapterOne reaches its listening volume");
                 Require(!b.Panel.IsOpen&&!e.player.PanelOpen,"world unfold finishes without reopening the panel");
                 Require(e.room.movingColliders.All(c=>!c.enabled),"open panels cannot obstruct movement");
                 yield return new WaitForEndOfFrame();
@@ -84,7 +84,7 @@ namespace PuzzleApple.V5.Editor
                 advance.Invoke(e.player,new object[]{Vector2.one,true,.25f,true});
                 Require(Vector3.Distance(frozen,e.player.transform.position)<.0001f,"XYZ movement and gravity locked");
                 Require(Quaternion.Angle(rotation,e.player.view.rotation)<.01f,"look retained while position frozen");
-                yield return Until(()=>introVoice.isPlaying && introVoice.volume>0 && introVoice.volume<e.introMusic.volume);
+                yield return Until(()=>chapterOneVoice.isPlaying && chapterOneVoice.volume>0 && chapterOneVoice.volume<e.chapterOneMusic.volume);
                 yield return Until(()=>!e.room.Animating&&e.room.Progress==0);
                 Require(musicVoices.All(a=>!a.isPlaying),"folded box silences all music");
                 Require(!e.ConfirmingExit&&e.player.MovementLocked,"closed-room pause precedes dialog");
@@ -118,7 +118,7 @@ namespace PuzzleApple.V5.Editor
                 s.TryAcquireSentence("check.on.again","positive world");
                 yield return Until(()=>e.room.Opened&&!e.Busy);
                 Require(e.room.Opened,"reformed ON opens again");
-                Require(musicVoices.Any(a=>a.isPlaying && a.clip==e.introMusic.clip),"reopening restores intro music");
+                Require(musicVoices.Any(a=>a.isPlaying && a.clip==e.chapterOneMusic.clip),"reopening restores chapterOne music");
                 b.Panel.SetOpen(false);yield return null;b.Panel.SetOpen(true);yield return null;
                 Require(!e.ConfirmingExit&&e.room.Opened,"panel changes do not replay commands");
                 s.ClearWorkspace();yield return null;
@@ -130,7 +130,7 @@ namespace PuzzleApple.V5.Editor
                 yield return Until(()=>e.DialogReady);
                 Require(e.ConfirmingExit&&Mathf.Abs(e.room.transform.position.x-e.room.centreMax.x)<.01f&&Mathf.Abs(e.room.transform.position.z-e.room.centreMax.y)<.01f,"edge enclosure fits outer walls");
                 e.CancelExit();
-                Result="PASS: native UI drag, entry, invalid order, unfold, command fade and removal, exact position lock with view retained, reverse fold, cancel, re-form, panel toggles, dismantle, edge fit, intro music and silent closed box.";
+                Result="PASS: native UI drag, entry, invalid order, unfold, command fade and removal, exact position lock with view retained, reverse fold, cancel, re-form, panel toggles, dismantle, edge fit, chapterOne music and silent closed box.";
             }
             finally{Application.runInBackground=background;}
         }

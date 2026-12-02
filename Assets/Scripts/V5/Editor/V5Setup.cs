@@ -11,7 +11,7 @@ namespace PuzzleApple.V5.Editor
 {
     public static class V5Setup
     {
-        const string ScenePath="Assets/Scenes/V5/P5.unity";
+        const string ScenePath="Assets/Scenes/V5/ChapterI.unity";
         public static void Open()
         {
             if(EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())
@@ -118,7 +118,7 @@ namespace PuzzleApple.V5.Editor
             var canvas=root.GetComponent<Canvas>();canvas.renderMode=RenderMode.ScreenSpaceOverlay;canvas.sortingOrder=100;
             var scaler=root.GetComponent<CanvasScaler>();scaler.uiScaleMode=CanvasScaler.ScaleMode.ScaleWithScreenSize;scaler.referenceResolution=new Vector2(1920,1080);scaler.matchWidthOrHeight=.5f;
             var entry=root.GetComponent<WorldEntry>();entry.player=player;entry.board=board;entry.room=room;entry.feedback=feedback;
-            entry.introMusic=Load<Outdoor.MusicTrack>("Audio","Music/IntroMusic.asset");
+            entry.chapterOneMusic=Load<Playground.MusicTrack>("Audio","Music/ChapterIMusic.asset");
             entry.blackBackground=Image("Black background",root.transform,Vector2.zero,Vector2.zero,Color.black);Stretch(entry.blackBackground.rectTransform);
             entry.enterButton=Symbols("Enter world",root.transform,Vector2.zero,104,"Positive","World");
             entry.exitButton=Symbols("Exit world",root.transform,new Vector2(-110,-76),54,"Negative","World");

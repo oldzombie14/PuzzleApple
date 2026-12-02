@@ -43,6 +43,8 @@ namespace PuzzleApple.V5
             var allRoots = scene.GetRootGameObjects();
             foreach (var root in allRoots)
                 if (!Room) Room = root.GetComponentInChildren<T>(true);
+            foreach (var root in allRoots)
+                if (root.CompareTag("EditorOnly")) root.SetActive(false);
             roots = System.Array.FindAll(allRoots, root => root.activeSelf);
             SetActive(false);
             if (!Room) Debug.LogError("Missing " + typeof(T).Name + " in " + path);

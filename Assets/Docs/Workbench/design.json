@@ -9,7 +9,7 @@
     "exceptions": 7,
     "properties": 4,
     "outputs": 4,
-    "spaces": 10,
+    "spaces": 13,
     "entities": 11,
     "sentences": 26,
     "cases": 29,
@@ -17,7 +17,7 @@
     "rules": 2,
     "batches": 0,
     "chapters": 3,
-    "boundaries": 7
+    "boundaries": 13
   },
   "createdAt": "2026-11-23T06:43:37.685Z",
   "review": {
@@ -598,7 +598,7 @@
       "archived": false,
       "key": "2059fa903ed8b7548bbbf0f13b3ad042",
       "name": "上升通道",
-      "description": "通过充能门后的上升通道前往开阔地。",
+      "description": "通过充能门后的上升通道前往Playground。",
       "source": {
         "key": "2059fa903ed8b7548bbbf0f13b3ad042",
         "name": "Ascent",
@@ -662,7 +662,7 @@
       "archived": false,
       "key": "e2b33b0b6fa536a44a4dcf578b9f920b",
       "name": "画廊",
-      "description": "展开入口方盒进入主展廊。由画框进入不同房间，入口镜通回开阔地。",
+      "description": "展开入口方盒进入主展廊。由画框进入不同房间，入口镜通回Playground。",
       "source": {
         "key": "e2b33b0b6fa536a44a4dcf578b9f920b",
         "name": "Gallery",
@@ -693,12 +693,12 @@
       "id": "L-0007",
       "archived": false,
       "key": "ff7a646cc07c44b42b97929b7d48d604",
-      "name": "室外",
-      "description": "白门返回 Intro；穿过画框进入 Chapter I。可在此处放置和回收自建灯。",
+      "name": "Playground",
+      "description": "白门返回 Chapter I；穿过画框进入 Chapter II。可在此处放置和回收自建灯。",
       "source": {
         "key": "ff7a646cc07c44b42b97929b7d48d604",
-        "name": "Outdoor",
-        "path": "Assets/GameData/V5/Spaces/Outdoor.asset"
+        "name": "Playground",
+        "path": "Assets/GameData/V5/Spaces/Playground.asset"
       },
       "origin": "implementation",
       "designSource": "初稿依据：V5.md",
@@ -710,7 +710,7 @@
       "archived": false,
       "key": "01f66dca456a6ab4e83a93d36b531a5e",
       "name": "返回通道",
-      "description": "轨道平台连接运动教学房与车库。车库至飘灯房经等长的连续星辰通道步行。收集 floor 后可通过移动句驱动平台。",
+      "description": "轨道平台连接运动教学房与车库。收集 floor 后可通过移动句驱动平台。",
       "source": {
         "key": "01f66dca456a6ab4e83a93d36b531a5e",
         "name": "ReturnPath",
@@ -747,6 +747,54 @@
         "key": "c9306e1ca5dea0040bbef162d829f1dd",
         "name": "Vitruvian",
         "path": "Assets/GameData/V5/Spaces/Vitruvian.asset"
+      },
+      "origin": "implementation",
+      "designSource": "初稿依据：V5.md",
+      "chapterId": "CH-0003",
+      "kind": "room"
+    },
+    {
+      "id": "L-0011",
+      "archived": false,
+      "key": "c21976aff5a34a0790e842705e0d49bc",
+      "name": "车库",
+      "description": "轨道平台驶入车库，点亮壁灯后可从内门步行离开。",
+      "source": {
+        "key": "c21976aff5a34a0790e842705e0d49bc",
+        "name": "RailRoom",
+        "path": "Assets/GameData/V5/Spaces/RailRoom.asset"
+      },
+      "origin": "implementation",
+      "designSource": "初稿依据：V5.md",
+      "chapterId": "CH-0001",
+      "kind": "room"
+    },
+    {
+      "id": "L-0012",
+      "archived": false,
+      "key": "562ec75d1d74438f89eb2348c54b8b21",
+      "name": "普通通道",
+      "description": "连接车库内门与飘灯房入口。",
+      "source": {
+        "key": "562ec75d1d74438f89eb2348c54b8b21",
+        "name": "ApproachPath",
+        "path": "Assets/GameData/V5/Spaces/ApproachPath.asset"
+      },
+      "origin": "implementation",
+      "designSource": "初稿依据：V5.md",
+      "chapterId": "CH-0001",
+      "kind": "passage"
+    },
+    {
+      "id": "L-0013",
+      "archived": false,
+      "key": "c787fa6d257840d28d16c2fbd2d8327c",
+      "name": "镜面教学方盒",
+      "description": "由 Playground 的画框抵达教学方盒，乘星空平台进入展廊。",
+      "source": {
+        "key": "c787fa6d257840d28d16c2fbd2d8327c",
+        "name": "ChapterLesson",
+        "path": "Assets/GameData/V5/Spaces/ChapterLesson.asset"
       },
       "origin": "implementation",
       "designSource": "初稿依据：V5.md",
@@ -1795,7 +1843,7 @@
   "chapters": [
     {
       "id": "CH-0001",
-      "name": "Intro",
+      "name": "Chapter I",
       "archived": false,
       "description": "",
       "spaceOrder": [
@@ -1803,13 +1851,15 @@
         "L-0004",
         "L-0009",
         "L-0008",
+        "L-0011",
+        "L-0012",
         "L-0003",
         "L-0001"
       ]
     },
     {
       "id": "CH-0002",
-      "name": "开阔地",
+      "name": "Playground",
       "archived": false,
       "description": "",
       "spaceOrder": [
@@ -1818,10 +1868,11 @@
     },
     {
       "id": "CH-0003",
-      "name": "Chapter I",
+      "name": "Chapter II",
       "archived": false,
       "description": "",
       "spaceOrder": [
+        "L-0013",
         "L-0005",
         "L-0006",
         "L-0010"
@@ -1868,7 +1919,7 @@
       "kind": "door",
       "progressLock": true,
       "archived": false,
-      "from": "L-0008",
+      "from": "L-0012",
       "to": "L-0003",
       "fromEnd": "exit",
       "toEnd": "entrance"
@@ -1903,6 +1954,72 @@
       "archived": false,
       "from": "L-0005",
       "to": "L-0010",
+      "fromEnd": "side",
+      "toEnd": "entrance"
+    },
+    {
+      "id": "J-0008",
+      "name": "车库入口门",
+      "kind": "door",
+      "progressLock": true,
+      "archived": false,
+      "from": "L-0008",
+      "to": "L-0011",
+      "fromEnd": "exit",
+      "toEnd": "entrance"
+    },
+    {
+      "id": "J-0009",
+      "name": "车库内门",
+      "kind": "door",
+      "progressLock": true,
+      "archived": false,
+      "from": "L-0011",
+      "to": "L-0012",
+      "fromEnd": "exit",
+      "toEnd": "entrance"
+    },
+    {
+      "id": "J-0010",
+      "name": "楼梯与白门",
+      "kind": "portal",
+      "progressLock": false,
+      "archived": false,
+      "from": "L-0001",
+      "to": "L-0007",
+      "fromEnd": "exit",
+      "toEnd": "entrance"
+    },
+    {
+      "id": "J-0011",
+      "name": "金色画框",
+      "kind": "portal",
+      "progressLock": false,
+      "archived": false,
+      "from": "L-0007",
+      "to": "L-0013",
+      "fromEnd": "exit",
+      "toEnd": "entrance"
+    },
+    {
+      "id": "J-0012",
+      "name": "星空平台",
+      "kind": "open",
+      "progressLock": false,
+      "archived": false,
+      "from": "L-0013",
+      "to": "L-0005",
+      "fromEnd": "exit",
+      "toEnd": "entrance"
+    },
+    {
+      "id": "J-0013",
+      "name": "展廊回程镜",
+      "kind": "portal",
+      "progressLock": false,
+      "archived": false,
+      "from": "L-0005",
+      "to": "L-0007",
       "fromEnd": "side",
       "toEnd": "entrance"
     }

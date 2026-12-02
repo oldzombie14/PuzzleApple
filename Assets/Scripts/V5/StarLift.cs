@@ -34,7 +34,7 @@ namespace PuzzleApple.V5
         readonly List<Deck> decks=new List<Deck>();
         readonly List<Star> stars=new List<Star>();
         ChapterLesson lesson;
-        OutdoorPassage passage;
+        PlaygroundPassage passage;
         FirstPersonController player;
         Material ink, starMaterial, trailMaterial, inscriptionMaterial, solidPlatform, fadingPlatform;
         Mesh wakeMesh, starMesh;
@@ -49,7 +49,7 @@ namespace PuzzleApple.V5
         StarGlowStyle starStyle;
         bool lostRide;
         public bool IsDeck(Collider c)=>decks.Exists(d=>d.solid==c);
-        internal void Build(ChapterLesson owner,OutdoorPassage route)
+        internal void Build(ChapterLesson owner,PlaygroundPassage route)
         {
             lesson=owner;passage=route;player=route.entry.player;
             var e=route.entry;
@@ -297,7 +297,7 @@ namespace PuzzleApple.V5
             passage.Transitions.PreviewWhite(passage.entry,Mathf.SmoothStep(0,1,Mathf.InverseLerp(.32f,.99f,arrival)));
             bool rise=lesson.Effect(CognitionSignal.FloorMirrorLight) && lesson.StarBrightness>0;
             bool wander=floorMotion.HasMotion(SentenceMotion.Floor);
-            // Closed geometry hides the sky but also prevents an outdoor floor command
+            // Closed geometry hides the sky but also prevents an playground floor command
             // from exhausting the dock before the charge door is first opened.
             if(lesson.Openness>0 || lesson.InStarfield)unlocked=true;
             float lampLevel=lesson.StarBrightness*passage.entry.sentenceRuntime.LampBoost(ChapterLesson.LessonSpace);
@@ -311,7 +311,7 @@ namespace PuzzleApple.V5
                 p.y+=dt*star.speed;
                 if(p.y>=35)p.y=Mathf.Repeat(p.y+17,52)-17;
                 star.body.localPosition=p;
-                // The Intro diamond is flat. Keep its vertical axis upright as the observer moves.
+                // The ChapterOne diamond is flat. Keep its vertical axis upright as the observer moves.
                 var facing=Vector3.ProjectOnPlane(star.body.position-player.view.position,Vector3.up);
                 if(facing.sqrMagnitude>.0001f)star.body.rotation=Quaternion.LookRotation(facing);
             }

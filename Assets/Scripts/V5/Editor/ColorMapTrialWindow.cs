@@ -49,7 +49,7 @@ namespace PuzzleApple.V5.Editor
         }
         void OnGUI()
         {
-            EditorGUILayout.HelpBox("仅 P5 的 Play 通道生效；关闭窗口即恢复原画面。无需保存场景。",MessageType.Info);
+            EditorGUILayout.HelpBox("仅 Chapter I 的 Play 通道生效；关闭窗口即恢复原画面。无需保存场景。",MessageType.Info);
             TrialEnabled=EditorGUILayout.Toggle("启用黑白映射",trialEnabled);
             intensity=EditorGUILayout.Slider("混合强度",intensity,0,1);
             blackPoint=EditorGUILayout.Slider("黑位",blackPoint,0,.8f);
@@ -72,7 +72,7 @@ namespace PuzzleApple.V5.Editor
             if(!background)
             {
                 background=Object.FindObjectsByType<ReticleBackground>(FindObjectsSortMode.None)
-                    .FirstOrDefault(x=>x.gameObject.scene.path=="Assets/Scenes/V5/P5.unity");
+                    .FirstOrDefault(x=>x.gameObject.scene.path=="Assets/Scenes/V5/ChapterI.unity");
                 if(background)journey=Object.FindObjectsByType<PassageJourney>(FindObjectsSortMode.None)
                     .FirstOrDefault(x=>x.gameObject.scene==background.gameObject.scene);
             }

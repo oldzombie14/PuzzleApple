@@ -54,7 +54,7 @@ namespace PuzzleApple.V5.Editor
         }
         static IEnumerator Exercise(WorldEntry e)
         {
-            e.OpenWorld(-1);yield return Wait(()=>e.room.Opened&&!e.Busy,"open Intro");
+            e.OpenWorld(-1);yield return Wait(()=>e.room.Opened&&!e.Busy,"open ChapterOne");
             e.player.MovementLocked=true;
             yield return Illuminate(e);
             e.sentenceRuntime.presentation.enabledShots=false;
@@ -69,34 +69,34 @@ namespace PuzzleApple.V5.Editor
             yield return Wait(()=>j.PlayerSpace==PassageJourney.LightSpace.FirstPath,"enter the white-door space");
             yield return Shot(e,true,"light","door");
             e.board.State.ClearWorkspace();e.player.MovementLocked=false;
-            yield return Wait(()=>e.outdoor.Prepared,"outdoors prepared");
+            yield return Wait(()=>e.playground.Prepared,"playground prepared");
             yield return WhiteAscentChecks.Leave(e);
             e.player.MovementLocked=true;
-            e.board.Panel.SetOpen(true);yield return Wait(()=>e.board.Panel.FullyOpen,"open outdoor editor");
-            var outdoor=e.outdoor.World;float duration=outdoor.environment.transitionDuration;
-            outdoor.environment.transitionDuration=20;
-            outdoor.stateSource.SetOn(false);
-            yield return Wait(()=>outdoor.environment.NightBlend>.04f,"sky begins changing before lamps");
-            Check(outdoor.stateSource.Brightness==1,"lamps still fully lit at twilight reversal");
+            e.board.Panel.SetOpen(true);yield return Wait(()=>e.board.Panel.FullyOpen,"open playground editor");
+            var playground=e.playground.World;float duration=playground.environment.transitionDuration;
+            playground.environment.transitionDuration=20;
+            playground.stateSource.SetOn(false);
+            yield return Wait(()=>playground.environment.NightBlend>.04f,"sky begins changing before lamps");
+            Check(playground.stateSource.Brightness==1,"lamps still fully lit at twilight reversal");
             yield return Shot(e,false,"positive","light");
-            yield return Wait(()=>outdoor.environment.NightBlend==0,"reverse twilight to full day");
-            outdoor.environment.transitionDuration=duration;
+            yield return Wait(()=>playground.environment.NightBlend==0,"reverse twilight to full day");
+            playground.environment.transitionDuration=duration;
             e.board.State.ClearWorkspace();e.player.MovementLocked=false;
             e.sentenceRuntime.presentation.enabledShots=false;
             e.board.Panel.SetOpen(false);
-            yield return ChapterChecks.Cross(e,e.outdoor.World.chapterFrame);
+            yield return ChapterChecks.Cross(e,e.playground.World.chapterFrame);
             yield return ChapterLessonChecks.Traverse(e);
-            yield return Wait(()=>e.outdoor.InChapter && !e.outdoor.Transitioning,"enter gallery");
-            VitruvianChecks.Say(e.board,"positive","world");yield return Wait(()=>e.outdoor.Chapter.box.Opened&&!e.Busy,"open gallery");
-            e.outdoor.Chapter.SetLight(true);e.player.MovementLocked=true;
+            yield return Wait(()=>e.playground.InChapter && !e.playground.Transitioning,"enter gallery");
+            VitruvianChecks.Say(e.board,"positive","world");yield return Wait(()=>e.playground.Chapter.box.Opened&&!e.Busy,"open gallery");
+            e.playground.Chapter.SetLight(true);e.player.MovementLocked=true;
             yield return new WaitForSecondsRealtime(1.6f);
             e.sentenceRuntime.presentation.enabledShots=true;
             yield return Illuminate(e);
             yield return Shot(e,true,"negative","light");
-            yield return Wait(()=>e.outdoor.Chapter.Brightness==0 && !e.board.State.JudgementLocked,"chapter lamps extinguish and the command releases its period after interruption");
+            yield return Wait(()=>e.playground.Chapter.Brightness==0 && !e.board.State.JudgementLocked,"chapter lamps extinguish and the command releases its period after interruption");
             yield return Shot(e,false,"positive","light");
             e.player.MovementLocked=false;
-            Result="PASS: illumination shots in Intro/Chapter, outdoor twilight reversal, unchanged view, deferred effects, normal completion, interruption, duplicate suppression and frozen-world illumination";
+            Result="PASS: illumination shots in ChapterOne/Chapter, playground twilight reversal, unchanged view, deferred effects, normal completion, interruption, duplicate suppression and frozen-world illumination";
         }
     }
 }

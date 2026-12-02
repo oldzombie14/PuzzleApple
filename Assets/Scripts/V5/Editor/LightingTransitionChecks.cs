@@ -11,7 +11,7 @@ namespace PuzzleApple.V5.Editor
         public static float MaximumFrameDelta {get;private set;}
         public static float threshold=.15f;
         static int samples;
-        public static void Run(){Result="Running";MaximumFrameDelta=0;samples=0;var e=UnityEngine.Object.FindFirstObjectByType<WorldEntry>();e.StartCoroutine(Intro(e));}
+        public static void Run(){Result="Running";MaximumFrameDelta=0;samples=0;var e=UnityEngine.Object.FindFirstObjectByType<WorldEntry>();e.StartCoroutine(ChapterOne(e));}
         public static void RunChapter(){Result="Running";MaximumFrameDelta=0;samples=0;var e=UnityEngine.Object.FindFirstObjectByType<WorldEntry>();e.StartCoroutine(Chapter(e));}
         public static void RunDeparture(){Result="Running";MaximumFrameDelta=0;samples=0;var e=UnityEngine.Object.FindFirstObjectByType<WorldEntry>();e.StartCoroutine(Departure(e));}
         static IEnumerator Departure(WorldEntry e){
@@ -28,18 +28,18 @@ namespace PuzzleApple.V5.Editor
                     var active=RenderTexture.active;RenderTexture.active=small;pixels.ReadPixels(new Rect(0,0,32,18),0,0);RenderTexture.active=active;
                     float value=0;foreach(var color in pixels.GetPixels())value+=color.grayscale;value/=32*18;
                     if(baseline<0)baseline=value;
-                    if(!e.outdoor.IsOutside)minimum=Mathf.Min(minimum,value);
+                    if(!e.playground.IsOutside)minimum=Mathf.Min(minimum,value);
                     if(previous>=0)MaximumFrameDelta=Mathf.Max(MaximumFrameDelta,Mathf.Abs(value-previous));
                     previous=value;samples++;
                     if(!clicked){e.chamberLight.AdvancePointer(true,true,false,.02f);e.chamberLight.AdvancePointer(false,false,true,.03f);clicked=true;}
-                }while((a.Playing||!e.outdoor.IsOutside)&&Time.realtimeSinceStartup<end);
+                }while((a.Playing||!e.playground.IsOutside)&&Time.realtimeSinceStartup<end);
                 if(!a.Completed||a.Playing||MaximumFrameDelta>threshold||minimum<baseline-.1f){Result="FAIL: altar departure delta "+MaximumFrameDelta+", baseline/min "+baseline+"/"+minimum;throw new Exception(Result);}
-                Result="PASS: actual altar click, no preliminary dark dip and white-flash/outdoor transition; "+samples+" frames, max delta "+MaximumFrameDelta.ToString("F3");
+                Result="PASS: actual altar click, no preliminary dark dip and white-flash/playground transition; "+samples+" frames, max delta "+MaximumFrameDelta.ToString("F3");
             }finally{frame.Release();small.Release();UnityEngine.Object.Destroy(frame);UnityEngine.Object.Destroy(small);UnityEngine.Object.Destroy(pixels);}
         }
         static IEnumerator Chapter(WorldEntry e){
             yield return VitruvianChecks.Gallery(e);
-            var pass=e.outdoor;var c=pass.Chapter;
+            var pass=e.playground;var c=pass.Chapter;
             VitruvianChecks.Say(e.board,"positive","world");
             yield return Wait.Wait(()=>c.box.Opened && !e.Busy,"gallery opens");
             var basis=new GameObject("Lighting route basis").transform;
@@ -51,9 +51,9 @@ namespace PuzzleApple.V5.Editor
             UnityEngine.Object.Destroy(basis.gameObject);e.player.MovementLocked=false;
             // Include the actual fade canvas when sampling the chapter portal in both directions.
             var mirror=c.mirror.bounds.center;mirror.y=c.floor.bounds.max.y+.1f;
-            yield return Portal(e,mirror-Vector3.right*1.3f,Quaternion.LookRotation(Vector3.right),Vector3.right*1.5f,()=>pass.IsOutside&&!pass.Transitioning,"Chapter to outdoor");
+            yield return Portal(e,mirror-Vector3.right*1.3f,Quaternion.LookRotation(Vector3.right),Vector3.right*1.5f,()=>pass.IsOutside&&!pass.Transitioning,"Chapter to playground");
             var frame=pass.World.chapterFrame;
-            yield return Portal(e,frame.TransformPoint(new Vector3(0,.24f,-.65f)),frame.rotation,frame.forward*1.3f,()=>pass.InChapter&&!pass.Transitioning,"outdoor to Chapter");
+            yield return Portal(e,frame.TransformPoint(new Vector3(0,.24f,-.65f)),frame.rotation,frame.forward*1.3f,()=>pass.InChapter&&!pass.Transitioning,"playground to Chapter");
             Result="PASS: both side-room thresholds and chapter portals, bidirectional with return views; "+samples+" frames, max delta "+MaximumFrameDelta.ToString("F3");
         }
         static IEnumerator Portal(WorldEntry e,Vector3 start,Quaternion facing,Vector3 travel,Func<bool> arrived,string label){
@@ -99,7 +99,7 @@ namespace PuzzleApple.V5.Editor
                 }
             }
         }
-        static IEnumerator Intro(WorldEntry e){
+        static IEnumerator ChapterOne(WorldEntry e){
             yield return Wait.OpenEnding(e);
             var j=e.journey;var p=e.player;var a=j.Ascent;
             p.MovementLocked=true;
@@ -129,7 +129,7 @@ namespace PuzzleApple.V5.Editor
             yield return new WaitForSeconds(2);
             e.board.State.ReturnToLibrary(motion.Id,0,true);
             foreach(float z in new[]{0,j.pathLength,j.Tutorial.ExitZ,j.RoomStart})
-                yield return Traverse(e,j.Root,new Vector3(0,.1f,z-2),new Vector3(0,.1f,z+2),"Intro threshold "+z);
+                yield return Traverse(e,j.Root,new Vector3(0,.1f,z-2),new Vector3(0,.1f,z+2),"ChapterOne threshold "+z);
             // The tutorial motion test released the docked lamps. Restore the actual walkable route.
             p.Teleport(j.EndingDoor.RoomLanding,j.EndingDoor.transform.rotation);yield return null;
             var gather=VitruvianChecks.Say(e.board,"light","move","door");
@@ -140,10 +140,10 @@ namespace PuzzleApple.V5.Editor
             var folder=UnityEditor.SessionState.GetString("C2C.captureFolder","");
             if(!string.IsNullOrEmpty(folder)){
                 p.Teleport(a.transform.TransformPoint(new Vector3(0,1,4)),a.transform.rotation);yield return new WaitForEndOfFrame();
-                VitruvianChecks.Capture(p,p.view.position,a.transform.TransformPoint(new Vector3(0,4,12)),"intro-star-glow");
+                VitruvianChecks.Capture(p,p.view.position,a.transform.TransformPoint(new Vector3(0,4,12)),"chapterOne-star-glow");
             }
             p.MovementLocked=false;
-            Result="PASS: bidirectional Intro thresholds, return views and stair blend; "+samples+" rendered frames, max delta "+MaximumFrameDelta.ToString("F3")+" / "+threshold;
+            Result="PASS: bidirectional ChapterOne thresholds, return views and stair blend; "+samples+" rendered frames, max delta "+MaximumFrameDelta.ToString("F3")+" / "+threshold;
         }
     }
 }

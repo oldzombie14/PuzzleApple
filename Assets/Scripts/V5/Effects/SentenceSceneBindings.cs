@@ -8,7 +8,7 @@ namespace PuzzleApple.V5
     // Shared fades keep one control address while their physical subjects register separately.
     public static class SentenceSceneBindings
     {
-        public static void BindIntro(WorldEntry entry)
+        public static void BindChapterOne(WorldEntry entry)
         {
             var registry = entry.Entities;
             var j = entry.journey;
@@ -30,7 +30,7 @@ namespace PuzzleApple.V5
                     .WithProperty(catalog.light,()=>lift.DoorGlow>0);
             SentenceEntity.Bind(registry,j.EndingDoor,j.EndingDoor,()=>j.EndingDoor.ControlSpaces)
                 .WithProperty(catalog.door).WithProperty(catalog.light,()=>j.EndingDoor.DoorGlow>0);
-            SentenceMotionBindings.BindIntro(entry);
+            SentenceMotionBindings.BindChapterOne(entry);
             entry.chamberLight.LightOutput.Channel.DescribeTargets = entry.chamberLight.MotionOutput.Channel.DescribeTargets =
                 SentenceTargetFilter.Object(entry.chamberLight.GetComponent<LampBody>().subject, entry.chamberLight, entry.chamberLight.surface.gameObject);
             j.Tutorial.LightOutput.Channel.DescribeTargets = j.Tutorial.MotionOutput.Channel.DescribeTargets = j.Tutorial.DescribeTargets;
@@ -65,16 +65,16 @@ namespace PuzzleApple.V5
                 .WithProperty(properties.light,()=>entry.sentenceRuntime.MirrorGlow(space())>0);
         }
 
-        public static void BindOutdoor(Outdoor.OutdoorWorld world)
+        public static void BindPlayground(Playground.PlaygroundWorld world)
         {
             var registry = world.Entry.Entities;
-            world.stateSource.LightOutput=BindLight(registry, world.stateSource, world, () => Space.Outdoor, () => world.stateSource.Brightness, stateType:typeof(Outdoor.OutdoorWorld.LightState));
-            world.field.BindSentenceOutput(world.Entry, () => Space.Outdoor,world.stateSource.LightOutput);
-            world.doors.appearance.DoorOutput=BindDoor(registry, world.door, world, () => Space.Outdoor, SentenceCapabilityCatalog.Default.emission, () => world.doors.appearance.Brightness,
+            world.stateSource.LightOutput=BindLight(registry, world.stateSource, world, () => Space.Playground, () => world.stateSource.Brightness, stateType:typeof(Playground.PlaygroundWorld.LightState));
+            world.field.BindSentenceOutput(world.Entry, () => Space.Playground,world.stateSource.LightOutput);
+            world.doors.appearance.DoorOutput=BindDoor(registry, world.door, world, () => Space.Playground, SentenceCapabilityCatalog.Default.emission, () => world.doors.appearance.Brightness,
                 on => world.door.Revealed && world.doors.appearance.Brightness != (on ? 1 : 0), world.doors.appearance, typeof(EmissionState));
-            SentenceMotionBindings.BindOutdoor(world);
+            SentenceMotionBindings.BindPlayground(world);
             world.doors.appearance.DoorOutput.Channel.DescribeTargets = world.doors.MotionOutput.Channel.DescribeTargets =
-                SentenceTargetFilter.Object(SentenceSubject.OutdoorDoor, world.door);
+                SentenceTargetFilter.Object(SentenceSubject.PlaygroundDoor, world.door);
         }
 
         public static SentenceStateOutput BindLight(SentenceEntityRegistry registry, Component lifetime,

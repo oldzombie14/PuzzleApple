@@ -12,7 +12,7 @@
 
 ## 文件与对象
 
-- 当前文件：[ChapterI_Structure.blend](ChapterI_Structure.blend)，路径 `Assets/Docs/TMP/ChapterI_Structure.blend`。
+- 当前文件：[ChapterII_Structure.blend](ChapterII_Structure.blend)，路径 `Assets/Docs/TMP/ChapterII_Structure.blend`。
 - 工作场景：`New Modeling Scene`；原有 `Floating Flowers • Study` 和 `Scene` 保留。
 - 当前 Blender 5.2.2 LTS，MCP for Blender 1.8，已成功连接。
 - `Vitruvian_TPose_Split`：平举双臂、双腿微分开，18,547 顶点、37,090 三角面；世界 X 为 -1.9，在用户背面视角位于右侧。腿根局部重建增加了面数，尚未重新减面。

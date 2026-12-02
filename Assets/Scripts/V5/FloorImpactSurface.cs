@@ -57,7 +57,7 @@ namespace PuzzleApple.V5
         public void Build(Renderer surface)
         {
             Surface=surface;FloorCollider=surface.GetComponent<Collider>();
-            ink=new Material(floorMaterial);Surface.sharedMaterial=ink;
+            ink=new Material(surface.sharedMaterial);Surface.sharedMaterial=ink;
             for(int i=0;i<hits.Length;i++)hits[i]=new Vector4(0,0,0,-1000);
             var go=new GameObject("Floor impact squares",typeof(ParticleSystem));go.transform.SetParent(journey.Root,false);
             particles=go.GetComponent<ParticleSystem>();particles.Stop(true,ParticleSystemStopBehavior.StopEmittingAndClear);
@@ -70,12 +70,13 @@ namespace PuzzleApple.V5
             renderer.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
         }
         public bool Owns(Collider collider)=>collider&&(collider==FloorCollider||rim.Contains(collider));
-        public void BuildWalls()
+        public void BuildWalls(Renderer[] surfaces)
         {
-            foreach(Transform child in journey.Root)
+            foreach(var surface in surfaces)
             {
-                if(child.name!="Room far wall"&&child.name!="Room side wall"&&child.name!="Door wall"&&child.name!="Room ceiling")continue;
-                var wall=new WallInk{surface=child,material=new Material(floorMaterial),plane=child.name=="Room ceiling"?0:child.name=="Room side wall"?2:1};
+                if(!surface)continue;
+                var child=surface.transform;
+                var wall=new WallInk{surface=child,material=new Material(surface.sharedMaterial),plane=child.name=="Room ceiling"?0:child.name=="Room side wall"?2:1};
                 wall.material.SetFloat("_Plane",wall.plane);wall.material.SetVector("_Hole",Vector4.zero);
                 bool mural=showMural && child.name=="Room far wall"&&muralNormal;
                 wall.material.SetFloat("_MuralEnabled",mural?1:0);

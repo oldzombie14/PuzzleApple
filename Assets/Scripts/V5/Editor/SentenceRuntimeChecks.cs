@@ -6,7 +6,7 @@ using UnityEngine;
 
 namespace PuzzleApple.V5.Editor
 {
-    // Explicitly invoked in a fresh P5 Play session. Never opens/saves scenes or writes images.
+    // Explicitly invoked in a fresh Chapter I Play session. Never opens/saves scenes or writes images.
     public static class SentenceRuntimeChecks
     {
         public static string Result {get;private set;}
@@ -15,9 +15,9 @@ namespace PuzzleApple.V5.Editor
         {float end=Time.realtimeSinceStartup+seconds;while(!predicate()&&Time.realtimeSinceStartup<end)yield return null;Check(predicate(),label);}
         public static void Run()
         {
-            if(!Application.isPlaying)throw new InvalidOperationException("Run only in a fresh P5 Play session.");
+            if(!Application.isPlaying)throw new InvalidOperationException("Run only in a fresh Chapter I Play session.");
             var e=UnityEngine.Object.FindFirstObjectByType<WorldEntry>();
-            if(!e||e.room.Progress>0)throw new InvalidOperationException("Start in the closed P5 box.");
+            if(!e||e.room.Progress>0)throw new InvalidOperationException("Start in the closed Chapter I box.");
             Result="Running";e.StartCoroutine(Exercise(e));
         }
         public static void RunCommandFinish(){
@@ -180,11 +180,11 @@ namespace PuzzleApple.V5.Editor
             hinge.Command(false);
             Check(swing.TryRestoreState(partial) && journey.DoorTransitionEnabled && !journey.DoorOpen, "restore keeps live closing command");
             yield return Until(() => hinge.Value == 0);
-            yield return OtherIntroStates(journey);
-            Result = "PASS: Intro hinge, grouped lamps, corridor and ascent star states, live commands, holds and safe collision";
+            yield return OtherChapterOneStates(journey);
+            Result = "PASS: ChapterOne hinge, grouped lamps, corridor and ascent star states, live commands, holds and safe collision";
         }
 
-        static IEnumerator OtherIntroStates(PassageJourney journey)
+        static IEnumerator OtherChapterOneStates(PassageJourney journey)
         {
             var white = journey.WhiteDoorMotionOutput.StateSource<HingeState>();
             Check(white != null && ReferenceEquals(white, journey.WhiteDoor), "both white door bindings use the same hinge");

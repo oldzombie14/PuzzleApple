@@ -5,7 +5,7 @@ using Space = PuzzleApple.V5.PassageJourney.LightSpace;
 
 namespace PuzzleApple.V5
 {
-    public enum SentenceSubject { None = -1, Lamps = 0, ChamberLamp, TutorialSphere, RailPlatform, WhiteDoor, OutdoorDoor }
+    public enum SentenceSubject { None = -1, Lamps = 0, ChamberLamp, TutorialSphere, RailPlatform, WhiteDoor, PlaygroundDoor }
 
     // One sentence evaluation. A group can stand alone or accompany a specific object.
     public sealed class SentenceTargets

@@ -6,7 +6,7 @@ using UnityEngine.UI;
 using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
 using PuzzleApple.V5.Cognition;
-using PuzzleApple.V5.Outdoor;
+using PuzzleApple.V5.Playground;
 
 namespace PuzzleApple.V5
 {
@@ -25,11 +25,11 @@ namespace PuzzleApple.V5
         public PassageJourney journey;
         public PortableClosure portableClosure;
         public SentenceRuntime sentenceRuntime;
-        public OutdoorPassage outdoor;
-        public MusicTrack introMusic;
+        public PlaygroundPassage playground;
+        public MusicTrack chapterOneMusic;
         public SessionAudio MusicPlayer { get; private set; }
         bool boxAllowsMusic;
-        static bool startInChapterI;
+        static bool startInChapterII;
         [Min(0)] public float blackFadeDuration = .8f;
         [Min(0)] public float closedPauseDuration = .65f, dialogFadeDuration = .5f;
         public bool Entered { get; private set; }
@@ -39,7 +39,7 @@ namespace PuzzleApple.V5
         {
             if(LightUnderstood)return;
             LightUnderstood=true;
-            board.State.TryAcquireWord("intro.altar.light",board.Catalog.Word("light"));
+            board.State.TryAcquireWord("chapterOne.altar.light",board.Catalog.Word("light"));
             LightUnderstandingGained?.Invoke();
         }
         public bool Busy { get; private set; }
@@ -78,9 +78,9 @@ namespace PuzzleApple.V5
             if(!sentenceRuntime)sentenceRuntime=GetComponent<SentenceRuntime>();
             if(!sentenceRuntime)sentenceRuntime=gameObject.AddComponent<SentenceRuntime>();
             sentenceRuntime.Initialize(this);
-            if(!outdoor)outdoor=GetComponent<OutdoorPassage>();
-            if(!outdoor)outdoor=gameObject.AddComponent<OutdoorPassage>();
-            outdoor.entry=this;
+            if(!playground)playground=GetComponent<PlaygroundPassage>();
+            if(!playground)playground=gameObject.AddComponent<PlaygroundPassage>();
+            playground.entry=this;
             board.State.Changed+=OnSentences;
             board.State.CommandBlocked+=OnCommandBlocked;
             gameObject.AddComponent<ChapterDrawer>();
@@ -113,10 +113,10 @@ namespace PuzzleApple.V5
             foreach(var id in new[]{"positive","negative","world"}) board.State.TryAcquireWord("entry."+id,board.Catalog.Word(id));
             Entered=true; Busy=false; player.enabled=true;
             board.Panel.InputBlocked=false;
-            if (startInChapterI)
+            if (startInChapterII)
             {
-                startInChapterI = false;
-                StartCoroutine(outdoor.Transitions.Run(this, Color.black, 0, blackFadeDuration, StartChapterI()));
+                startInChapterII = false;
+                StartCoroutine(playground.Transitions.Run(this, Color.black, 0, blackFadeDuration, StartChapterII()));
             }
             else
             {
@@ -126,14 +126,14 @@ namespace PuzzleApple.V5
         }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void ResetChapterRequest() => startInChapterI = false;
+        static void ResetChapterRequest() => startInChapterII = false;
 
-        internal void RestartAtChapter(bool chapterI)
+        internal void RestartAtChapter(bool chapterII)
         {
             // Reload the session owner even when the active scene is an additive room.
             var load = SceneManager.LoadSceneAsync(gameObject.scene.path, LoadSceneMode.Single);
             if (load == null) return;
-            startInChapterI = chapterI;
+            startInChapterII = chapterII;
             Busy = true;
             board.CancelDrag();
             board.Panel.InputBlocked = true;
@@ -144,16 +144,16 @@ namespace PuzzleApple.V5
             blackBackground.gameObject.SetActive(true);
         }
 
-        IEnumerator StartChapterI()
+        IEnumerator StartChapterII()
         {
             room.SetFullyOpen();
-            yield return journey.Ascent.ArriveOutdoors();
-            if (!outdoor.IsOutside) yield break;
+            yield return journey.Ascent.ArrivePlayground();
+            if (!playground.IsOutside) yield break;
             UnderstandLight();
             foreach (var id in new[] { "move", "floor", "door", "mirror" })
                 board.State.TryAcquireWord("chapter-select." + id, board.Catalog.Word(id));
             boxAllowsMusic = true;
-            yield return outdoor.EnterLesson(Quaternion.identity);
+            yield return playground.EnterLesson(Quaternion.identity);
             PlayAreaMusic();
         }
         IEnumerator RevealWorld()
@@ -193,14 +193,14 @@ namespace PuzzleApple.V5
             if(CurrentOpeningBox.Opened) { if(groupId>=0){feedback.Play(groupId,false);} return; }
             worldGroup=groupId;worldRule="world.on";worldRoutine=StartCoroutine(Open(groupId));
         }
-        FoldingRoom CurrentOpeningBox=>outdoor&&outdoor.InChapter&&room.Opened?outdoor.Chapter.box:room;
+        FoldingRoom CurrentOpeningBox=>playground&&playground.InChapter&&room.Opened?playground.Chapter.box:room;
         internal void PlayAreaMusic()
         {
             MusicTrack track = null;
             if (boxAllowsMusic)
             {
-                if (outdoor.IsOutside) track = outdoor.World.music;
-                else if (!outdoor.InLesson && !outdoor.InChapter) track = introMusic;
+                if (playground.IsOutside) track = playground.World.music;
+                else if (!playground.InLesson && !playground.InChapter) track = chapterOneMusic;
             }
             MusicPlayer.Play(track);
         }
@@ -248,8 +248,8 @@ namespace PuzzleApple.V5
             if(groupId>=0) {feedback.Play(groupId,true);yield return new WaitForSecondsRealtime(feedback.duration);}
             wasPanelOpen=board.Panel.IsOpen; board.Panel.SetOpen(false);
             if(groupId>=0)yield return LevelWorldView(groupId);
-            var gallery=outdoor&&outdoor.InChapter?outdoor.Chapter.box:null;
-            bool atEntrance=gallery && gallery.Progress>0 && (!portableClosure || !portableClosure.Isolated) && outdoor.Chapter.FitsArrivalBox(player.GetComponent<CharacterController>());
+            var gallery=playground&&playground.InChapter?playground.Chapter.box:null;
+            bool atEntrance=gallery && gallery.Progress>0 && (!portableClosure || !portableClosure.Isolated) && playground.Chapter.FitsArrivalBox(player.GetComponent<CharacterController>());
             if(!atEntrance && portableClosure&&!portableClosure.CanFold)
             {
                 yield return FadeWorldShot(true);

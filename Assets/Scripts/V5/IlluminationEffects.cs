@@ -143,7 +143,7 @@ namespace PuzzleApple.V5
                 Shader.SetGlobalVector("_P5GarageEnds",new Vector4(j.GarageStart,j.GarageExit,0,0));
                 Shader.SetGlobalFloat("_P5AscentStart",j.RoomStart+j.roomSize.z);
             }
-            var passage=source.entry.outdoor;
+            var passage=source.entry.playground;
             Shader.SetGlobalFloat("_P5ChapterMode",passage && passage.InLesson?3:passage && passage.InChapter?2:passage && passage.IsOutside?1:0);
             if(passage && passage.InChapter){
                 var room=passage.Vitruvian.roomFill;
@@ -186,7 +186,7 @@ namespace PuzzleApple.V5
 
         void RenderLevels()
         {
-            var passage=source.entry.outdoor;
+            var passage=source.entry.playground;
             bool outside=passage&&passage.IsOutside;
             vignette.active=!outside;
             exposure.active=levels.x>0;

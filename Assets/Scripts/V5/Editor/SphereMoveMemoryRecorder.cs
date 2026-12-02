@@ -8,7 +8,7 @@ namespace PuzzleApple.V5.Editor
 {
     // Records the sphere-sourced "move" memory from the real move tutorial room, once lit and once dark.
     // The floating spheres cross the portrait on staggered paths, wrapping outside the view.
-    // Requires a fresh P5 Play session.
+    // Requires a fresh Chapter I Play session.
     public static class SphereMoveMemoryRecorder
     {
         const string LitPath = "Assets/Textures/V5/SphereMoveMemory.png";
@@ -21,7 +21,7 @@ namespace PuzzleApple.V5.Editor
 
         public static void Run()
         {
-            if (!Application.isPlaying) throw new InvalidOperationException("Fresh P5 Play required.");
+            if (!Application.isPlaying) throw new InvalidOperationException("Fresh Chapter I Play required.");
             Result = "Running";
             var entry = UnityEngine.Object.FindFirstObjectByType<WorldEntry>();
             entry.StartCoroutine(Record(entry));

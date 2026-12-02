@@ -1,14 +1,20 @@
 export const spaceKinds={room:'房间',passage:'通道',area:'区域'};
 export const edgeKinds={open:'连通',door:'门',membrane:'薄膜门',portal:'跨章入口'};
 export const endNames={entrance:'入口',exit:'出口',side:'侧面'};
-const initialOrder=['Chamber','FirstPath','SphereRoom','ReturnPath','FarRoom','Ascent','Outdoor','Gallery','Garden','Vitruvian'];
+const initialOrder=['Chamber','FirstPath','SphereRoom','ReturnPath','RailRoom','ApproachPath','FarRoom','Ascent','Playground','ChapterLesson','Gallery','Garden','Vitruvian'];
 // Only documented boundaries are seeded. Both ends refer to the same record.
 const initialEdges=[
   ['Chamber','FirstPath','首段通道显现','open',true],
   ['FirstPath','SphereRoom','铰链白门','door',true],
   ['SphereRoom','ReturnPath','通往轨道平台','open',false],
-  ['ReturnPath','FarRoom','飘灯房入口门','door',true],
+  ['ReturnPath','RailRoom','车库入口门','door',true],
+  ['RailRoom','ApproachPath','车库内门','door',true],
+  ['ApproachPath','FarRoom','飘灯房入口门','door',true],
   ['FarRoom','Ascent','充能门','door',true],
+  ['Ascent','Playground','楼梯与白门','portal',false],
+  ['Playground','ChapterLesson','金色画框','portal',false],
+  ['ChapterLesson','Gallery','星空平台','open',false],
+  ['Gallery','Playground','展廊回程镜','portal',false],
   ['Gallery','Garden','花房画框','membrane',false],
   ['Gallery','Vitruvian','维特鲁威人画框','membrane',false]
 ];
@@ -29,7 +35,7 @@ export function migrateLevels(d){
     }
     chapter.spaceOrder.push(s.id);s.chapterId=chapter.id;delete s.chapter;
     const key=s.source?.name;
-    s.kind=['FirstPath','ReturnPath','Ascent','Gallery'].includes(key)?'passage':key==='Outdoor'||!initialOrder.includes(key)?'area':'room';
+    s.kind=['FirstPath','ReturnPath','ApproachPath','Ascent','Gallery'].includes(key)?'passage':key==='Playground'||!initialOrder.includes(key)?'area':'room';
     if(key)byAsset.set(key,s.id);
   }
   for(const [from,to,name,kind,progressLock] of initialEdges){

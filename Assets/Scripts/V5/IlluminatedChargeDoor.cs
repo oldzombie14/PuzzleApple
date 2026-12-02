@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace PuzzleApple.V5
 {
-    // Intro doors start world-lit. Only a connected door can transfer or change that supply.
+    // ChapterOne doors start world-lit. Only a connected door can transfer or change that supply.
     public abstract class IlluminatedChargeDoor : MonoBehaviour
     {
         bool sentenceOwnsLight;

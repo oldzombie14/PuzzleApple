@@ -38,7 +38,7 @@ namespace PuzzleApple.V5
 
         void LateUpdate()
         {
-            // Indoor lighting must not inherit the outdoor scene's coloured gradient.
+            // Indoor lighting must not inherit the playground scene's coloured gradient.
             RenderSettings.ambientMode=UnityEngine.Rendering.AmbientMode.Flat;
             float blend=Mathf.SmoothStep(0,1,room.Progress);
             float lamp=chamberLight?chamberLight.Brightness:1;

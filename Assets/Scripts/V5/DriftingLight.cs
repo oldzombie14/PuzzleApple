@@ -87,12 +87,12 @@ namespace PuzzleApple.V5
             Physics.IgnoreCollision(sphere, journey.entry.player.GetComponent<CharacterController>());
         }
 
-        void Start(){if(direction==Vector3.zero)direction=lampBody.StartDirection();}
+        void Start(){if(direction==Vector3.zero)direction=GetComponent<LampBody>().StartDirection();}
 
         internal void Step(bool drift, bool free, bool toFloor, SentenceMotion gather)
         {
             var floor=journey.floorSurface;
-            var passage=journey.entry.outdoor;
+            var passage=journey.entry.playground;
             if(passage&&floor&&floor.HoleProgress>0)
             {
                 var position=journey.Root.InverseTransformPoint(body.position);
@@ -103,7 +103,7 @@ namespace PuzzleApple.V5
                 }
                 if(fallingThrough)
                 {
-                    if(position.y<=OutdoorPassage.TransferDepth&&passage.TransferLamp(this,position,-body.linearVelocity.y))
+                    if(position.y<=PlaygroundPassage.TransferDepth&&passage.TransferLamp(this,position,-body.linearVelocity.y))
                     {
                         journey.RemoveLamp(this);gameObject.SetActive(false);Destroy(gameObject);
                     }

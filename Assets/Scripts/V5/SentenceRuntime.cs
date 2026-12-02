@@ -184,7 +184,7 @@ namespace PuzzleApple.V5
             if(state.RequirePeriod && added.Length==0 && previous.Keys.Any(id=>!groups.Any(g=>g.Id==id))){
                 Commit(groups,added,kind);return;
             }
-            if(kind==CognitionChange.Split||kind==CognitionChange.Completed||granted||doorGranted||entry.outdoor && entry.outdoor.InLesson && entry.outdoor.Lesson.TransferringMirror){Commit(groups,added,kind);return;}
+            if(kind==CognitionChange.Split||kind==CognitionChange.Completed||granted||doorGranted||entry.playground && entry.playground.InLesson && entry.playground.Lesson.TransferringMirror){Commit(groups,added,kind);return;}
             if(entry.ConfirmingExit)return;
             StartCoroutine(Present(groups,added,kind,version));
         }
@@ -195,7 +195,7 @@ namespace PuzzleApple.V5
         }
         IEnumerator Present(CognitionState.Group[] groups,CognitionState.Group[] added,CognitionChange kind,int version)
         {
-            // Board views are rebuilt after the state event, as in V4 IntroPresentation.
+            // Board views are rebuilt after the state event, as in V4 ChapterOnePresentation.
             yield return null;
             if(version!=revision)yield break;
             while(pendingTakeovers.Count>0&&entry.Busy&&version==revision)yield return null;

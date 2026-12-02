@@ -19,7 +19,7 @@ namespace PuzzleApple.V5.Editor
         }
         static IEnumerator Conflicts(WorldEntry e){
             e.sentenceRuntime.presentation.enabledShots=false;
-            e.OpenWorld(-1);yield return WaitFor(()=>e.room.Opened&&!e.Busy,"open Intro");
+            e.OpenWorld(-1);yield return WaitFor(()=>e.room.Opened&&!e.Busy,"open ChapterOne");
             yield return ChargeDoorChecks.UnlockFirstPassage(e);
             var b=e.board;var state=b.State;var stars=e.journey.Stars;
             stars.SetOn(false);yield return WaitFor(()=>!stars.Settling(false),"stars go dark");
@@ -62,7 +62,7 @@ namespace PuzzleApple.V5.Editor
             e.StartCoroutine(SustainedWaiting(e));
         }
         static IEnumerator SustainedWaiting(WorldEntry e){
-            e.OpenWorld(-1);yield return WaitFor(()=>e.room.Opened&&!e.Busy,"open Intro");
+            e.OpenWorld(-1);yield return WaitFor(()=>e.room.Opened&&!e.Busy,"open ChapterOne");
             yield return ChargeDoorChecks.UnlockFirstPassage(e);
             var j=e.journey;var b=e.board;var state=b.State;var show=e.sentenceRuntime.presentation;
             j.SetDoor(true);yield return WaitFor(()=>j.DoorProgress==1,"unlock platform");
@@ -110,14 +110,14 @@ namespace PuzzleApple.V5.Editor
         static IEnumerator ChapterConflicts(WorldEntry e){
             yield return VitruvianChecks.Gallery(e);
             var b=e.board;
-            Check(e.outdoor.Chapter.box.Opened,"arrive in the open gallery");
-            var room=e.outdoor.Vitruvian;var puzzle=room.puzzle;
+            Check(e.playground.Chapter.box.Opened,"arrive in the open gallery");
+            var room=e.playground.Vitruvian;var puzzle=room.puzzle;
             e.player.Teleport(room.transform.TransformPoint(new Vector3(0,.1f,1.3f)),room.transform.rotation);
             puzzle.SetOn(true);
             yield return WaitFor(()=>puzzle.ball.IsOn && puzzle.source.IsOn,"light the orbital lamp and local source");
             var body=puzzle.field.Spawn(room.transform.TransformPoint(new Vector3(2,6,4)),.22f).GetComponent<Rigidbody>();
             puzzle.field.Spawn(room.transform.TransformPoint(new Vector3(-2,6,3)),.22f);
-            var created=puzzle.field.GetComponent<Outdoor.LightSentenceEffects>();
+            var created=puzzle.field.GetComponent<Playground.LightSentenceEffects>();
             yield return WaitFor(()=>created.Lamps.Count>0,"register created chapter lamp");
             var down=VitruvianChecks.Say(b,"light","move","floor");
             yield return WaitFor(()=>created.Motion==SentenceMotion.LightToFloor,"created lamp takes downward command");
@@ -138,7 +138,7 @@ namespace PuzzleApple.V5.Editor
         }
         static IEnumerator LuminousSurfaces(WorldEntry e){
             e.sentenceRuntime.presentation.enabledShots=false;
-            e.OpenWorld(-1);yield return ChargeDoorChecks.Wait(()=>e.room.Opened&&!e.Busy,"open Intro");
+            e.OpenWorld(-1);yield return ChargeDoorChecks.Wait(()=>e.room.Opened&&!e.Busy,"open ChapterOne");
             yield return ChargeDoorChecks.UnlockFirstPassage(e);
             var j=e.journey;var b=e.board;var state=b.State;
             j.SetDoor(true);yield return ChargeDoorChecks.Wait(()=>j.DoorProgress==1,"unlock rail platform");
@@ -157,21 +157,21 @@ namespace PuzzleApple.V5.Editor
             state.Unsay(door.Id);state.Unsay(floor.Id);
             yield return ChargeDoorChecks.Wait(()=>!j.WhiteDoorMotionOutput.HasMotion(SentenceMotion.Door) && !j.Platform.MotionOutput.HasMotion(SentenceMotion.Floor),"surfaces lose motion as their emission reaches zero");
             Check(lightMove.Effective && e.chamberLight.MotionOutput.HasMotion(SentenceMotion.Light),"ordinary lamp remains independently driven");
-            yield return ChargeDoorChecks.Wait(()=>e.outdoor.Prepared,"outdoor scene ready");
-            e.outdoor.ArriveFromAscent();yield return null;
-            var world=e.outdoor.World;float height=world.ground.transform.position.y;
-            VitruvianChecks.Say(b,"light","floor");var outdoorDrift=VitruvianChecks.Say(b,"light","move");
-            yield return ChargeDoorChecks.Wait(()=>world.environment.WorldMoving,"luminous outdoor ground moves sky and clouds");
-            Check(world.ground.transform.position.y==height,"unconstrained floor motion preserves outdoor ground height");
-            b.Panel.SetOpen(true);yield return WaitFor(()=>b.Panel.FullyOpen,"open outdoor board");
+            yield return ChargeDoorChecks.Wait(()=>e.playground.Prepared,"playground scene ready");
+            e.playground.ArriveFromAscent();yield return null;
+            var world=e.playground.World;float height=world.ground.transform.position.y;
+            VitruvianChecks.Say(b,"light","floor");var playgroundDrift=VitruvianChecks.Say(b,"light","move");
+            yield return ChargeDoorChecks.Wait(()=>world.environment.WorldMoving,"luminous playground ground moves sky and clouds");
+            Check(world.ground.transform.position.y==height,"unconstrained floor motion preserves playground ground height");
+            b.Panel.SetOpen(true);yield return WaitFor(()=>b.Panel.FullyOpen,"open playground board");
             int weak=e.feedback.WeakCount;
             var native=VitruvianChecks.Say(b,"floor","move");
             yield return WaitFor(()=>world.world.MotionOutput.Owns(SentenceMotion.Floor,native.Established) && e.feedback.WeakCount>weak,"equivalent floor motion shares ownership with weak feedback");
             Check(!e.sentenceRuntime.SustainsFeedback(native),"one moving sky has one sustained feedback owner");
-            state.Unsay(outdoorDrift.Id);
+            state.Unsay(playgroundDrift.Id);
             yield return WaitFor(()=>e.sentenceRuntime.SustainsFeedback(native) && world.environment.WorldMoving,"remaining sentence takes over feedback and sky motion");
             var surface=world.ground.GetComponent<Renderer>();
-            yield return WaitFor(()=>e.sentenceRuntime.FloorIllumination>=1,"outdoor floor reaches its base emission");
+            yield return WaitFor(()=>e.sentenceRuntime.FloorIllumination>=1,"playground floor reaches its base emission");
             float BaseEmission()=>surface.sharedMaterial.GetColor("_EmissionColor").maxColorComponent;
             float unboosted=BaseEmission();
             var boost=VitruvianChecks.Say(b,"light","light");
@@ -179,7 +179,7 @@ namespace PuzzleApple.V5.Editor
             Check(BaseEmission()<=unboosted*1.251f,"stacked floor emission stays within its extra 25 percent");
             state.Unsay(boost.Id);
             yield return WaitFor(()=>Mathf.Abs(BaseEmission()-unboosted)<.001f,"only the added floor boost fades out");
-            Result="PASS: lit platform, hinge and outdoor sky follow light move, hinge priority, fade-out and measured floor boost";
+            Result="PASS: lit platform, hinge and playground sky follow light move, hinge priority, fade-out and measured floor boost";
         }
         public static void RunLightThresholds(){
             Result="Running";var e=UnityEngine.Object.FindFirstObjectByType<WorldEntry>();e.StartCoroutine(LightThresholds(e));
@@ -191,7 +191,7 @@ namespace PuzzleApple.V5.Editor
         }
         static IEnumerator LightThresholds(WorldEntry e){
             e.sentenceRuntime.presentation.enabledShots=false;
-            e.OpenWorld(-1);yield return WaitFor(()=>e.room.Opened&&!e.Busy,"open Intro");
+            e.OpenWorld(-1);yield return WaitFor(()=>e.room.Opened&&!e.Busy,"open ChapterOne");
             yield return ChargeDoorChecks.UnlockFirstPassage(e);
             var j=e.journey;var b=e.board;
             e.chamberLight.SetOn(false);yield return WaitFor(()=>e.chamberLight.Brightness==0,"chamber fully dark");
@@ -236,7 +236,7 @@ namespace PuzzleApple.V5.Editor
         }
         public static void RunControllers(){Result="Running";var e=UnityEngine.Object.FindFirstObjectByType<WorldEntry>();e.StartCoroutine(Controllers(e));}
         public static void RunDoors(){Result="Running";var e=UnityEngine.Object.FindFirstObjectByType<WorldEntry>();e.StartCoroutine(Doors(e));}
-        public static void RunOutdoor(){Result="Running";var e=UnityEngine.Object.FindFirstObjectByType<WorldEntry>();e.StartCoroutine(OutdoorControllers(e));}
+        public static void RunPlayground(){Result="Running";var e=UnityEngine.Object.FindFirstObjectByType<WorldEntry>();e.StartCoroutine(PlaygroundControllers(e));}
         public static void RunDemonstration(){Result="Running";var e=UnityEngine.Object.FindFirstObjectByType<WorldEntry>();e.StartCoroutine(Demonstration(e));}
         static IEnumerator SampleDrift(Transform subject,bool moving,string label)
         {
@@ -338,20 +338,20 @@ namespace PuzzleApple.V5.Editor
                 Check(lift.GetComponents<SentenceEntity>().All(entity=>!entity.Outputs.Any()),"proximity lift has no sentence motion actuator");
             Result="PASS: white hinge responds to motion and all proximity lifts are observational door targets";
         }
-        static IEnumerator OutdoorControllers(WorldEntry e)
+        static IEnumerator PlaygroundControllers(WorldEntry e)
         {
             e.OpenWorld(-1);
-            yield return ChargeDoorChecks.Wait(()=>e.room.Opened&&!e.Busy&&e.outdoor.Prepared,"prepare outdoor output fixture");
-            e.outdoor.ArriveFromAscent();yield return null;
+            yield return ChargeDoorChecks.Wait(()=>e.room.Opened&&!e.Busy&&e.playground.Prepared,"prepare playground output fixture");
+            e.playground.ArriveFromAscent();yield return null;
             e.sentenceRuntime.presentation.enabledShots=false;e.player.MovementLocked=true;
-            var w=e.outdoor.World;var origin=w.transform.position;
+            var w=e.playground.World;var origin=w.transform.position;
             e.player.Teleport(origin+new Vector3(0,.2f,12),Quaternion.identity);
             var lamp=w.field.Spawn(origin+new Vector3(4,12,18),.22f).GetComponent<Rigidbody>();
             var door=w.door.GetComponent<Rigidbody>();door.position=origin+new Vector3(10,10,0);
             Physics.SyncTransforms();yield return new WaitForFixedUpdate();
             var outputs=new[]{w.lights.MotionOutput,w.doors.MotionOutput,w.world.MotionOutput};
             Check(outputs.All(o=>o!=null)&&outputs.Distinct().Count()==3,"co-located controllers have independent outputs");
-            SentenceMotionBindings.BindOutdoor(w);yield return null;
+            SentenceMotionBindings.BindPlayground(w);yield return null;
             Check(outputs.SequenceEqual(new[]{w.lights.MotionOutput,w.doors.MotionOutput,w.world.MotionOutput})&&
                 outputs.All(o=>e.Entities.QueryAll<SentenceMotionOutput>().Count(found=>ReferenceEquals(found,o))==1),"rebinding preserves each controller identity without duplicates");
             yield return EndpointPause(e,w.lights,w.lights.MotionOutput,()=>lamp.position,"light","move");
@@ -372,12 +372,12 @@ namespace PuzzleApple.V5.Editor
                 SentenceEntity.Bind(e.Entities,w.world,output,()=>Space.Garden);
                 yield return ChargeDoorChecks.Wait(()=>!output.HasMotion(floor.Intent.Motion)&&!w.environment.WorldMoving,"out-of-scope callback holds sky motion");
             }finally{
-                registration.enabled=true;SentenceMotionBindings.BindOutdoor(w);
+                registration.enabled=true;SentenceMotionBindings.BindPlayground(w);
             }
-            yield return ChargeDoorChecks.Wait(()=>w.environment.WorldMoving,"restored outdoor scope resumes sky");
+            yield return ChargeDoorChecks.Wait(()=>w.environment.WorldMoving,"restored playground scope resumes sky");
             e.board.State.ClearWorkspace();yield return null;yield return null;
-            Check(!w.environment.WorldMoving&&!w.door.GetComponent<Outdoor.LightMotion>().Moving&&
-                !lamp.GetComponent<Outdoor.LightMotion>().Moving,"split clears all physical outdoor outputs");
+            Check(!w.environment.WorldMoving&&!w.door.GetComponent<Playground.LightMotion>().Moving&&
+                !lamp.GetComponent<Playground.LightMotion>().Moving,"split clears all physical playground outputs");
             VitruvianChecks.Say(e.board,"door","move");
             var dark=VitruvianChecks.Say(e.board,"negative","door");
             yield return ChargeDoorChecks.Wait(()=>w.doors.appearance.Brightness<.7f&&w.doors.appearance.Brightness>.3f,"door dims while moving");
@@ -389,13 +389,13 @@ namespace PuzzleApple.V5.Editor
             yield return ChargeDoorChecks.Wait(()=>e.board.State.Find(dark.Id)==null&&w.doors.appearance.Brightness<.001f,"off command completes");
             var light=VitruvianChecks.Say(e.board,"positive","door");
             yield return ChargeDoorChecks.Wait(()=>e.board.State.Find(light.Id)==null&&w.doors.appearance.Brightness>.999f,"on command completes");
-            Check(w.door.GetComponent<Outdoor.LightMotion>().Moving,"appearance command retirement preserves door motion");
-            yield return OutdoorStateRegistration(e,w);
+            Check(w.door.GetComponent<Playground.LightMotion>().Moving,"appearance command retirement preserves door motion");
+            yield return PlaygroundStateRegistration(e,w);
             e.board.State.ClearWorkspace();yield return null;
             e.player.MovementLocked=false;
-            Result="PASS: separate outdoor outputs, stable rebinding, physical disable/resume, independent coexistence, scope removal/restoration, split, appearance command lock/completion and state-registration isolation during motion";
+            Result="PASS: separate playground outputs, stable rebinding, physical disable/resume, independent coexistence, scope removal/restoration, split, appearance command lock/completion and state-registration isolation during motion";
         }
-        static IEnumerator OutdoorStateRegistration(WorldEntry e,Outdoor.OutdoorWorld world)
+        static IEnumerator PlaygroundStateRegistration(WorldEntry e,Playground.PlaygroundWorld world)
         {
             var catalog=SentenceCapabilityCatalog.Default;
             var registration=world.door.GetComponents<SentenceEntity>().Single(entity=>ReferenceEquals(entity.Endpoint,world)&&entity.Output(catalog.emission)!=null);
@@ -403,7 +403,7 @@ namespace PuzzleApple.V5.Editor
             // state registration is removed. Its separate motion registration stays active.
             var peer=new GameObject("Pending peer door");
             var pending=new SentenceStateOutput(peer.transform,peer,catalog.emission,()=>1,_=>true,_=>true,_=>{},()=>{});
-            SentenceEntity.Bind(e.Entities,peer.transform,peer,()=>Space.Outdoor).WithProperty(catalog.door).WithOutput(pending);
+            SentenceEntity.Bind(e.Entities,peer.transform,peer,()=>Space.Playground).WithProperty(catalog.door).WithOutput(pending);
             CognitionState.Group dark=null;
             try{
                 dark=VitruvianChecks.Say(e.board,"negative","door");
@@ -427,17 +427,17 @@ namespace PuzzleApple.V5.Editor
             yield return EndpointPause(e,e.chamberLight,e.chamberLight.MotionOutput,()=>e.chamberLight.transform.position);
             var j=e.journey;
             foreach(var output in new[]{j.Stars.MotionOutput,j.ReturnStars.MotionOutput,j.Tutorial.MotionOutput,j.FarRoomMotionOutput,j.Ascent.Stars.MotionOutput})
-                Check(output!=null&&e.Entities.QueryAll<SentenceMotionOutput>().Contains(output),"Intro controllers retain their registered output");
+                Check(output!=null&&e.Entities.QueryAll<SentenceMotionOutput>().Contains(output),"ChapterOne controllers retain their registered output");
             e.player.MovementLocked=false;
             yield return VitruvianChecks.Gallery(e);
             VitruvianChecks.Say(e.board,"positive","world");
-            yield return ChargeDoorChecks.Wait(()=>e.outdoor.Chapter.box.Opened&&!e.Busy,"open chapter");
-            var room=e.outdoor.Vitruvian;
+            yield return ChargeDoorChecks.Wait(()=>e.playground.Chapter.box.Opened&&!e.Busy,"open chapter");
+            var room=e.playground.Vitruvian;
             e.player.Teleport(room.transform.TransformPoint(new Vector3(0,.1f,1.3f)),room.transform.rotation);
             room.puzzle.ball.SetOn(true);yield return ChargeDoorChecks.Wait(()=>room.puzzle.ball.IsOn,"orb lit");
             yield return EndpointPause(e,room,room.MotionOutput,()=>room.puzzle.ball.transform.position);
             e.player.MovementLocked=false;
-            Result="PASS: Intro bindings, chamber/orb physical motion follows local output; disabling only the endpoint holds motion despite an active global sentence, reenabling resumes";
+            Result="PASS: ChapterOne bindings, chamber/orb physical motion follows local output; disabling only the endpoint holds motion despite an active global sentence, reenabling resumes";
         }
         static IEnumerator Exercise(WorldEntry e)
         {

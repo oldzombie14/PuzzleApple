@@ -2,7 +2,7 @@ using System;
 using System.Collections;
 using System.Linq;
 using UnityEngine;
-using PuzzleApple.V5.Outdoor;
+using PuzzleApple.V5.Playground;
 using UnityEngine.UI;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
@@ -29,7 +29,7 @@ namespace PuzzleApple.V5.Editor
             entry.OpenWorld(-1);
             yield return ChargeDoorChecks.Wait(() => entry.room.Opened && !entry.Busy, "unfold");
             yield return WhiteAscentChecks.Leave(entry);
-            var pass = entry.outdoor;
+            var pass = entry.playground;
             var world = pass.World;
             var field = world.field;
             var output = world.lights.MotionOutput.StateSource<LightSentenceEffects.MotionState>();
@@ -78,9 +78,9 @@ namespace PuzzleApple.V5.Editor
             try{
             e.OpenWorld(-1);yield return ChargeDoorChecks.Wait(()=>e.room.Opened&&!e.Busy,"unfold");
             var s=e.board.State;s.TryAcquireWord("drop.check.light",e.board.Catalog.Word("light"));
-            var pass=e.outdoor;var board=e.board;
+            var pass=e.playground;var board=e.board;
             Vector2 point=new Vector2(Screen.width*.79f,Screen.height*.53f);
-            board.Panel.SetOpen(true);Check(!pass.TryWorldDrop(board,"light",point),"intro rejects drop");
+            board.Panel.SetOpen(true);Check(!pass.TryWorldDrop(board,"light",point),"chapterOne rejects drop");
             yield return WhiteAscentChecks.Leave(e);
             var w=pass.World;var p=e.player;
             e.sentenceRuntime.presentation.enabledShots=false;

@@ -30,7 +30,7 @@ namespace PuzzleApple.V5.Editor
         }
         static IEnumerator Exercise(WorldEntry e){
             yield return VitruvianChecks.Gallery(e);
-            var pass=e.outdoor;var c=pass.Chapter;var g=pass.Garden;var v=pass.Vitruvian;var p=e.player;
+            var pass=e.playground;var c=pass.Chapter;var g=pass.Garden;var v=pass.Vitruvian;var p=e.player;
             foreach(var room in new[]{c,g,v}){
                 var objects=room.gameObject.scene.GetRootGameObjects().SelectMany(r=>r.GetComponentsInChildren<Transform>(true)).ToArray();
                 Check(!objects.Any(t=>t.name.Contains("entrance tread")||t.name.StartsWith("Vitruvian tread")||t.name=="Threshold blossoms"||t.name=="PortraitBouquet"||t.name=="Right painting"||t.name.StartsWith("Blank painting")||t.name=="frame" && t.parent.name=="Corridor"),"removed art and steps in "+room.name);

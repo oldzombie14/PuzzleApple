@@ -4,7 +4,7 @@ export const ruleSources = [
   {id:'semantics',title:'符号、语法与对象性质',file:'V5.md',heading:'句子系统结构',paragraphs:['原则：','- 语法入口','- `SentenceGrammarResolver`']},
   {id:'period',title:'句号、草稿与执行锁定',file:'V5.md',heading:'句号生效设计'},
   {id:'scope',title:'章节、进度锁与薄膜',file:'V5.md',heading:'已确认要求',paragraphs:['**句子的作用范围']},
-  {id:'boundaries',title:'边界的指定与 Intro 进度层',file:'C2C/生效范围-进度锁与薄膜门.md',heading:'2. 我的理解与默认处理【建议 + 待确认】'},
+  {id:'boundaries',title:'边界的指定与 Chapter I 进度层',file:'C2C/生效范围-进度锁与薄膜门.md',heading:'2. 我的理解与默认处理【建议 + 待确认】'},
   {id:'objects',title:'参与对象、局部冲突与反馈',file:'C2C/句子系统架构-QA.md',heading:'已确认的玩家行为'},
   {id:'command',title:'一次性命令的空间上限',file:'C2C/句子系统架构-QA.md',heading:'命令范围策略'},
   {id:'resume',title:'暂停与继续',file:'C2C/句号生效机制.md',heading:'暂停与继续：全局方案 A'},

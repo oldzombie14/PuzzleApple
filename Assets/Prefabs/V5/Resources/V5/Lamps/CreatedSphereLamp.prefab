@@ -95,7 +95,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 9dedfce4b2fd27144a52b5ee3585d090, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::PuzzleApple.V5.Outdoor.OpeningLight
+  m_EditorClassIdentifier: Assembly-CSharp::PuzzleApple.V5.Playground.OpeningLight
   surface: {fileID: 2715088804836526448}
   glow: {fileID: 4976420225560908019}
   appearanceSource: {fileID: 0}
@@ -143,7 +143,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 4d2d1c5d9182561429a835948a21dbf8, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::PuzzleApple.V5.Outdoor.LightMotion
+  m_EditorClassIdentifier: Assembly-CSharp::PuzzleApple.V5.Playground.LightMotion
   speed: 1.2
 --- !u!108 &4976420225560908019 stripped
 Light:

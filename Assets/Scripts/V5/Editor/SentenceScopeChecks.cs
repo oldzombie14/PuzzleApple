@@ -18,7 +18,7 @@ namespace PuzzleApple.V5.Editor
             Result="Running";var e=UnityEngine.Object.FindFirstObjectByType<WorldEntry>();e.StartCoroutine(CommandRegions(e));
         }
         static IEnumerator CommandRegions(WorldEntry e){
-            e.OpenWorld(-1);yield return Wait(()=>e.room.Opened&&!e.Busy,"open Intro");
+            e.OpenWorld(-1);yield return Wait(()=>e.room.Opened&&!e.Busy,"open ChapterOne");
             var j=e.journey;var b=e.board;var rt=e.sentenceRuntime;
             rt.presentation.enabledShots=false;
             yield return ChargeDoorChecks.UnlockFirstPassage(e);
@@ -71,10 +71,10 @@ namespace PuzzleApple.V5.Editor
         }
         static IEnumerator JoiningLamps(WorldEntry e){
             e.sentenceRuntime.presentation.enabledShots=false;
-            e.OpenWorld(-1);yield return Wait(()=>e.room.Opened&&!e.Busy,"open Intro");
-            yield return Wait(()=>e.outdoor.Prepared,"outdoors ready");
-            e.outdoor.ArriveFromAscent();yield return null;
-            var world=e.outdoor.World;var field=world.field;var b=e.board;
+            e.OpenWorld(-1);yield return Wait(()=>e.room.Opened&&!e.Busy,"open ChapterOne");
+            yield return Wait(()=>e.playground.Prepared,"playground ready");
+            e.playground.ArriveFromAscent();yield return null;
+            var world=e.playground.World;var field=world.field;var b=e.board;
             var start=world.ground.bounds.center+new Vector3(12,0,18);start.y=world.ground.bounds.max.y+7;
             var first=field.Spawn(start,.22f).GetComponent<Rigidbody>();
             var down=VitruvianChecks.Say(b,"light","move","floor");
@@ -89,10 +89,10 @@ namespace PuzzleApple.V5.Editor
             Result="PASS: newly spawned lamp joins an active descent, later spawn does not restart it";
         }
         static IEnumerator FirstPassage(WorldEntry e){
-            e.OpenWorld(-1);yield return Wait(()=>e.room.Opened&&!e.Busy,"open Intro");
+            e.OpenWorld(-1);yield return Wait(()=>e.room.Opened&&!e.Busy,"open ChapterOne");
             var j=e.journey;var b=e.board;var state=b.State;var rt=e.sentenceRuntime;
             var passage=UnityEngine.Object.FindFirstObjectByType<WallPassage>();
-            var gate=passage.GetComponentsInChildren<ProgressLock>().Single(g=>g.BoundarySource==passage);
+            var gate=passage.RevealLock;
             rt.presentation.enabledShots=false;e.player.MovementLocked=true;b.Panel.SetOpen(true);
             yield return Wait(()=>b.Panel.FullyOpen,"open panel");
             Check(!gate.Unlocked && j.SentenceScope()==Space.Chamber,"first path starts behind its reveal lock");
@@ -119,13 +119,13 @@ namespace PuzzleApple.V5.Editor
             Result="PASS: first passage reveal lock, uninterrupted reveal, opening off command preserves stars, sustained expansion, no relock, later light commands";
         }
         static IEnumerator Exercise(WorldEntry e){
-            e.OpenWorld(-1);yield return Wait(()=>e.room.Opened&&!e.Busy,"open Intro");
+            e.OpenWorld(-1);yield return Wait(()=>e.room.Opened&&!e.Busy,"open ChapterOne");
             var j=e.journey;var p=e.player;var b=e.board;var state=b.State;var rt=e.sentenceRuntime;
             rt.presentation.enabledShots=false;b.Panel.SetOpen(false);p.MovementLocked=true;
             const Space first=Space.Chamber;
             Check(j.SentenceScope()==first,"initial range is only the chamber");
             var white=j.Door.GetComponentInChildren<ProgressLock>();var entrance=j.EntranceDoor.GetComponentInChildren<ProgressLock>();var charge=j.EndingDoor.GetComponent<ProgressLock>();
-            var reveal=UnityEngine.Object.FindFirstObjectByType<WallPassage>().GetComponentsInChildren<ProgressLock>().Single(g=>g.BoundarySource is WallPassage);
+            var reveal=UnityEngine.Object.FindFirstObjectByType<WallPassage>().RevealLock;
             Check(reveal && white && entrance && charge && !reveal.Unlocked && !white.Unlocked && !entrance.Unlocked && !charge.Unlocked,"four authored progress locks start closed");
             var motion=VitruvianChecks.Say(b,"light","move");yield return null;yield return null;
             foreach(float yaw in new[]{0f,90f,180f}){
@@ -159,7 +159,7 @@ namespace PuzzleApple.V5.Editor
             yield return Wait(()=>state.Find(gather.Id)==null && j.EndingDoor.Charged,"charge from the selected room");
             p.Teleport(j.EndingDoor.transform.TransformPoint(new Vector3(0,.08f,j.EndingDoor.LeafZ-1)),j.Root.rotation);
             yield return Wait(()=>charge.Unlocked && rt.HasEffect(CognitionSignal.IlluminateLight,Space.Ascent),"proximity unlock extends sustained light");
-            Check(ProgressLock.Accessible(Space.All)==Space.All,"all Intro progress is now accessible");
+            Check(ProgressLock.Accessible(Space.All)==Space.All,"all ChapterOne progress is now accessible");
             yield return Wait(()=>j.EndingDoor.Lift==1,"charged lift fully clears the opening");
             p.Teleport(j.EndingDoor.RoomLanding,j.Root.rotation);
             yield return Wait(()=>j.EndingDoor.Lift==0,"charge door closes");
@@ -170,7 +170,7 @@ namespace PuzzleApple.V5.Editor
             state.ReturnToLibrary(stop.Id,0,true);
             yield return VitruvianChecks.Gallery(e);
             Check(state.Groups.Count==0,"chapter crossing clears sentences");
-            var pass=e.outdoor;var gallery=pass.Chapter;var garden=pass.Garden;var room=pass.Vitruvian;
+            var pass=e.playground;var gallery=pass.Chapter;var garden=pass.Garden;var room=pass.Vitruvian;
             VitruvianChecks.Say(b,"positive","world");yield return Wait(()=>gallery.box.Opened&&!e.Busy,"open gallery");
             var mirror=gallery.mirrors.originals[0];var mirrorMotion=VitruvianChecks.Say(b,"mirror","move");var start=mirror.position;
             yield return Wait(()=>Vector3.Distance(start,mirror.position)>.08f,"gallery mirror moves");

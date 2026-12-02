@@ -14,9 +14,13 @@ const dir=path.dirname(fileURLToPath(import.meta.url)),root=path.resolve(dir,'..
 const snapshot=JSON.parse(fs.readFileSync(path.join(dir,'implementation.json'),'utf8'));
 const fresh=()=>seed(snapshot);
 test('V5 candidate recognition matches every exported Unity two/three word combination',()=>{
-  const d=fresh();const byKey=new Map(d.words.map(w=>[w.key,w.id]));let accepted=0;
-  for(const row of snapshot.combinations){const result=resolve(d,row.words.split(' ').map(k=>byKey.get(k)));assert.equal(result.accepted,row.accepted,row.words);if(result.accepted)accepted++;}
-  assert.equal(accepted,24);assert.equal(d.sentences.length,26);
+  const d=fresh();const byKey=new Map(d.words.map(w=>[w.key,w.id]));
+  for(const row of snapshot.combinations){const result=resolve(d,row.words.split(' ').map(k=>byKey.get(k)));assert.equal(result.accepted,row.accepted,row.words);}
+  const expected=new Set(snapshot.combinations.filter(row=>row.accepted).map(row=>row.words));
+  for(const exception of snapshot.exceptions)expected.add(exception.words.join(' '));
+  const keys=new Map(d.words.map(w=>[w.id,w.key]));
+  const listed=d.sentences.map(s=>s.wordIds.map(id=>keys.get(id)).join(' '));
+  assert.deepEqual(listed.sort(),[...expected].sort());
 });
 test('stable sentence IDs and notes survive template retirement, restore and renaming',()=>{
   const d=fresh(),s=d.sentences.find(s=>!s.deferred);s.notes='人工说明';const id=s.id;
@@ -27,11 +31,12 @@ test('stable sentence IDs and notes survive template retirement, restore and ren
   restored.words[0].name='新的名字';reconcile(restored);assert.equal(restored.sentences.find(x=>x.id===id).notes,'人工说明');
 });
 test('failed saves consume no IDs; draft references remap together',()=>{
-  const d=fresh(),next=clone(d),c=clone(d.cases[0]);c.id=tempId();c.name='第二情境';next.cases.push(c);
+  const d=fresh(),initialCount=d.counters.cases,next=clone(d),c=clone(d.cases[0]);c.id=tempId();c.name='第二情境';next.cases.push(c);
   const req=submit(next,{collection:'cases',id:c.id},'实现这个情境');const saved=prepareSave(next,d);
   const savedCase=saved.map[c.id],savedRequest=saved.doc.requests.find(x=>x.id===saved.map[req.id]);
   assert.ok(savedCase.startsWith('C-'));assert.equal(savedRequest.source.id,savedCase);assert.equal(savedRequest.basis.record.id,savedCase);
-  next.entities[0].spaces=['missing'];assert.throws(()=>prepareSave(next,d));assert.equal(d.counters.cases,24);
+  assert.equal(saved.doc.counters.cases,initialCount+1);
+  next.entities[0].spaces=['missing'];assert.throws(()=>prepareSave(next,d));assert.equal(d.counters.cases,initialCount);
 });
 test('task basis changes block new acceptance, resubmission merges open work, passed work creates new ID',()=>{
   let d=fresh();const c=d.cases[0],source={collection:'cases',id:c.id};let r=submit(d,source,'调整表现','一批');d=prepareSave(d,fresh()).doc;r=d.requests[0];
@@ -124,7 +129,7 @@ test('v2 chapters migrate by authored name without overwriting edited principles
   assert.equal(migrated.chapters.find(c=>c.id===migrated.spaces[0].chapterId).name,'自定义大关');
   assert.deepEqual(migrated.spaces.map(s=>s.id),original.spaces.map(s=>s.id));
   assert.deepEqual(migrated.timeline,original.timeline);
-  assert.equal(original.chapters.length,3);assert.equal(original.boundaries.filter(e=>e.progressLock).length,4);
+  assert.equal(original.chapters.length,3);assert.equal(original.boundaries.filter(e=>e.progressLock).length,6);
   const far=original.spaces.find(s=>s.source.name==='FarRoom');
   const doors=spaceEdges(original,far.id);
   assert.equal(doors.filter(e=>e.kind==='door').length,2);

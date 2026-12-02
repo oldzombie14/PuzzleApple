@@ -17,10 +17,10 @@ namespace PuzzleApple.V5.Editor
         static IEnumerator Route(WorldEntry e){
             int weak=e.feedback.WeakCount;
             VitruvianChecks.Say(e.board,"mirror","mirror");
-            yield return Wait(()=>e.feedback.WeakCount>weak,"no mirror in Intro gives weak feedback");
+            yield return Wait(()=>e.feedback.WeakCount>weak,"no mirror in ChapterOne gives weak feedback");
             e.board.State.ClearWorkspace();
             yield return VitruvianChecks.Gallery(e);
-            var pass=e.outdoor;var room=pass.Chapter;var mirrors=room.mirrors;
+            var pass=e.playground;var room=pass.Chapter;var mirrors=room.mirrors;
             var board=e.board;var state=board.State;var p=e.player;var original=mirrors.originals[0];var start=original.position;
             VitruvianChecks.Say(board,"positive","world");yield return Wait(()=>room.box.Opened && !e.Busy,"open gallery");
             board.Panel.SetOpen(true);yield return new WaitForSecondsRealtime(.4f);

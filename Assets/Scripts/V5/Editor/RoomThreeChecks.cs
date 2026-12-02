@@ -25,7 +25,7 @@ namespace PuzzleApple.V5.Editor
             Check(moving?Vector3.Distance(start,body.position)>.02f:Vector3.Distance(start,body.position)<.001f,label);
         }
         static IEnumerator LightEligibility(WorldEntry e){
-            e.OpenWorld(-1);yield return Wait(()=>e.room.Opened&&!e.Busy,"open Intro");
+            e.OpenWorld(-1);yield return Wait(()=>e.room.Opened&&!e.Busy,"open ChapterOne");
             var j=e.journey;var b=e.board;var s=b.State;var rt=e.sentenceRuntime;
             Check(j.Lamps.All(l=>Vector3.Dot(l.GetComponent<Rigidbody>().rotation*Vector3.one.normalized,Vector3.down)>.999f),
                 "drifting cubes retain their tip-down physics pose after initialization");
@@ -77,7 +77,7 @@ namespace PuzzleApple.V5.Editor
         }
         public static void RunFirstReveal(){Result="Running";var e=UnityEngine.Object.FindFirstObjectByType<WorldEntry>();e.StartCoroutine(FirstReveal(e));}
         static IEnumerator FirstReveal(WorldEntry e){
-            e.OpenWorld(-1);yield return Wait(()=>e.room.Opened&&!e.Busy,"open Intro");
+            e.OpenWorld(-1);yield return Wait(()=>e.room.Opened&&!e.Busy,"open ChapterOne");
             var j=e.journey;var b=e.board;var s=b.State;var p=e.player;var d=j.EndingDoor;
             e.sentenceRuntime.presentation.enabledShots=false;b.Panel.SetOpen(false);p.MovementLocked=true;
             Check(j.Brightness==0 && d.LightHeld && d.DoorGlow==1 && !d.LessonAcquired,"uncollected door starts lit in a dark room");
@@ -118,8 +118,8 @@ namespace PuzzleApple.V5.Editor
         }
 
         static IEnumerator CrowdedGather(WorldEntry e){
-            yield return Wait(()=>e.Entered,"enter P5");
-            e.OpenWorld(-1);yield return Wait(()=>e.room.Opened&&!e.Busy,"open Intro");
+            yield return Wait(()=>e.Entered,"enter Chapter I");
+            e.OpenWorld(-1);yield return Wait(()=>e.room.Opened&&!e.Busy,"open ChapterOne");
             yield return ChargeDoorChecks.UnlockFirstPassage(e);
             var j=e.journey;
             j.SetDoor(true);yield return Wait(()=>j.DoorProgress==1,"connect tutorial room");
@@ -129,7 +129,7 @@ namespace PuzzleApple.V5.Editor
             e.sentenceRuntime.presentation.enabledShots=false;
             j.SetLights(true,Space.SphereRoom);yield return Wait(()=>j.Tutorial.SphereBrightness==1,"light tutorial room");
 
-            // Local offsets from the white doorway in a P5 run that timed out with only SphereRoom pending.
+            // Local offsets from the white doorway in a Chapter I run that timed out with only SphereRoom pending.
             var offsets=new[]{
                 new Vector3(-0.4198571f, 2.3301756f, 4.4272861f),
                 new Vector3(0.8799707f, 1.1822770f, 1.1479168f),
@@ -145,7 +145,7 @@ namespace PuzzleApple.V5.Editor
             };
             var source=(ISentenceOutputState<MoveTutorialRoom.MotionState>)j.Tutorial;
             var crowded=source.CaptureState();
-            Check(crowded.lamps.Length==offsets.Length,"P5 tutorial lamp layout");
+            Check(crowded.lamps.Length==offsets.Length,"Chapter I tutorial lamp layout");
             for(int i=0;i<offsets.Length;i++){
                 crowded.lamps[i].position=Vector3.forward*j.pathLength+offsets[i];
                 crowded.lamps[i].parked=true;
@@ -235,7 +235,7 @@ namespace PuzzleApple.V5.Editor
         }
         public static void RunAppearance(){Result="Running";var e=UnityEngine.Object.FindFirstObjectByType<WorldEntry>();e.StartCoroutine(Appearance(e));}
         static IEnumerator Appearance(WorldEntry e){
-            e.OpenWorld(-1);yield return Wait(()=>e.room.Opened&&!e.Busy,"open Intro");
+            e.OpenWorld(-1);yield return Wait(()=>e.room.Opened&&!e.Busy,"open ChapterOne");
             var j=e.journey;var p=e.player;var door=j.EndingDoor;
             e.sentenceRuntime.presentation.enabledShots=false;e.board.Panel.SetOpen(false);p.MovementLocked=true;
             yield return ChargeDoorChecks.UnlockFirstPassage(e);
@@ -259,40 +259,40 @@ namespace PuzzleApple.V5.Editor
             VitruvianChecks.Capture(p,p.view.position,door.Leaf.position,"door-charged");
             e.board.State.ClearWorkspace();
             ChargeDoorChecks.CheckTrackGap(door.transform.Find("Charge door face"),door.Leaf,door.railGap);
-            yield return Wait(()=>e.outdoor.Prepared,"outdoor prepared");e.outdoor.ArriveFromAscent();
-            yield return Wait(()=>e.outdoor.IsOutside&&!e.outdoor.Transitioning,"outdoor arrival");
-            var world=e.outdoor.World;var rotation=world.door.transform.rotation;
+            yield return Wait(()=>e.playground.Prepared,"playground prepared");e.playground.ArriveFromAscent();
+            yield return Wait(()=>e.playground.IsOutside&&!e.playground.Transitioning,"playground arrival");
+            var world=e.playground.World;var rotation=world.door.transform.rotation;
             Check(Vector3.Angle(p.view.forward,Vector3.ProjectOnPlane(world.chapterFrame.position-p.transform.position,Vector3.up))>20,"arrival does not centre the next chapter door");
-            float low=world.IntroWord.transform.localPosition.y,high=low;
+            float low=world.ChapterOneWord.transform.localPosition.y,high=low;
             for(float t=0;t<6.5f;t+=Time.deltaTime){
-                float y=world.IntroWord.transform.localPosition.y;low=Mathf.Min(low,y);high=Mathf.Max(high,y);yield return null;
+                float y=world.ChapterOneWord.transform.localPosition.y;low=Mathf.Min(low,y);high=Mathf.Max(high,y);yield return null;
             }
             Check(high-low>.2f && high-low<.25f,"doorway symbol gently floats within a small vertical range");
-            world.IntroWord.SetCompleted(true);
-            var target=world.IntroWord.GetComponent<Renderer>().bounds.center;
+            world.ChapterOneWord.SetCompleted(true);
+            var target=world.ChapterOneWord.GetComponent<Renderer>().bounds.center;
             foreach(float side in new[]{-8f,8f}){
                 p.Teleport(world.door.transform.TransformPoint(new Vector3(side,.1f,-8)),world.door.transform.rotation);
                 yield return new WaitForSecondsRealtime(.3f);
-                Check(Quaternion.Angle(rotation,world.door.transform.rotation)<.01f,"outdoor door orientation stays fixed as player moves");
+                Check(Quaternion.Angle(rotation,world.door.transform.rotation)<.01f,"playground door orientation stays fixed as player moves");
             }
             p.Teleport(world.door.transform.TransformPoint(new Vector3(0,.1f,-9)),world.door.transform.rotation);
             p.view.LookAt(target);p.AdoptCurrentView();yield return new WaitForSecondsRealtime(2);
             var tint=new MaterialPropertyBlock();
-            var surface=world.IntroWord.GetComponent<Renderer>();
+            var surface=world.ChapterOneWord.GetComponent<Renderer>();
             surface.GetPropertyBlock(tint);
             Check(surface.sharedMaterial==world.stateSource.AppearanceMaterial &&
                 tint.GetColor("_EmissionColor")==world.stateSource.LitEmission &&
-                Mathf.Approximately(world.IntroWord.GetComponentInChildren<Light>().intensity,PuzzleApple.V5.Outdoor.OpeningLight.OutdoorPointIntensity),
-                "completed marker matches a lit outdoor instance");
-            yield return new WaitForEndOfFrame();VitruvianChecks.Capture(p,p.view.position,target,"outdoor-door-symbol");
-            Result="PASS: fixed outdoor orientation, lamp-matched symbol emission, dark/lit charge-door views and separated charge rails";
+                Mathf.Approximately(world.ChapterOneWord.GetComponentInChildren<Light>().intensity,PuzzleApple.V5.Playground.OpeningLight.PlaygroundPointIntensity),
+                "completed marker matches a lit playground instance");
+            yield return new WaitForEndOfFrame();VitruvianChecks.Capture(p,p.view.position,target,"playground-door-symbol");
+            Result="PASS: fixed playground orientation, lamp-matched symbol emission, dark/lit charge-door views and separated charge rails";
         }
         static IEnumerator Entrance(WorldEntry e){
             yield return ConnectivityChecks.Exercise(e);
             Result=ConnectivityChecks.Result;
         }
         public static IEnumerator Energy(WorldEntry e){
-            Result="Running";e.OpenWorld(-1);yield return Wait(()=>e.room.Opened&&!e.Busy,"open Intro");
+            Result="Running";e.OpenWorld(-1);yield return Wait(()=>e.room.Opened&&!e.Busy,"open ChapterOne");
             var j=e.journey;var d=j.EndingDoor;var p=e.player;var b=e.board;var s=b.State;var rt=e.sentenceRuntime;
             Check(!j.LightsOn && j.Brightness==0 && d.DoorEnergy==d.doorCapacity && Mathf.Approximately(d.TotalEnergy,.405f),"initial dark room with stable world-supplied door energy");
             rt.presentation.enabledShots=false;b.Panel.SetOpen(false);

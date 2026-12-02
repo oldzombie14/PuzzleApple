@@ -33,33 +33,27 @@ namespace PuzzleApple.V5
         public bool AllowsConnection => Progress > 0;
         public event Action BoundaryChanged;
 
-        public static PassageEntranceDoor Build(PassageJourney journey, string name, float z,
-            string lockName, RailChargeRoom supply = null, bool receivesPlatform = false)
+        internal void Bind(PassageJourney owner,RailChargeRoom source,bool receivesPlatform)
         {
-            var root = new GameObject(name).transform;
-            root.SetParent(journey.Root, false);
-            root.localPosition = Vector3.forward * z;
-            var door = root.gameObject.AddComponent<PassageEntranceDoor>();
-            door.journey = journey;
-            door.width = journey.EndingDoor.width;
-            door.height = journey.EndingDoor.height;
-            door.supply = supply;
+            journey = owner;
+            width = journey.EndingDoor.width;
+            height = journey.EndingDoor.height;
+            supply = source;
             float output=receivesPlatform || supply ? GarageSpill(journey.LightStyle) : journey.LightStyle.LampIntensity(.19f);
-            if (receivesPlatform) door.platformAtDoor = journey.Platform;
-            door.outerRange = receivesPlatform ? Mathf.Max(journey.sensorRange,
+            if (receivesPlatform) platformAtDoor = journey.Platform;
+            outerRange = receivesPlatform ? Mathf.Max(journey.sensorRange,
                 journey.platformSpeed * journey.sensorLiftSeconds + journey.Platform.Deck.transform.localScale.z * .5f + ChargeDoor.LeafDepth) : journey.sensorRange;
-            door.player = journey.entry.player.GetComponent<CharacterController>();
-            door.appearance=new ChargeDoorAppearance(root,journey,"Lift slab",output);
-            door.leaf=door.appearance.Slab;
-            door.Slab=door.leaf.GetComponent<BoxCollider>();
-            door.gate = Instantiate(Resources.Load<ProgressLock>("V5/" + lockName), root, false);
-            float approachFloor = receivesPlatform ? journey.Platform.Deck.bounds.max.y - root.position.y : 0;
-            door.gate.passableProgress = Mathf.Clamp01((approachFloor + door.player.height + door.player.skinWidth) / door.height);
-            door.gate.BindBoundary(door);
-            door.ControlSpaces = door.gate.BoundarySpaces;
-            door.Energy = supply ? 1-CubeShare : 1f;
-            door.appearance.Draw(door.Energy,door.DoorGlow,1,false);
-            return door;
+            player = journey.entry.player.GetComponent<CharacterController>();
+            appearance=new ChargeDoorAppearance(transform,journey,"Lift slab",output,parts:GetComponent<ChargeDoorParts>());
+            leaf=appearance.Slab;
+            Slab=leaf.GetComponent<BoxCollider>();
+            gate = GetComponentInChildren<ProgressLock>(true);
+            float approachFloor = receivesPlatform ? journey.Platform.Deck.bounds.max.y - transform.position.y : 0;
+            gate.passableProgress = Mathf.Clamp01((approachFloor + player.height + player.skinWidth) / height);
+            gate.BindBoundary(this);
+            ControlSpaces = gate.BoundarySpaces;
+            Energy = supply ? 1-CubeShare : 1f;
+            appearance.Draw(Energy,DoorGlow,1,false);
         }
 
         void OnDestroy()=>appearance?.Dispose();

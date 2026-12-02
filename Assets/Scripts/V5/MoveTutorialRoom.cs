@@ -56,19 +56,15 @@ namespace PuzzleApple.V5
 
         PassageJourney journey;
         readonly List<Renderer> shell = new List<Renderer>();
-        readonly Dictionary<Vector3, Mesh> panelMeshes = new Dictionary<Vector3, Mesh>();
-        readonly List<Mesh> openingMeshes = new List<Mesh>();
         MaterialPropertyBlock properties;
         OuterRoomEdges edges;
         Lamp sphere;
         readonly List<Lamp> lamps = new List<Lamp>();
-        Material shellMaterial;
-        internal Material ShellMaterial => shellMaterial;
         float height, roomLevel;
         bool targetOn, fading;
         Color emission, baseColor;
         public float HalfWidth { get; private set; }
-        public float ExitZ => journey.pathLength + 2 * HalfWidth;
+        public float ExitZ {get;private set;}
         public Transform Sphere => sphere.surface.transform;
         public Renderer EntranceWall { get; private set; }
         public bool AnyLit => lamps.Exists(lamp => lamp.Lit);
@@ -119,150 +115,36 @@ namespace PuzzleApple.V5
                 SentenceSceneBindings.BindLightSubject(registry, lamp.surface, () => PassageJourney.LightSpace.SphereRoom, () => lamp.level, output);
         }
 
-        public void Build(PassageJourney owner, float openingHeight, Material lampFinish)
+        internal void Bind(PassageJourney owner,ChapterOneLayout layout,Color lampEmission)
         {
-            journey = owner;
-            properties = new MaterialPropertyBlock();
-            var original = FindFirstObjectByType<OuterRoomEdges>();
-            var floor = original.surfaces.OrderBy(r=>r.bounds.center.y).First();
-            var ceiling = original.surfaces.OrderByDescending(r=>r.bounds.center.y).First();
-            HalfWidth = floor.bounds.size.x * .5f;
-            height = ceiling.bounds.min.y - floor.bounds.max.y;
-            shellMaterial = new Material(floor.sharedMaterial);
-            Material wall = shellMaterial;
-            float middle = journey.pathLength + HalfWidth;
-            float width = HalfWidth * 2;
-            Fill = RoomLightBalance.Create(journey.Root, "Sphere room light balance", new Vector3(0,height*.5f,middle),
-                new Vector3(width,height,width), journey.LightStyle);
-            const float wallDepth=PassageJourney.RoomWallThickness;
-            Panel("Floor", new Vector3(0,-.15f,middle), new Vector3(width,.3f,width+wallDepth), Vector3.up, wall);
-            Panel("Ceiling", new Vector3(0,height+.15f,middle), new Vector3(width,.3f,width), Vector3.down, wall);
-            foreach (int sign in new[] {-1,1})
-                Panel("Side", new Vector3(sign*(HalfWidth+wallDepth*.5f),height*.5f,middle), new Vector3(wallDepth,height,width), Vector3.left*sign, wall);
-            foreach (float z in new[] {journey.pathLength, ExitZ})
-            {
-                Vector3 inward = z == ExitZ ? Vector3.back : Vector3.forward;
-                var mesh = OpeningWallMesh.Build(journey.PathWidth/width,0,openingHeight/height,inward==Vector3.forward);
-                openingMeshes.Add(mesh);
-                Panel("Door wall", new Vector3(0,height*.5f,z), new Vector3(width,height,wallDepth), inward, wall, mesh, openingHeight);
-            }
-            EntranceWall.GetPropertyBlock(properties);
-            properties.SetVector("_HandledDoorMouth", new Vector4(journey.PathWidth / (2 * width),
-                openingHeight / height - .5f, 0, 0));
-            EntranceWall.SetPropertyBlock(properties);
-            var threshold = shell[0];
-            float floorDepth = threshold.transform.localScale.z;
-            float innerWall = journey.pathLength + EntranceWall.transform.localScale.z * .5f;
-            threshold.GetPropertyBlock(properties);
-            properties.SetVector("_HandledDoorFloor", new Vector4(journey.PathWidth / (2 * width),
-                (innerWall - threshold.transform.localPosition.z) / floorDepth, 0, 0));
-            float exitFace=ExitZ-wallDepth*.5f;
-            properties.SetVector("_BlackExitSill",new Vector4(journey.PathWidth/(2*width),
-                (exitFace-threshold.transform.localPosition.z)/floorDepth,0,0));
-            threshold.SetPropertyBlock(properties);
-            edges = shell[0].gameObject.AddComponent<OuterRoomEdges>();
-            edges.surfaces = shell.ToArray();
-            var ink = lampFinish;
-            // Same lamp finish as the far room's drifting cubes: white body, uniform emission and Bloom.
-            emission = ink.GetColor("_EmissionColor") * journey.emissionStrength;
-            baseColor = Color.white;
-            float diameter = Mathf.Max(journey.PathWidth,openingHeight)*1.15f;
-            float radius = diameter * .5f;
-            float clearance = Mathf.Clamp(Mathf.Min(journey.PathWidth * .5f, openingHeight - radius), 0, radius);
-            float inset = .17f + Mathf.Sqrt(radius * radius - clearance * clearance);
-            sphere = CreateSphere(LampPrefabs.Default.tutorialExitSphere, "Move tutorial Sphere", diameter, new Vector3(0,radius,ExitZ-inset), ink, false);
-            // Send the exit sphere back into the room when it first clears the opening.
-            Vector3 heading = sphere.direction;
-            sphere.direction = new Vector3(heading.x, Mathf.Abs(heading.y), -Mathf.Max(.35f, Mathf.Abs(heading.z))).normalized;
+            journey=owner;
+            properties=new MaterialPropertyBlock();
+            edges=layout.tutorialShell;
+            shell.AddRange(edges.surfaces);
+            EntranceWall=layout.tutorialEntrance;
+            ExitZ=layout.tutorialExit.transform.localPosition.z;
+            HalfWidth=shell[0].transform.localScale.x*.5f;
+            height=EntranceWall.transform.localScale.y;
+            Fill=layout.sphereFill;
+            emission=lampEmission*journey.emissionStrength;
+            baseColor=Color.white;
+            sphere=BindSphere(layout.exitSphere,false);
+            var heading=sphere.direction;
+            sphere.direction=new Vector3(heading.x,Mathf.Abs(heading.y),-Mathf.Max(.35f,Mathf.Abs(heading.z))).normalized;
+            foreach(var body in layout.SmallSpheres)BindSphere(body,true);
             ObserveExit();
-            // Stagger the small lamps on both sides of the route, clear of the exit sphere.
-            for (int i=0; i<10; i++)
-            {
-                float side = i%2 == 0 ? -1 : 1;
-                float x = side * HalfWidth * Random.Range(.2f,.8f);
-                float y = height * Random.Range(.18f,.75f);
-                float z = journey.pathLength + width * (.12f + .16f*(i/2));
-                float sizeFraction=Mathf.Lerp(.14f,.30f,((i*7)%10)/9f);
-                CreateSphere(LampPrefabs.Default.sphere, "Move tutorial small sphere " + (i+1), diameter*sizeFraction,
-                    new Vector3(x,y,z), ink, true);
-            }
         }
 
-        void Panel(string name, Vector3 position, Vector3 size, Vector3 inward, Material material, Mesh opening=null, float openingHeight=0)
+        Lamp BindSphere(LampBody body,bool startsLit)
         {
-            var go = opening ? new GameObject(name,typeof(MeshFilter),typeof(MeshRenderer)) : GameObject.CreatePrimitive(PrimitiveType.Cube);
-            go.name = "Move tutorial " + name;
-            go.transform.SetParent(journey.Root,false);
-            go.transform.localPosition = position;
-            go.transform.localScale = size;
-            var surface = go.GetComponent<Renderer>();
-            var filter = go.GetComponent<MeshFilter>();
-            var mesh = opening;
-            if (opening)
-            {
-                float halfOpening = journey.PathWidth/(2*size.x);
-                float top = openingHeight/size.y-.5f;
-                foreach (int sign in new[]{-1,1})
-                {
-                    var jamb=go.AddComponent<BoxCollider>();
-                    jamb.center=new Vector3(sign*(.5f+halfOpening)*.5f,0,0);
-                    jamb.size=new Vector3(.5f-halfOpening,1,1);
-                }
-                var lintel=go.AddComponent<BoxCollider>();
-                lintel.center=Vector3.up*((.5f+top)*.5f);
-                lintel.size=new Vector3(2*halfOpening,.5f-top,1);
-            }
-            else if (!panelMeshes.TryGetValue(inward, out mesh))
-            {
-                mesh = SplitPanelFaces(filter.sharedMesh, inward);
-                panelMeshes.Add(inward, mesh);
-            }
-            filter.sharedMesh = mesh;
-            surface.sharedMaterials = new[] { material, journey.blackSurround };
-            properties.Clear();
-            properties.SetVector("_RoomShellInward",inward);
-            properties.SetFloat("_UseInkRoomBounds",1);
-            Vector3 a = journey.Root.TransformPoint(new Vector3(-HalfWidth,0,journey.pathLength));
-            Vector3 b = journey.Root.TransformPoint(new Vector3(HalfWidth,height,ExitZ));
-            properties.SetVector("_InkRoomMin",Vector3.Min(a,b));
-            properties.SetVector("_InkRoomMax",Vector3.Max(a,b));
-            surface.SetPropertyBlock(properties);
-            shell.Add(surface);
-            if (inward == Vector3.forward) EntranceWall = surface;
-        }
-
-        static Mesh SplitPanelFaces(Mesh cube, Vector3 inward)
-        {
-            var inside = new List<int>();
-            var outside = new List<int>();
-            var triangles = cube.triangles;
-            var normals = cube.normals;
-            for (int i = 0; i < triangles.Length; i += 3)
-            {
-                var face = Vector3.Dot(normals[triangles[i]], inward) > .5f ? inside : outside;
-                face.Add(triangles[i]);
-                face.Add(triangles[i+1]);
-                face.Add(triangles[i+2]);
-            }
-            var mesh = Instantiate(cube);
-            mesh.subMeshCount = 2;
-            mesh.SetTriangles(inside, 0);
-            mesh.SetTriangles(outside, 1);
-            return mesh;
-        }
-
-        Lamp CreateSphere(LampBody prefab, string name, float diameter, Vector3 position, Material material, bool startsLit)
-        {
-            var body = Instantiate(prefab, journey.Root, false);
-            body.Place(name, position, diameter, material);
-            var lamp = new Lamp {body=body, slot=lamps.Count, size=diameter, surface=body.surface, collider=body.GetComponent<SphereCollider>(), direction=body.StartDirection(), level=startsLit?1:0};
+            var lamp=new Lamp{body=body,slot=lamps.Count,size=body.transform.localScale.x,
+                surface=body.surface,collider=body.GetComponent<SphereCollider>(),direction=body.StartDirection(),
+                level=startsLit?1:0,light=body.glow};
             lamps.Add(lamp);
-            lamp.light = body.glow;
-            lamp.light.range = journey.LightStyle.LampRange(journey.LightStyle.LampIntensity(diameter));
+            lamp.light.range=journey.LightStyle.LampRange(journey.LightStyle.LampIntensity(lamp.size));
             Render(lamp);
             return lamp;
         }
-
 
         public bool CanDirect(SentenceMotion signal)
         {
@@ -365,13 +247,6 @@ namespace PuzzleApple.V5
                 Time.unscaledDeltaTime / Mathf.Max(.01f, journey.lightFadeDuration),finishFraction);
             foreach(var lamp in lamps) UpdateLamp(lamp,finishFraction);
             if (fading && !WouldChange(targetOn)) fading = false;
-        }
-
-        void OnDestroy()
-        {
-            foreach (var mesh in panelMeshes.Values) Destroy(mesh);
-            foreach (var mesh in openingMeshes) Destroy(mesh);
-            if (shellMaterial) Destroy(shellMaterial);
         }
 
         void UpdateLamp(Lamp lamp,float finishFraction)

@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
 using PuzzleApple.V5.Cognition;
-using PuzzleApple.V5.Outdoor;
+using PuzzleApple.V5.Playground;
 using LessonMirror = PuzzleApple.V5.Dependencies.PlanarMirror;
 using UnityEngine.Rendering;
 using Space = PuzzleApple.V5.PassageJourney.LightSpace;
@@ -72,7 +72,7 @@ namespace PuzzleApple.V5
             yield return lift.PrepareStars(owner, ink);
         }
 
-        internal IEnumerator Prepare(OutdoorPassage passage)
+        internal IEnumerator Prepare(PlaygroundPassage passage)
         {
             if (entry) yield break;
             entry = passage.entry;
@@ -134,15 +134,15 @@ namespace PuzzleApple.V5
                 new Vector3(chamberSize,chamberSize,2*ChargeDoor.WallHalfDepth),panelMaterial);
             wall.transform.localRotation=Quaternion.Euler(0,90,0);
             wallMesh=OpeningWallMesh.Fit(wall,DoorWidth,DoorHeight,false,entry.journey.EndingDoor.PocketBorder);
-            var intro = entry.room.GetComponent<FoldingInterior>();
+            var chapterOne = entry.room.GetComponent<FoldingInterior>();
             var folding = room.gameObject.AddComponent<FoldingInterior>();
-            folding.darkLevel=intro.darkLevel;folding.coreBrightness=intro.coreBrightness;
-            folding.edgeWidthPixels=intro.edgeWidthPixels;folding.closedLightingBlend=intro.closedLightingBlend;
+            folding.darkLevel=chapterOne.darkLevel;folding.coreBrightness=chapterOne.coreBrightness;
+            folding.edgeWidthPixels=chapterOne.edgeWidthPixels;folding.closedLightingBlend=chapterOne.closedLightingBlend;
             folding.surfaces=room.GetComponentsInChildren<Renderer>().Select(surface=>{
                 var p=surface.transform.localPosition;
                 Vector3 normal=p.y<0?Vector3.up:p.y>chamberSize?Vector3.down:Mathf.Abs(p.x)>HalfSize?
                     Vector3.left*Mathf.Sign(p.x):Vector3.back*Mathf.Sign(p.z);
-                surface.sharedMaterial=intro.surfaces[0].renderer.sharedMaterial;
+                surface.sharedMaterial=chapterOne.surfaces[0].renderer.sharedMaterial;
                 return new FoldingInterior.Surface{renderer=surface,inwardNormal=surface==wall?Vector3.back:normal,preserveMeshDepth=true};
             }).ToArray();
             folding.Apply();
@@ -343,7 +343,7 @@ namespace PuzzleApple.V5
         }
         void Update()
         {
-            if(!entry || !entry.outdoor.InLesson)return;
+            if(!entry || !entry.playground.InLesson)return;
             if(InStarfield!=exterior)ShowExterior(InStarfield);
             var dt=Time.deltaTime;
             Energy=DoorLit?doorPoints:0;

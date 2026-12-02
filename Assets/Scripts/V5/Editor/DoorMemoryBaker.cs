@@ -13,7 +13,7 @@ namespace PuzzleApple.V5.Editor
         {
             var entry=UnityEngine.Object.FindFirstObjectByType<WorldEntry>();
             if(!Application.isPlaying || !entry || !entry.journey.Door || entry.journey.DoorProgress!=0)
-                throw new InvalidOperationException("Capture the closed white door in a running P5 scene.");
+                throw new InvalidOperationException("Capture the closed white door in a running Chapter I scene.");
             var journey=entry.journey;
             var parts=journey.Door.GetComponentInParent<HandledDoor>().GetComponentsInChildren<Renderer>();
             var centre=journey.Door.GetComponent<Renderer>().bounds.center-journey.Root.right*.06f;
@@ -23,9 +23,9 @@ namespace PuzzleApple.V5.Editor
         public static void BakeMirror()
         {
             var entry=UnityEngine.Object.FindFirstObjectByType<WorldEntry>();
-            if(!Application.isPlaying || !entry || !entry.outdoor.InLesson)
-                throw new InvalidOperationException("Capture the original mirror inside the Chapter I lesson.");
-            var room=entry.outdoor.Lesson.transform.Find("Mirror chamber");
+            if(!Application.isPlaying || !entry || !entry.playground.InLesson)
+                throw new InvalidOperationException("Capture the original mirror inside the Chapter II lesson.");
+            var room=entry.playground.Lesson.transform.Find("Mirror chamber");
             if(room.Find("Reflected mirror").gameObject.activeSelf)
                 throw new InvalidOperationException("Dismantle mirror mirror before capturing the original.");
             var mirror=room.Find("Original mirror");
@@ -40,7 +40,7 @@ namespace PuzzleApple.V5.Editor
         {
             var entry=UnityEngine.Object.FindFirstObjectByType<WorldEntry>();
             if(!Application.isPlaying || !entry || !entry.journey.Platform)
-                throw new InvalidOperationException("Capture the parked platform in a running P5 scene.");
+                throw new InvalidOperationException("Capture the parked platform in a running Chapter I scene.");
             var journey=entry.journey;
             var deck=journey.Platform.GetComponent<Renderer>();
             var finish=new MaterialPropertyBlock();

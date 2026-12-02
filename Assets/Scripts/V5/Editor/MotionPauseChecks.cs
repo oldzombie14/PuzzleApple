@@ -83,7 +83,7 @@ namespace PuzzleApple.V5.Editor
             moved.direction = -moved.direction;
             Check(chamber.TryRestoreState(moved) && e.chamberLight.transform.position == moved.position &&
                 chamber.CaptureState().direction == moved.direction && chamber.TryRestoreState(chamberPose), "chamber position and heading");
-            yield return Probe(e,"light move","Intro lamp",()=>e.chamberLight.transform.position);
+            yield return Probe(e,"light move","ChapterOne lamp",()=>e.chamberLight.transform.position);
             yield return ChargeDoorChecks.UnlockFirstPassage(e);
             At(e,root.TransformPoint(new Vector3(0,.1f,j.pathLength*.5f)),root.rotation);yield return null;
             j.doorDuration=8;
@@ -123,11 +123,11 @@ namespace PuzzleApple.V5.Editor
             yield return Probe(e,"light move floor","directed descent",()=>body.position);
             Result="PASS: chamber lamp, white door, corridor star, tutorial sphere, rail platform, drifting lamp and directed descent sampled across each pause reason";
         }
-        public static void RunOutdoor(){
+        public static void RunPlayground(){
             var e=UnityEngine.Object.FindFirstObjectByType<WorldEntry>();
-            Result="Running";e.StartCoroutine(OutdoorRoute(e));
+            Result="Running";e.StartCoroutine(PlaygroundRoute(e));
         }
-        static IEnumerator OutdoorRoute(WorldEntry e){
+        static IEnumerator PlaygroundRoute(WorldEntry e){
             yield return ChargeDoorChecks.OpenEnding(e);
             var roomLights = e.journey.FarRoomMotionOutput.StateSource<PassageJourney.LampMotionState>();
             var docked = Copy(roomLights.CaptureState());
@@ -149,31 +149,31 @@ namespace PuzzleApple.V5.Editor
             yield return new WaitForSecondsRealtime(.2f);
             Check(slab.Lift==held,"sensor lift remains at its current height while frozen");
             e.board.State.ReturnToLibrary(freeze.Id,0,true);
-            e.outdoor.ArriveFromAscent();yield return null;
-            var world=e.outdoor.World;var origin=world.transform.position;
+            e.playground.ArriveFromAscent();yield return null;
+            var world=e.playground.World;var origin=world.transform.position;
             At(e,origin+Vector3.forward*12+Vector3.up*.2f,Quaternion.identity);
             var body=world.field.Spawn(origin+new Vector3(4,12,18),.22f).GetComponent<Rigidbody>();
-            var other=world.field.Spawn(origin+new Vector3(-7,15,25),.22f).GetComponent<Outdoor.LightMotion>();
+            var other=world.field.Spawn(origin+new Vector3(-7,15,25),.22f).GetComponent<Playground.LightMotion>();
             var door=world.door.GetComponent<Rigidbody>();
             door.position=origin+new Vector3(10,10,0);Physics.SyncTransforms();yield return new WaitForFixedUpdate();
-            var frame = world.doors.MotionOutput.StateSource<Outdoor.ThresholdDoor.MotionState>();
+            var frame = world.doors.MotionOutput.StateSource<Playground.ThresholdDoor.MotionState>();
             var frameState = Copy(frame.CaptureState());
             var shifted = frameState;
             shifted.drift.pose.position += Vector3.up * .2f;
-            Check(frame.TryRestoreState(shifted) && door.position == shifted.drift.pose.position && frame.TryRestoreState(frameState), "outdoor frame pose");
-            yield return Probe(e,"door move","outdoor door",()=>door.position);
-            yield return Probe(e,"light move","outdoor lamp",()=>body.position);
-            Check(other.Direction.sqrMagnitude>.9f && other.Direction!=body.GetComponent<Outdoor.LightMotion>().Direction,"new outdoor lamps start with individual headings");
-            yield return Probe(e,"light move floor","outdoor lamp descent",()=>body.position);
+            Check(frame.TryRestoreState(shifted) && door.position == shifted.drift.pose.position && frame.TryRestoreState(frameState), "playground frame pose");
+            yield return Probe(e,"door move","playground door",()=>door.position);
+            yield return Probe(e,"light move","playground lamp",()=>body.position);
+            Check(other.Direction.sqrMagnitude>.9f && other.Direction!=body.GetComponent<Playground.LightMotion>().Direction,"new playground lamps start with individual headings");
+            yield return Probe(e,"light move floor","playground lamp descent",()=>body.position);
             // The completed descent leaves both lamps on the ground, blocking the next ascent.
             body.position=origin+new Vector3(4,18,18);
             other.GetComponent<Rigidbody>().position=origin+new Vector3(-7,20,25);
             Physics.SyncTransforms();yield return new WaitForFixedUpdate();
-            yield return Probe(e,"floor move door","outdoor ground",()=>world.ground.transform.position);
+            yield return Probe(e,"floor move door","playground ground",()=>world.ground.transform.position);
             e.player.MovementLocked = false;
             e.player.Teleport(new Vector3(origin.x, world.ground.bounds.max.y + .1f, origin.z + 12), Quaternion.identity);
             yield return Wait(() => e.player.StandingOn(world.ground), "player stands on the moving ground");
-            var groundOutput = world.world.MotionOutput.StateSource<Outdoor.WorldSentenceEffects.MotionState>();
+            var groundOutput = world.world.MotionOutput.StateSource<Playground.WorldSentenceEffects.MotionState>();
             var originalGround = Copy(groundOutput.CaptureState());
             var lower = Copy(originalGround);
             lower.groundY -= .15f;
@@ -188,7 +188,7 @@ namespace PuzzleApple.V5.Editor
             Check(!groundOutput.TryRestoreState(originalGround) && world.ground.transform.position.y == lower.groundY &&
                 groundOutput.CaptureState().clouds.travel == beforeBlock.clouds.travel, "blocked ground restore leaves ground and sky untouched");
             UnityEngine.Object.Destroy(blocker);
-            Result="PASS: charged slab, outdoor free door and lamp, lamp descent and rising ground retain direction and progress for each pause reason";
+            Result="PASS: charged slab, playground free door and lamp, lamp descent and rising ground retain direction and progress for each pause reason";
         }
         public static void RunChapter(){
             var e=UnityEngine.Object.FindFirstObjectByType<WorldEntry>();
@@ -196,7 +196,7 @@ namespace PuzzleApple.V5.Editor
         }
         static IEnumerator Chapter(WorldEntry e){
             yield return VitruvianChecks.Gallery(e);
-            var pass=e.outdoor;var board=e.board;
+            var pass=e.playground;var board=e.board;
             VitruvianChecks.Say(board,"positive","world");
             yield return Wait(()=>pass.Chapter.box.Opened && !e.Busy,"folded gallery opens");
             var mirror=pass.Chapter.mirrors.originals[0];

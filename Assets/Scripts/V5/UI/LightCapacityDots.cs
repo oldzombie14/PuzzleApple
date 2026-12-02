@@ -2,7 +2,7 @@ using System.Collections;
 using PuzzleApple.V5.Cognition;
 using UnityEngine;
 using UnityEngine.UI;
-using PuzzleApple.V5.Outdoor;
+using PuzzleApple.V5.Playground;
 
 namespace PuzzleApple.V5
 {

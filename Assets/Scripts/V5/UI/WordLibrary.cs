@@ -132,12 +132,20 @@ namespace PuzzleApple.V5
             if(entries.TryGetValue("light",out var tile) && !tile.GetComponent<LightCapacityDots>())
             {
                 var dots=tile.gameObject.AddComponent<LightCapacityDots>();
+                var drawer=tile.gameObject.AddComponent<LightShapeDrawer>();
+                drawer.Bind(this,worldEntry.playground,board.Panel.BackgroundColor,sidebarDivider.GetComponent<Image>().color);
                 if(worldEntry.journey.Ascent&&!worldEntry.journey.Ascent.Completed)dots.AwaitArrival();
             }
         }
         public void IntroduceLight()
         {
             if(!entries.TryGetValue("light",out var tile))return;
+            RevealLightTile();
+            tile.GetComponent<LightCapacityDots>().Introduce(this,worldEntry.playground);
+        }
+        internal void RevealLightTile()
+        {
+            var tile=entries["light"];
             Show(false);
             Canvas.ForceUpdateCanvases();
             scroll.StopMovement();
@@ -150,7 +158,6 @@ namespace PuzzleApple.V5
                     Mathf.Max(0,bounds.max.y-viewport.rect.yMax);
                 scroll.verticalNormalizedPosition=Mathf.Clamp01(scroll.verticalNormalizedPosition+distance/travel);
             }
-            tile.GetComponent<LightCapacityDots>().Introduce(board);
         }
         public void ForgetMemories(IEnumerable<string> ids)
         {

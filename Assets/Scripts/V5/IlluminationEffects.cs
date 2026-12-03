@@ -34,7 +34,7 @@ namespace PuzzleApple.V5
             var level = localLevels[Index(space)];
             return 1.65f * Mathf.SmoothStep(0, 1, level.x) * (1 + .25f * Mathf.SmoothStep(0, 1, level.w));
         }
-        const float FadeSeconds=1.4f;
+        internal const float FadeSeconds=1.4f;
         const float DoorGlowStrength=.9f;
         const float FloorGlowStrength=1.65f;
 
@@ -169,6 +169,8 @@ namespace PuzzleApple.V5
                 if(v.z>0)floors|=space;
             }
             emittingDoors=doors;emittingFloors=floors;
+            if(passage && passage.IsOutside && passage.World.FloorTarget && passage.World.FloorTarget.EmitsLight)
+                emittingFloors|=PassageJourney.LightSpace.Playground;
             Shader.SetGlobalVectorArray("_P5RegionSentenceGlow",localLevels);
             var local=j ? localLevels[Index(j.PlayerSpace)] : Vector4.zero;
             float floorBloom=Mathf.SmoothStep(0,1,local.z);
@@ -199,7 +201,7 @@ namespace PuzzleApple.V5
             if(outside)
             {
                 passage.World.doors.appearance.SetIlluminated(doorGlow);
-                passage.World.SetFloorIlluminated(floor*surfaceBoost);
+                passage.World.SetFloorIlluminated(floor,surfaceBoost);
                 passage.World.stateSource.SetLampMultiplier(LampMultiplier);
             }
         }

@@ -48,8 +48,11 @@ namespace PuzzleApple.V5
             if(!Isolated)return;
             foreach(var pair in renderers)if(pair.Key)pair.Key.forceRenderingOff=pair.Value;
             foreach(var pair in lights)if(pair.Key)pair.Key.cullingMask=pair.Value;
-            renderers.Clear();lights.Clear();support.enabled=false;
-            Isolated=false;entry.room.PortablePlacement=false;
+            renderers.Clear();
+            lights.Clear();
+            if(support)support.enabled=false;
+            if(entry && entry.room)entry.room.PortablePlacement=false;
+            Isolated=false;
         }
         public void FinishOpening(FoldingRoom opened)
         {

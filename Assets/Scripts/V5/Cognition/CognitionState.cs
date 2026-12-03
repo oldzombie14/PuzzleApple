@@ -189,6 +189,42 @@ namespace PuzzleApple.V5.Cognition
         {
             if (groups.RemoveAll(g => !g.ExecutionLocked) > 0) Commit(CognitionChange.Split);
         }
+        // Commit all cuts together so sentence evaluation only sees the finished workspace.
+        internal void EditSelectedWords(ISet<int> selected, bool remove)
+        {
+            bool changed = false;
+            foreach (var group in groups.ToArray())
+            {
+                if (group.ExecutionLocked || !group.words.Any(w => selected.Contains(w.Id))) continue;
+                if (group.words.All(w => selected.Contains(w.Id)))
+                {
+                    if (remove)
+                    {
+                        groups.Remove(group);
+                        changed = true;
+                    }
+                    continue;
+                }
+
+                // Each contiguous run keeps its order. Words on opposite sides of a cut stay separate.
+                var words = group.words.ToArray();
+                Edit(group);
+                group.words.Clear();
+                if (selected.Contains(words[0].Id)) groups.Remove(group);
+                for (int first = 0; first < words.Length;)
+                {
+                    bool picked = selected.Contains(words[first].Id);
+                    int end = first + 1;
+                    while (end < words.Length && selected.Contains(words[end].Id) == picked) end++;
+                    var run = new ArraySegment<Word>(words, first, end - first);
+                    if (first == 0 && !picked) group.words.AddRange(run);
+                    else if (!remove || !picked) NewGroup(run);
+                    first = end;
+                }
+                changed = true;
+            }
+            if (changed) Commit(CognitionChange.Split);
+        }
         internal void ClearForChapterTransition()
         {
             if (groups.Count == 0) return;

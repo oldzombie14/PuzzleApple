@@ -52,7 +52,7 @@ namespace PuzzleApple.V5
                 pockets[i]=pocket.GetComponent<BoxCollider>();
             }
             stripMaterial=new Material(journey.lampMaterial);
-            var template=Resources.Load<ChargeDoorFace>("V5/ChargeDoorFace");
+            var template=parts ? null : Resources.Load<ChargeDoorFace>("V5/ChargeDoorFace");
             for(int side=0;side<2;side++){
                 var face=parts ? parts.faces[side] : Object.Instantiate(template,root,false);
                 face.name="Charge door face";

@@ -178,7 +178,7 @@ MeshRenderer:
   m_RenderingLayerMask: 2
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: c99e728c6a5d9d0429eb14837b6973c7, type: 2}
+  - {fileID: 2100000, guid: 8d07c874560447908d5ce13c9460a2eb, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -290,7 +290,7 @@ MeshRenderer:
   m_RenderingLayerMask: 2
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: c99e728c6a5d9d0429eb14837b6973c7, type: 2}
+  - {fileID: 2100000, guid: 8d07c874560447908d5ce13c9460a2eb, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -402,7 +402,7 @@ MeshRenderer:
   m_RenderingLayerMask: 2
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: c99e728c6a5d9d0429eb14837b6973c7, type: 2}
+  - {fileID: 2100000, guid: 8d07c874560447908d5ce13c9460a2eb, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -574,7 +574,7 @@ MonoBehaviour:
     m_Center: {x: 0, y: 0.75750065, z: 0}
     m_Extent: {x: 13.15, y: 8.7425, z: 13.65}
   blendDistance: 1.5
-  reflectance: 0.1
+  reflectance: 0.35
   lightsInside: 3
   lightOutput: 88.1459
   surfaceArea: 3472.7798
@@ -592,7 +592,7 @@ GameObject:
   - component: {fileID: 898594605}
   - component: {fileID: 898594606}
   m_Layer: 0
-  m_Name: Warm garden key
+  m_Name: Garden key
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -623,7 +623,7 @@ Light:
   m_Enabled: 1
   serializedVersion: 12
   m_Type: 0
-  m_Color: {r: 1, g: 0.865, b: 0.735, a: 1}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_Intensity: 320
   m_Range: 41
   m_SpotAngle: 106
@@ -766,7 +766,7 @@ MeshRenderer:
   m_RenderingLayerMask: 2
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: c99e728c6a5d9d0429eb14837b6973c7, type: 2}
+  - {fileID: 2100000, guid: 8d07c874560447908d5ce13c9460a2eb, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -878,7 +878,7 @@ MeshRenderer:
   m_RenderingLayerMask: 2
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: c99e728c6a5d9d0429eb14837b6973c7, type: 2}
+  - {fileID: 2100000, guid: 8d07c874560447908d5ce13c9460a2eb, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -1032,7 +1032,7 @@ MeshRenderer:
   m_RenderingLayerMask: 2
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: c99e728c6a5d9d0429eb14837b6973c7, type: 2}
+  - {fileID: 2100000, guid: 8d07c874560447908d5ce13c9460a2eb, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -1305,7 +1305,7 @@ Transform:
   m_GameObject: {fileID: 2016894220}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 10.47, y: 2.050, z: 2}
+  m_LocalPosition: {x: 10.47, y: 2.05, z: 4}
   m_LocalScale: {x: 2.08, y: 1.07, z: 3.6}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -1417,7 +1417,7 @@ Transform:
   m_GameObject: {fileID: 2016894230}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 8.43, y: 2.580, z: 2}
+  m_LocalPosition: {x: 8.43, y: 2.58, z: 4}
   m_LocalScale: {x: 2.08, y: 2.13, z: 3.6}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -1739,7 +1739,7 @@ MeshRenderer:
   m_RenderingLayerMask: 2
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: c99e728c6a5d9d0429eb14837b6973c7, type: 2}
+  - {fileID: 2100000, guid: 8d07c874560447908d5ce13c9460a2eb, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -1957,7 +1957,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4065444001733936179, guid: fbfd9e16f9df88145a766e10d5a01371, type: 3}
       propertyPath: m_LocalPosition.z
-      value: 5.3
+      value: 7.3
       objectReference: {fileID: 0}
     - target: {fileID: 4065444001733936179, guid: fbfd9e16f9df88145a766e10d5a01371, type: 3}
       propertyPath: m_LocalScale.x

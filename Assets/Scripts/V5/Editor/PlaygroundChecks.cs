@@ -164,9 +164,11 @@ namespace PuzzleApple.V5.Editor
                 var dark=w.field.ActiveLamps.First();
                 Check(w.LookedAtWord(new Ray(player.view.position,(dark.transform.position-player.view.position).normalized))!="light","dark playground lamp unavailable");
                 Check(w.LookedAtWord(new Ray(player.view.position,-w.sun.transform.forward))!="light","night sun unavailable");
+                yield return Until(()=>!state.JudgementLocked,"night command retires");
                 state.ClearWorkspace();yield return null;state.TryAcquireSentence("playground.day","positive light");
                 yield return Until(()=>w.stateSource.IsOn&&w.environment.NightBlend<.01f,"day");
                 Check(w.LookedAtWord(new Ray(player.view.position,-w.sun.transform.forward))=="light","day sun offers known light");
+                yield return Until(()=>!state.JudgementLocked,"day command retires");
                 e.sentenceRuntime.presentation.enabledShots=true;state.ClearWorkspace();yield return null;
                 state.TryAcquireSentence("playground.cluster","light move light");
                 yield return Until(()=>e.sentenceRuntime.presentation.Playing,"cluster cutscene");
@@ -183,6 +185,8 @@ namespace PuzzleApple.V5.Editor
         static IEnumerator MotionAndPlacement(WorldEntry e)
         {
             var w=e.playground.World;var s=e.board.State;var p=e.player;var lamps=w.field.ActiveLamps.ToArray();
+            // Interrupting the camera leaves the spoken movement running to completion.
+            yield return WaitForMotion(s);
             s.ClearWorkspace();yield return null;yield return null;
             var origin=w.transform.position;
             for(int i=0;i<lamps.Length;i++){var b=lamps[i].GetComponent<Rigidbody>();b.position=origin+new Vector3(i<2?-5+i*5:12+i*5,4,22);}
@@ -190,10 +194,12 @@ namespace PuzzleApple.V5.Editor
             float distance=Vector3.Distance(lamps[0].transform.position,lamps[1].transform.position);
             s.TryAcquireSentence("physical.cluster","light move light");yield return new WaitForSeconds(.5f);
             Check(Vector3.Distance(lamps[0].transform.position,lamps[1].transform.position)<distance-.2f,"nearest-neighbour cluster physically approaches");
+            yield return WaitForMotion(s);
             s.ClearWorkspace();yield return null;yield return null;
             float away=Vector3.Distance(lamps[0].transform.position,w.door.transform.position);
             s.TryAcquireSentence("physical.gather","light move door");yield return new WaitForSeconds(.5f);
             Check(Vector3.Distance(lamps[0].transform.position,w.door.transform.position)<away-.2f,"lamps gather toward existing frame");
+            yield return WaitForMotion(s);
             s.ClearWorkspace();yield return null;yield return null;
             var doorBody=w.door.GetComponent<Rigidbody>();var doorBefore=doorBody.position;
             s.TryAcquireSentence("physical.pursue","door move light");yield return new WaitForSeconds(.5f);
@@ -209,19 +215,27 @@ namespace PuzzleApple.V5.Editor
             s.ClearWorkspace();yield return null;yield return null;
             float lampY=lamps[0].transform.position.y;s.TryAcquireSentence("physical.light.floor","light move floor");yield return new WaitForSeconds(.4f);
             Check(lamps[0].transform.position.y<lampY-.3f,"created lights descend toward ground");
+            yield return WaitForMotion(s);
             s.ClearWorkspace();yield return null;yield return null;
             s.TryAcquireSentence("physical.sky.move","floor move");yield return null;yield return null;yield return null;
             Check(w.environment.WorldMoving&&w.clouds.FollowFacing&&w.clouds.speedMultiplier>1,"ground move drives sky motion");
             s.ClearWorkspace();yield return null;yield return null;
-            doorBody.position=origin+new Vector3(10,12,0);Physics.SyncTransforms();
+            doorBody.position=origin+new Vector3(10,12,0);
+            for(int i=0;i<lamps.Length;i++)
+                lamps[i].GetComponent<Rigidbody>().position=origin+new Vector3(i*3,4+i,12);
+            Physics.SyncTransforms();
             p.Teleport(origin+new Vector3(0,.05f,10),Quaternion.identity);p.view.localRotation=Quaternion.Euler(-12,0,0);p.AdoptCurrentView();
             float groundY=w.ground.bounds.max.y,playerY=p.transform.position.y;
             s.TryAcquireSentence("physical.floor.rise","floor move light");yield return new WaitForSeconds(.5f);
             Check(w.ground.bounds.max.y>groundY+.1f&&p.transform.position.y>playerY+.1f,"floor and player rise toward visible light");
+            yield return WaitForMotion(s);
             s.ClearWorkspace();yield return null;yield return null;groundY=w.ground.bounds.max.y;
-            yield return new WaitForSeconds(.3f);Check(Mathf.Abs(w.ground.bounds.max.y-groundY)<.005f,"split holds raised floor");
+            yield return new WaitForSeconds(.3f);Check(Mathf.Abs(w.ground.bounds.max.y-groundY)<.005f,"completed movement holds raised floor");
+            foreach(var lamp in lamps)lamp.GetComponent<Rigidbody>().position+=Vector3.up*12;
+            Physics.SyncTransforms();
             groundY=w.ground.bounds.max.y;s.TryAcquireSentence("physical.floor.door","floor move door");yield return new WaitForSeconds(.3f);
             Check(w.ground.bounds.max.y>groundY+.1f,"floor rises toward door");
+            yield return WaitForMotion(s);
             s.ClearWorkspace();yield return null;yield return null;
             s.TryAcquireSentence("physical.dark.motion","light move");s.TryAcquireSentence("physical.dark.off","negative light");
             yield return Until(()=>w.stateSource.IsOff,"dark movement pause");
@@ -232,6 +246,8 @@ namespace PuzzleApple.V5.Editor
             yield return Until(()=>w.stateSource.IsOn,"light restores movement");
             Check(held.Any(x=>Vector3.Distance(x.Key.transform.position,x.Value)>.1f),"on light resumes retained motion");
             s.ClearWorkspace();yield return null;yield return null;
+            // The two placement attempts need two free instance slots.
+            Playground.PlayerInstance.ReclaimForTransition();
             e.board.Panel.SetOpen(true);p.view.localRotation=Quaternion.Euler(10,0,0);p.AdoptCurrentView();
             yield return new WaitForSecondsRealtime(.4f);
             var screen=new Vector2(Screen.width*.75f,Screen.height*.55f);int count=w.field.ActiveCount;
@@ -246,6 +262,8 @@ namespace PuzzleApple.V5.Editor
             count=w.field.ActiveCount;Check(!w.TrySpawnInView(screen)&&w.field.ActiveCount==count,"no safe position creates nothing");
             w.spawnSearchRadius=radius;w.spawnAttempts=attempts;
         }
+        static IEnumerator WaitForMotion(CognitionState state) =>
+            Until(()=>!state.Groups.Any(g=>g.ExecutionLocked),"directed movement completes",45);
         public static void RunCompletion(){
             var e=UnityEngine.Object.FindFirstObjectByType<WorldEntry>();
             Result="Running";e.StartCoroutine(Completion(e));

@@ -3,41 +3,20 @@ using UnityEngine;
 
 namespace PuzzleApple.V5.Playground
 {
-    public sealed class PlayerInstance : MonoBehaviour
+    public sealed class PlayerInstance : PlayerLightUse
     {
-        public const int Limit = 4;
-        static readonly System.Collections.Generic.HashSet<PlayerInstance> placed = new System.Collections.Generic.HashSet<PlayerInstance>();
-        public static int Remaining => Limit - placed.Count;
-        public static event System.Action CountChanged;
-        void OnDestroy() => ReturnSlot();
-        void ReturnSlot()
-        {
-            if (placed.Remove(this)) CountChanged?.Invoke();
-        }
         public InstanceShape Shape {get;private set;}
-        public WorldDropRegion Region {get;private set;}
         public bool Recovering {get;private set;}
         OpeningLight lamp;
         OpeningLightField field;
-        public void Bind(OpeningLightField owner,OpeningLight light,InstanceShape shape,WorldDropRegion region){
-            field=owner;lamp=light;Shape=shape;Region=region;
-            placed.Add(this);
-            CountChanged?.Invoke();
+        public bool Bind(OpeningLightField owner,OpeningLight light,InstanceShape shape,WorldDropRegion region){
+            field=owner;lamp=light;Shape=shape;
+            return Reserve(region);
         }
-        public static void ReclaimForTransition()
-        {
-            foreach (var item in new System.Collections.Generic.List<PlayerInstance>(placed)) {
-                item.field.Remove(item.lamp);
-                item.ReturnSlot();
-                item.gameObject.SetActive(false);
-                Destroy(item.gameObject);
-            }
-        }
-        public void Recover(float delay){
-            if(Recovering)return;
+        protected override void Restore(float delay,bool immediate){
             Recovering=true;
-            ReturnSlot();
             field.Remove(lamp);
+            if(immediate){gameObject.SetActive(false);return;}
             GetComponent<LightMotion>().SetMoving(false);
             GetComponent<Collider>().enabled=false;
             lamp.enabled=false;lamp.glow.enabled=false;

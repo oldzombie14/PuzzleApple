@@ -5,6 +5,7 @@ using UnityEngine;
 using UnityEngine.UI;
 using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
+using UnityEngine.Serialization;
 using PuzzleApple.V5.Cognition;
 using PuzzleApple.V5.Playground;
 
@@ -25,8 +26,8 @@ namespace PuzzleApple.V5
         public PassageJourney journey;
         public PortableClosure portableClosure;
         public SentenceRuntime sentenceRuntime;
-        public PlaygroundPassage playground;
-        public MusicTrack chapterOneMusic;
+        [FormerlySerializedAs("outdoor")] public PlaygroundPassage playground;
+        [FormerlySerializedAs("introMusic")] public MusicTrack chapterOneMusic;
         public SessionAudio MusicPlayer { get; private set; }
         bool boxAllowsMusic;
         static bool startInChapterII;

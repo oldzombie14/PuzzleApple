@@ -1,8 +1,8 @@
 using System.Collections;
 using PuzzleApple.V5.Cognition;
+using PuzzleApple.V5.Playground;
 using UnityEngine;
 using UnityEngine.UI;
-using PuzzleApple.V5.Playground;
 
 namespace PuzzleApple.V5
 {
@@ -13,6 +13,11 @@ namespace PuzzleApple.V5
         RawImage halo;
         Texture2D haloTexture;
         RectTransform guide;
+        enum LessonStep { None, Word, Shape }
+        LessonStep step;
+        WordLibrary library;
+        PlaygroundPassage passage;
+        LightShapeDrawer drawer;
         void Awake()
         {
             var dots = new GameObject("Remaining light instances", typeof(RectTransform), typeof(CanvasRenderer), typeof(LightDotsGraphic));
@@ -26,13 +31,49 @@ namespace PuzzleApple.V5
             counter=dots.GetComponent<LightDotsGraphic>();
             counter.raycastTarget=false;
         }
-        public void AwaitArrival()=>counter.canvasRenderer.SetAlpha(0);
-        public void Introduce(CognitionBoard board)=>StartCoroutine(Arrival(board));
-        const float IntroductionTempo = .62f;
-        IEnumerator Arrival(CognitionBoard board)
+        public void AwaitArrival(){
+            counter.canvasRenderer.SetAlpha(0);
+        }
+        public void Introduce(WordLibrary owner,PlaygroundPassage outdoors)
         {
-            var panel=board.Panel;
+            if(passage)return;
+            library=owner;passage=outdoors;
+            drawer=GetComponent<LightShapeDrawer>();
+            drawer.TeachWord();
+            step=LessonStep.Word;
+            passage.OutdoorGroundLit+=OnGroundLit;
+            passage.OutdoorShapePlacedOnGround+=OnShapePlaced;
+            StartCoroutine(Lesson());
+        }
+        void OnGroundLit(){if(step==LessonStep.Word)step=LessonStep.Shape;}
+        void OnShapePlaced(){if(step==LessonStep.Shape)step=LessonStep.None;}
+        bool OutdoorsReady => passage.IsOutside && !passage.Transitioning && !passage.entry.Busy &&
+            !passage.entry.ConfirmingExit && !library.board.Panel.InputBlocked;
+        IEnumerator Lesson()
+        {
+            var panel=library.board.Panel;
             var canvas=(RectTransform)symbol.canvas.rootCanvas.transform;
+            yield return RevealCapacity(canvas);
+            yield return GuideDrag(LessonStep.Word,symbol.rectTransform,canvas);
+
+            // Let the drop finish before closing the panel (closing also cancels active drags).
+            if(OutdoorsReady){
+                panel.SetOpen(false);
+                float reopenAt=Time.unscaledTime+IlluminationEffects.FadeSeconds;
+                while(OutdoorsReady && !panel.IsOpen && Time.unscaledTime<reopenAt)yield return null;
+                if(OutdoorsReady)panel.SetOpen(true);
+            }
+            while(!OutdoorsReady || !panel.FullyOpen)yield return null;
+            library.RevealLightTile();
+            drawer.TeachShapes();
+            yield return GuideDrag(LessonStep.Shape,drawer.SquareIcon,canvas);
+            FinishLesson();
+        }
+        const float IntroductionTempo = .62f;
+        IEnumerator RevealCapacity(RectTransform canvas)
+        {
+            var board=library.board;
+            var panel=board.Panel;
             try{
                 while(panel.IsOpen&&!panel.FullyOpen)yield return null;
                 if(!panel.IsOpen)yield break;
@@ -55,7 +96,7 @@ namespace PuzzleApple.V5
                 haloTexture.Apply(false,true);
                 halo.texture=haloTexture;
                 for(float t=0;t<1.25f;t+=Time.unscaledDeltaTime*IntroductionTempo){
-                    if(!panel.IsOpen||board.IsDragging)yield break;
+                    if(!panel.IsOpen||board.IsDragging||step!=LessonStep.Word)yield break;
                     float fly=Mathf.SmoothStep(0,1,Mathf.InverseLerp(.2f,1f,t));
                     rect.position=Vector3.Lerp(canvas.TransformPoint(canvas.rect.center),symbol.rectTransform.TransformPoint(symbol.rectTransform.rect.center),fly);
                     rect.localScale=Vector3.one*Mathf.Lerp(2.5f,1,fly);
@@ -66,45 +107,87 @@ namespace PuzzleApple.V5
                 }
                 traveller.gameObject.SetActive(false);
                 for(float t=0;t<.45f;t+=Time.unscaledDeltaTime*IntroductionTempo){
-                    if(!panel.IsOpen||board.IsDragging)yield break;
+                    if(!panel.IsOpen||board.IsDragging||step!=LessonStep.Word)yield break;
                     counter.canvasRenderer.SetAlpha(Mathf.SmoothStep(0,1,t/.45f));
                     yield return null;
                 }
+            }finally{
                 counter.canvasRenderer.SetAlpha(1);
-                guide=new GameObject("Light drag prompt",typeof(RectTransform)).GetComponent<RectTransform>();
-                guide.SetParent(canvas,false);
-                guide.sizeDelta=canvas.rect.size*2;
-                var trail=guide.gameObject.AddComponent<LightDragTrail>();
-                trail.raycastTarget=false;
-                var dot=new GameObject("Pointer",typeof(RectTransform),typeof(PeriodGlyph)).GetComponent<PeriodGlyph>();
-                dot.transform.SetParent(guide,false);
-                dot.diameter=board.punctuation.diameter;
-                dot.raycastTarget=false;
-                float elapsed=0;
-                while(panel.IsOpen&&!board.IsDragging&&PlayerInstance.Remaining==PlayerInstance.Limit){
+                if(traveller)Destroy(traveller.gameObject);
+                if(haloTexture)Destroy(haloTexture);
+            }
+        }
+        bool GroundEndpoint(RectTransform canvas,out Vector3 end)
+        {
+            // Prefer the lower centre; try lower or farther right if UI or scenery covers it.
+            for(int row=0;row<3;row++){
+                for(int column=0;column<2;column++){
+                    var screen=new Vector2(Screen.width*(column==0?.5f:.76f),Screen.height*(.34f-row*.13f));
+                    if(!RectTransformUtility.RectangleContainsScreenPoint(library.board.Panel.ContentRoot,screen) &&
+                        passage.HitsGround(screen) && RectTransformUtility.ScreenPointToWorldPointInRectangle(canvas,screen,null,out end))return true;
+                }
+            }
+            end=default;return false;
+        }
+        IEnumerator GuideDrag(LessonStep expected,RectTransform source,RectTransform canvas)
+        {
+            if(step!=expected)yield break;
+            var board=library.board;
+            guide=new GameObject("Light drag prompt",typeof(RectTransform)).GetComponent<RectTransform>();
+            guide.SetParent(canvas,false);
+            guide.sizeDelta=canvas.rect.size*2;
+            var trail=guide.gameObject.AddComponent<LightDragTrail>();
+            trail.raycastTarget=false;
+            var dot=new GameObject("Pointer",typeof(RectTransform),typeof(PeriodGlyph)).GetComponent<PeriodGlyph>();
+            dot.transform.SetParent(guide,false);
+            dot.diameter=board.punctuation.diameter;
+            dot.raycastTarget=false;
+            float elapsed=0,nextSample=0;
+            bool hasGround=false;
+            Vector3 end=default;
+            while(step==expected){
+                var start=source.TransformPoint(source.rect.center);
+                bool ready=OutdoorsReady && board.Panel.FullyOpen && !library.IsOpen && !board.IsDragging && !drawer.Dragging &&
+                    (expected==LessonStep.Shape?drawer.FullyOpen:RectTransformUtility.RectangleContainsScreenPoint(
+                        library.Scroll.viewport,RectTransformUtility.WorldToScreenPoint(null,start)));
+                if(ready && Time.unscaledTime>=nextSample){
+                    hasGround=GroundEndpoint(canvas,out end);
+                    nextSample=Time.unscaledTime+.2f;
+                }
+                guide.gameObject.SetActive(ready && hasGround);
+                if(guide.gameObject.activeSelf){
                     float phase=Mathf.Repeat(elapsed,2.2f)-.4f;
-                    var start=symbol.rectTransform.TransformPoint(symbol.rectTransform.rect.center);
-                    var end=canvas.TransformPoint(canvas.rect.center+Vector2.down*canvas.rect.height*.16f);
-                    float flight=.9f,hold=.3f;
-                    float fade=Mathf.Clamp01(1-(phase-flight)/hold);
+                    float fade=Mathf.Clamp01(1-(phase-.9f)/.3f);
                     Vector2 travel=canvas.InverseTransformVector(end-start);
-                    guide.position=start+canvas.TransformVector(trail.Draw(travel,phase/flight,dot.diameter*.5f));
+                    guide.position=start+canvas.TransformVector(trail.Draw(travel,phase/.9f,dot.diameter*.5f));
                     float opacity=phase<0 ? 0 : .35f*fade;
                     dot.canvasRenderer.SetAlpha(opacity);
                     trail.canvasRenderer.SetAlpha(opacity);
                     elapsed+=Time.unscaledDeltaTime*IntroductionTempo;
-                    yield return null;
+                }else{
+                    elapsed=0;
+                    if(!ready)nextSample=0;
                 }
-            }finally{Finish();}
+                yield return null;
+            }
+            guide.gameObject.SetActive(false);
+            Destroy(guide.gameObject);guide=null;
         }
-        void Finish()
+        void FinishLesson()
         {
-            if(counter)counter.canvasRenderer.SetAlpha(1);
+            if(passage){
+                passage.OutdoorGroundLit-=OnGroundLit;
+                passage.OutdoorShapePlacedOnGround-=OnShapePlaced;
+            }
+            if(drawer)drawer.EndLesson();
+        }
+        void OnDestroy()
+        {
+            FinishLesson();
             if(traveller)Destroy(traveller.gameObject);
             if(guide)Destroy(guide.gameObject);
             if(haloTexture)Destroy(haloTexture);
         }
-        void OnDestroy()=>Finish();
     }
 
     // One tapered, feathered ribbon follows the same arc as the solid pointer.

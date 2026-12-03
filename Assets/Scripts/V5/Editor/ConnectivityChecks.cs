@@ -66,6 +66,11 @@ namespace PuzzleApple.V5.Editor
 
             Check(j.SentenceScope()==Space.RailRoom && j.EntranceDoor.Energy==1 && j.EntranceDoor.DoorGlow==1 &&
                 j.EndingDoor.DoorGlow==1,"dismantling in closed Room3 preserves the world-held Room4 lights and full entrance");
+            var floorSupply=VitruvianChecks.Say(b,"light","floor");
+            yield return Wait(()=>j.GarageDoor.Energy==1 && j.GarageExitDoor.Energy==1,"lit garage floor fills both doors without lamp or door light");
+            Check(j.RailRoom.Brightness==0 && !j.GarageExitDoor.LightHeld,"floor supplies the dark garage independently");
+            b.State.ReturnToLibrary(floorSupply.Id,0,true);
+            yield return Wait(()=>j.GarageDoor.Energy==0 && j.GarageExitDoor.Energy==0,"removing the lit floor discharges the garage");
             foreach(var sensor in new[]{j.GarageDoor,j.GarageExitDoor,j.EntranceDoor})
                 ChargeDoorChecks.CheckDoorAppearance(j,sensor.transform,sensor.Leaf,false);
             // Board the returning platform just inside an unpowered entrance.
@@ -121,6 +126,12 @@ namespace PuzzleApple.V5.Editor
             Check(ending.LightHeld && ending.DoorGlow==1 && ending.TotalEnergy==charge,"previously controlled ending door retains its supply outside the pool");
             p.Teleport(ending.RoomLanding,j.Root.rotation);
             yield return Wait(()=>!ending.LightHeld && ending.DoorGlow==0,"reconnected ending door receives current sentence state");
+            yield return Wait(()=>Mathf.Approximately(ending.TotalEnergy,ending.baseEnergy),"dark room drains to baseline");
+            var farFloor=VitruvianChecks.Say(b,"light","floor");
+            yield return Wait(()=>Mathf.Approximately(ending.TotalEnergy,ending.baseEnergy+ending.floorCapacity),"far floor adds its optional charge");
+            Check(!ending.Charged && !ending.LightHeld && j.Brightness==0,"floor alone leaves the final door closed");
+            b.State.ReturnToLibrary(farFloor.Id,0,true);
+            yield return Wait(()=>Mathf.Approximately(ending.TotalEnergy,ending.baseEnergy),"removing the far floor removes its charge");
             Result="PASS: occupied approach, empty rail, onboard reversal, two-sided lesson, power loss, fixed respawn, local lamp, chained unlocks, closed scopes and manual door exclusion";
         }
     }

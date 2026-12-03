@@ -18,4 +18,10 @@ float SurfaceStroke(float distancePx, float widthPx)
     return widthPx > 0 ? 1 - smoothstep(-.5, .5, distancePx - widthPx) : 0;
 }
 
+// Independent of perimeter ink. A lit floor can carry a graphite mark while its dark walls carry white.
+half SymmetryInk(half surfaceLight)
+{
+    return lerp(1.0h, .085h, smoothstep(.08h, .9h, surfaceLight));
+}
+
 #endif

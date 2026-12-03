@@ -2,6 +2,7 @@ using System.Linq;
 using PuzzleApple.V5.Cognition;
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using UnityEngine.Serialization;
 
 namespace PuzzleApple.V5.Playground
 {
@@ -19,7 +20,8 @@ namespace PuzzleApple.V5.Playground
         public WorldSentenceEffects world;
         public MusicTrack music;
         public Transform exit, chapterFrame;
-        [SerializeField] Mesh chapterOneWordMesh, chapterWordMesh;
+        [SerializeField, FormerlySerializedAs("introWordMesh")] Mesh chapterOneWordMesh;
+        [SerializeField] Mesh chapterWordMesh;
         public ChapterWordMarker ChapterOneWord {get;private set;}
         public ChapterWordMarker ChapterWord {get;private set;}
         [Min(1)] public float airSpawnDistance=8;
@@ -31,6 +33,8 @@ namespace PuzzleApple.V5.Playground
         public bool Active {get;private set;}
         bool ownsMaterials;
         Material groundMaterial, luminousGround;
+        float sentenceFloorLight, appliedFloorLight, floorBoost=1;
+        public AppliedFloorLight FloorTarget {get;private set;}
         // Playground light state: the lamps follow stateSource and the sky follows them into night.
         [System.Serializable]
         public struct LightState
@@ -66,8 +70,20 @@ namespace PuzzleApple.V5.Playground
             if (motion == SentenceMotion.Door) return door.Revealed;
             return motion == SentenceMotion.Floor;
         }
-        public void SetFloorIlluminated(float value)
+        public void SetFloorIlluminated(float value,float boost=1)
         {
+            sentenceFloorLight=value;
+            floorBoost=boost;
+            RenderFloorLight();
+        }
+        internal void SetAppliedFloorLight(float value)
+        {
+            appliedFloorLight=value;
+            RenderFloorLight();
+        }
+        void RenderFloorLight()
+        {
+            float value=Mathf.Max(sentenceFloorLight,appliedFloorLight)*floorBoost;
             if(value==0&&!luminousGround)return;
             var surface=ground.GetComponent<Renderer>();
             if(!luminousGround)
@@ -89,6 +105,8 @@ namespace PuzzleApple.V5.Playground
         public void Bind(WorldEntry entry)
         {
             Entry=entry;Active=true;
+            FloorTarget=ground.gameObject.AddComponent<AppliedFloorLight>();
+            FloorTarget.Bind(this);
             field.observer=entry.player.transform;clouds.player=entry.player.transform;
             lights.observer=entry.player.transform;world.player=entry.player;
             door.InitializeAtExit(entry.player.view);

@@ -81,7 +81,9 @@ namespace PuzzleApple.V5.Playground
             go.SetActive(true);motion.SetMoving(moving);
             if(moving){var d=motion.Direction;d.y=Mathf.Max(.25f,Mathf.Abs(d.y));motion.RestoreDirection(d);}
             if(observer)Physics.IgnoreCollision(go.GetComponent<Collider>(),observer.GetComponentInParent<CharacterController>(),true);
-            if(creator)go.AddComponent<PlayerInstance>().Bind(this,lamp,shape,creator);
+            if(creator && !go.AddComponent<PlayerInstance>().Bind(this,lamp,shape,creator)){
+                go.SetActive(false);Destroy(go);return null;
+            }
             lamps.Add(lamp);RegisterSentenceSubject(lamp);return lamp;
         }
         void LateUpdate()

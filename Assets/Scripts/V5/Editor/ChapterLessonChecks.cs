@@ -33,10 +33,12 @@ namespace PuzzleApple.V5.Editor
             yield return Until(()=>e.room.Opened && !e.Busy && e.playground.Prepared,"prepare playground frame");
             e.board.Panel.SetOpen(false);
             int switches=0;
+            bool firstGallery=true;
             string uncovered=null;
             void OnSwitch(Scene from,Scene to)
             {
-                bool white=from==e.gameObject.scene || to.name=="ChapterII";
+                bool white=from==e.gameObject.scene || to.name=="ChapterII" && firstGallery;
+                if(to.name=="ChapterII")firstGallery=false;
                 var curtain=e.blackBackground;
                 if(!e.playground.Transitioning || !e.player.CinematicLocked || !e.board.Panel.InputBlocked ||
                     !curtain.isActiveAndEnabled || curtain.color!=(white?Color.white:Color.black))
@@ -48,21 +50,44 @@ namespace PuzzleApple.V5.Editor
             {
                 yield return WhiteAscentChecks.Leave(e);
                 var world=e.playground.World;
+                var music=e.MusicPlayer.GetComponents<AudioSource>().Single(a=>a.clip==world.music.clip);
+                Check(music.isPlaying && music.loop && music.clip.length>10,"playground song is playing in loop mode");
+                music.time=music.clip.length-1.5f;
+                yield return Until(()=>music.isPlaying && music.time<3,"playground song wraps past its end");
+                float afterWrap=music.time;
+                yield return Until(()=>music.time>afterWrap+.4f,"playground song advances after wrapping");
                 var region=world.GetComponent<WorldDropRegion>();
                 var playgroundLamp=world.field.Spawn(world.exit.position+Vector3.up,0,InstanceShape.Cube,region);
+                yield return ChapterChecks.Cross(e,world.chapterFrame);
+                yield return Until(()=>e.playground.InLesson && !e.playground.Transitioning,"first entry from playground");
+                yield return WalkThroughLessonMirror(e);
+                yield return Until(()=>e.playground.IsOutside && !e.playground.Transitioning,"first lesson mirror returns to playground");
                 yield return ChapterChecks.Cross(e,world.chapterFrame);
                 yield return Traverse(e,true);
                 var hiddenField=e.playground.Lesson.Field;
                 Check(PlayerInstance.Remaining==PlayerInstance.Limit && hiddenField.PlayerCount==0,"gallery arrival reclaims lesson instances");
                 yield return ChapterChecks.WalkToMirror(e,e.playground.Chapter);
-                yield return Until(()=>e.playground.IsOutside && !e.playground.Transitioning,"gallery mirror returns to the open field");
-                Check(PlayerInstance.Remaining==PlayerInstance.Limit && !playgroundLamp && hiddenField.PlayerCount==0,"return to field with clean capacity and no previous instance");
-                Check(switches==4 && uncovered==null,"all four scene changes are opaque with the correct colour and input locked: "+uncovered);
+                yield return Until(()=>e.playground.InLesson && !e.playground.Transitioning,"gallery mirror returns to the teaching chamber");
+                yield return WalkThroughLessonMirror(e);
+                yield return Until(()=>e.playground.InChapter && !e.playground.Transitioning,"visited chamber mirror returns to gallery");
+                Check(PlayerInstance.Remaining==PlayerInstance.Limit && !playgroundLamp && hiddenField.PlayerCount==0,"return with clean capacity and no previous instance");
+                Check(switches==7 && uncovered==null,"all seven scene changes are opaque with the correct colour and input locked: "+uncovered);
                 Check(!e.player.CinematicLocked && !e.board.Panel.InputBlocked && !e.blackBackground.gameObject.activeSelf,
                     "mirror return restores input and removes the curtain");
             }
             finally{SceneManager.activeSceneChanged-=OnSwitch;}
             Result="PASS: frame, mirror takeover, global budget, charge, slot recovery, failed ride, respawn, ascent and gallery return";
+        }
+        internal static IEnumerator WalkThroughLessonMirror(WorldEntry e)
+        {
+            var mirror=e.playground.Lesson.transform.Find("Mirror chamber/Original mirror");
+            var inward=-mirror.forward;
+            var feet=mirror.position+mirror.forward*1.25f-Vector3.up*e.player.view.localPosition.y;
+            e.board.Panel.SetOpen(false);
+            e.player.Teleport(feet,Quaternion.LookRotation(inward));
+            yield return null;yield return null;
+            e.player.GetComponent<CharacterController>().Move(inward*1.4f);
+            yield return null;
         }
         public static IEnumerator Traverse(WorldEntry e,bool exerciseFailure=false)
         {
@@ -89,6 +114,21 @@ namespace PuzzleApple.V5.Editor
                 e.board.Panel.SetOpen(false);
             }
             CognitionState.Group Say(params string[] words)=>VitruvianChecks.Say(e.board,words);
+            if(exerciseFailure){
+                var floorSupply=Say("light","floor");
+                yield return Until(()=>lesson.Energy==2 && lesson.Charge>.25f,"floor adds one point to the initial lamp");
+                state.ReturnToLibrary(floorSupply.Id,0,true);
+                yield return Until(()=>lesson.Energy==1 && !e.sentenceRuntime.presentation.Playing,"removing lit floor removes its point");
+                var original=lesson.transform.Find("Mirror chamber/Original mirror");
+                var initial=original.localPosition;
+                var motion=Say("mirror","move");
+                yield return Until(()=>Vector3.Distance(original.localPosition,initial)>.12f,"physical mirror moves along wall");
+                state.ReturnToLibrary(motion.Id,0,true);
+                yield return null;
+                var stopped=original.localPosition;
+                yield return new WaitForSeconds(.2f);
+                Check(original.localPosition==stopped && stopped.z==initial.z,"mirror holds its wall and pauses after disassembly");
+            }
             var mirrorLights=Say("mirror","light");
             yield return Until(()=>lesson.Energy==2,"reflect the original cube");
             if(exerciseFailure){
@@ -151,6 +191,7 @@ namespace PuzzleApple.V5.Editor
             var deck=lesson.GetComponentsInChildren<BoxCollider>().Where(c=>lesson.lift.IsDeck(c))
                 .OrderBy(c=>(c.bounds.center-lesson.Ground.bounds.center).sqrMagnitude).First();
             var dock=deck.bounds.center;
+            Check((deck.bounds.size-e.journey.Platform.Deck.bounds.size).sqrMagnitude<.0001f,"boards share dimensions");
             Check(Mathf.Abs(deck.bounds.min.x-lesson.Ground.bounds.max.x-e.journey.platformDockGap)<.003f,"dock gap matches the Chapter I platform");
             player.Teleport(lesson.transform.TransformPoint(new Vector3(lesson.chamberSize*.5f-.45f,.08f,0)),lesson.transform.rotation*Quaternion.Euler(0,90,0));
             yield return Until(()=>lesson.Openness==1,"approaching the charged door raises it without a sentence");
@@ -162,6 +203,8 @@ namespace PuzzleApple.V5.Editor
             for(int i=0;i<120;i++)
                 walk.Invoke(player,new object[]{i<68?Vector2.up:Vector2.zero,true,1f/120,i==0});
             yield return Until(()=>player.StandingOn(deck),"board the floor");
+            Check(!slab.forceRenderingOff && !lesson.Ground.GetComponent<Renderer>().forceRenderingOff &&
+                !lesson.Field.ActiveLamps.First().surface.forceRenderingOff,"room, slab and lamps still render from the board");
             var star=lesson.GetComponentsInChildren<MeshFilter>().First(s=>s.name=="Rising star" &&
                 Vector3.Distance(s.transform.position,player.view.position)<28 && s.transform.position.x>player.view.position.x+2 &&
                 s.transform.position.y>player.view.position.y+.5f && s.transform.position.y<lesson.lift.whiteLayerHeight);
@@ -180,6 +223,7 @@ namespace PuzzleApple.V5.Editor
             Say("floor","mirror","light");
             if(exerciseFailure){
                 yield return Until(()=>player.transform.position.y>1 && !pass.Transitioning,"rise with the replacement floor");
+                yield return Until(()=>lesson.Openness==0,"rising out of range lowers the door");
                 var ridden=lesson.GetComponentsInChildren<BoxCollider>().First(c=>lesson.lift.IsDeck(c) && player.StandingOn(c));
                 float height=ridden.bounds.max.y;
                 float offset=player.view.position.y-height;

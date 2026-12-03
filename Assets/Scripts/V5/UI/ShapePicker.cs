@@ -65,8 +65,9 @@ namespace PuzzleApple.V5
             int index=keyboard.digit1Key.wasPressedThisFrame?0:keyboard.digit2Key.wasPressedThisFrame?1:keyboard.digit3Key.wasPressedThisFrame?2:-1;
             if(index>=0 && index<options.Length)Select(options[index]);
         }
-        public void Failed(Vector2 screen){
-            var canvas=panel.ContentRoot.GetComponentInParent<Canvas>().rootCanvas;
+        public void Failed(Vector2 screen)=>Failed(panel,screen);
+        internal void Failed(GameplayPanel owner,Vector2 screen){
+            var canvas=owner.ContentRoot.GetComponentInParent<Canvas>().rootCanvas;
             var r=Rect("Unavailable placement",(RectTransform)canvas.transform);r.sizeDelta=Vector2.one*32;
             RectTransformUtility.ScreenPointToLocalPointInRectangle((RectTransform)canvas.transform,screen,null,out var p);r.anchoredPosition=p;
             var ring=r.gameObject.AddComponent<ShapeOutline>();ring.shape=InstanceShape.Sphere;ring.raycastTarget=false;

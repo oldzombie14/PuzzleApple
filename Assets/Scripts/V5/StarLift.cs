@@ -15,7 +15,7 @@ namespace PuzzleApple.V5
         [Min(.2f)] public float clearDistance=2.8f, refreshDelay=.55f;
         [Min(2)] public float driftRange=7;
         public Texture2D inscription;
-        const float DeckLength=3.7f;
+        Vector3 deckSize;
         Vector3 dock;
         Transform starColumn;
         sealed class Deck
@@ -48,6 +48,8 @@ namespace PuzzleApple.V5
         float emptyTime, fallTime, trailEmission;
         StarGlowStyle starStyle;
         bool lostRide;
+        const float FullRideTrailPixels = 12f; // At 1080p and normal ascent speed.
+        float rideTrailPixels;
         public bool IsDeck(Collider c)=>decks.Exists(d=>d.solid==c);
         internal void Build(ChapterLesson owner,PlaygroundPassage route)
         {
@@ -55,7 +57,9 @@ namespace PuzzleApple.V5
             var e=route.entry;
             var floor=(BoxCollider)owner.Ground;
             var edge=floor.transform.TransformPoint(floor.center+Vector3.right*(floor.size.x*.5f));
-            dock=new Vector3(transform.InverseTransformPoint(edge).x+e.journey.platformDockGap+DeckLength*.5f,-.14f,0);
+            var rail=e.journey.Platform.Deck.transform.localScale;
+            deckSize=new Vector3(rail.z,rail.y,rail.x);
+            dock=new Vector3(transform.InverseTransformPoint(edge).x+e.journey.platformDockGap+deckSize.x*.5f,-deckSize.y*.5f,0);
             var c=SentenceCapabilityCatalog.Default;
             floorMotion=SentenceMotionOutput.Bind(e.Entities,this,()=>ChapterLesson.LessonSpace,c.position,
                 m=>m==SentenceMotion.Floor,(m,g)=>lesson.Openness>0 || lesson.InStarfield);
@@ -112,11 +116,15 @@ namespace PuzzleApple.V5
             sign.transform.SetParent(transform,false);
             sign.transform.localPosition=new Vector3(29,5.6f,0);
             sign.transform.localRotation=Quaternion.Euler(0,90,0);
-            sign.transform.localScale=new Vector3(19.2f,4.8f,1);
+            // Extend the transparent canvas so the highest stars can leave a full screen-space trail.
+            const float canvasPadding=1.5f;
+            sign.transform.localScale=new Vector3(19.2f,4.8f*canvasPadding,1);
             sign.GetComponent<Collider>().enabled=false;
             inscriptionMaterial=new Material(ink);
             inscriptionMaterial.SetFloat("_Twinkle",1);
             inscriptionMaterial.SetTexture("_BaseMap",inscription);
+            inscriptionMaterial.SetTextureScale("_BaseMap",new Vector2(1,canvasPadding));
+            inscriptionMaterial.SetTextureOffset("_BaseMap",new Vector2(0,(1-canvasPadding)*.5f));
             sign.GetComponent<Renderer>().sharedMaterial=inscriptionMaterial;
             var quad=sign.GetComponent<MeshFilter>().sharedMesh;
             // Begin inside the diamond so all three strokes emerge through its lower half.
@@ -256,7 +264,7 @@ namespace PuzzleApple.V5
         }
         void SpawnDeck(bool ready=false)
         {
-            var surface=ChapterLesson.Block(transform,"Starfield floor",dock,new Vector3(DeckLength,.28f,2.55f),solidPlatform);
+            var surface=ChapterLesson.Block(transform,"Starfield floor",dock,deckSize,solidPlatform);
             var deck=new Deck{surface=surface,solid=surface.GetComponent<BoxCollider>(),heading=Random.onUnitSphere,
                 age=ready?fadeSeconds:0};
             deck.heading.x=Mathf.Abs(deck.heading.x);
@@ -271,7 +279,6 @@ namespace PuzzleApple.V5
             color.a=visibility;
             props.Clear();props.SetColor("_BaseColor",color);
             props.SetFloat("_CorridorPureWhite",1);
-            props.SetFloat("_EdgeWidth",0);
             props.SetFloat("_PlayableFloor",2);
             props.SetFloat("_Dissolve",1-visibility);
             deck.surface.SetPropertyBlock(props);
@@ -281,11 +288,27 @@ namespace PuzzleApple.V5
             if(newest==null || newest.retiring || Vector3.Distance(newest.surface.transform.localPosition,dock)>.45f)
                 SpawnDeck();
             newest.age=0;newest.speed=0;fallTime=0;lostRide=false;
-            player.Teleport(transform.TransformPoint(dock+Vector3.up*.28f),transform.rotation*Quaternion.Euler(0,90,0));
+            player.Teleport(transform.TransformPoint(dock+Vector3.up*deckSize.y),transform.rotation*Quaternion.Euler(0,90,0));
+        }
+        void UpdateRideTrail(float upwardSpeed)
+        {
+            float target=FullRideTrailPixels*Mathf.Clamp01(upwardSpeed/starSpeed);
+            float next=Mathf.MoveTowards(rideTrailPixels,target,FullRideTrailPixels*Time.unscaledDeltaTime/.16f);
+            if(next==rideTrailPixels)return;
+            rideTrailPixels=next;
+            inscriptionMaterial.SetFloat("_RideTrailPixels",next);
+        }
+        void OnDisable()
+        {
+            rideTrailPixels=0;
+            if(inscriptionMaterial)inscriptionMaterial.SetFloat("_RideTrailPixels",0);
         }
         void Update()
         {
-            if(!lesson || !passage.InLesson || passage.Transitioning || passage.entry.Busy)return;
+            if(!lesson || !passage.InLesson || passage.Transitioning || passage.entry.Busy){
+                UpdateRideTrail(0);
+                return;
+            }
             float dt=Time.deltaTime;
             float eyeHeight=transform.InverseTransformPoint(player.view.position).y;
             bool skyVisible=lesson.InStarfield || lesson.Openness>0;
@@ -317,11 +340,13 @@ namespace PuzzleApple.V5
             }
             DrawArrivalHalos(arrival,lampLevel);
             if(!unlocked)return;
+            float riderRiseSpeed=0;
             for(int i=decks.Count-1;i>=0;i--){
                 var deck=decks[i];
-                Tick(deck,rise,wander,dt);
+                riderRiseSpeed=Mathf.Max(riderRiseSpeed,Tick(deck,rise,wander,dt));
                 if(deck.retiring && deck.fade>=1){Destroy(deck.surface.gameObject);decks.RemoveAt(i);}
             }
+            UpdateRideTrail(riderRiseSpeed);
             if(newest==null || newest.retiring || Vector3.Distance(newest.surface.transform.localPosition,dock)>clearDistance){
                 emptyTime+=dt;
                 if(emptyTime>=refreshDelay)SpawnDeck();
@@ -332,7 +357,8 @@ namespace PuzzleApple.V5
             if(y < -3.8f || fallTime>=1.65f)passage.FinishLesson(false);
         }
         bool unlocked;
-        void Tick(Deck deck,bool rise,bool wander,float dt)
+        // Returns the vertical speed this board imparted to the rider this frame.
+        float Tick(Deck deck,bool rise,bool wander,float dt)
         {
             deck.age+=dt;
             var t=deck.surface.transform;
@@ -343,10 +369,10 @@ namespace PuzzleApple.V5
                 deck.fade=Mathf.Min(1,deck.fade+dt/fadeSeconds);
                 Draw(deck,1-deck.fade);
                 if(deck.fade>=1){if(rider)lostRide=true;deck.solid.enabled=false;}
-                return;
+                return 0;
             }
             Draw(deck,Mathf.Clamp01(deck.age/fadeSeconds));
-            if(deck.age<fadeSeconds+departureDelay || !rise && !wander){deck.speed=0;return;}
+            if(deck.age<fadeSeconds+departureDelay || !rise && !wander){deck.speed=0;return 0;}
             deck.speed=Mathf.MoveTowards(deck.speed,1,dt/accelerationSeconds);
             Vector3 delta;
             if(rise){
@@ -364,7 +390,8 @@ namespace PuzzleApple.V5
                 delta=deck.heading*(driftSpeed*deck.speed*dt);
                 deck.travelled+=delta.magnitude;
             }
-            player.CarryOn(deck.solid,transform.TransformVector(delta));
+            var travel=transform.TransformVector(delta);
+            player.CarryOn(deck.solid,travel);
             t.localPosition=position+delta;
             Physics.SyncTransforms();
             if(rise && t.localPosition.y>=whiteLayerHeight){
@@ -372,6 +399,7 @@ namespace PuzzleApple.V5
                 else deck.retiring=true;
             }else if(!rise && (deck.travelled>=driftRange || t.localPosition.y>=whiteLayerHeight-3))
                 deck.retiring=true;
+            return rider && Time.unscaledDeltaTime>0 ? travel.y/Time.unscaledDeltaTime : 0;
         }
         void OnDestroy()
         {

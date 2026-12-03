@@ -13,6 +13,8 @@ namespace PuzzleApple.V5
     [DefaultExecutionOrder(60)]
     public sealed class MirrorStructure : MonoBehaviour, IMirrorSentenceTarget
     {
+        internal const float AxisWidth = .021f;
+
         public ChapterRoom room;
         public Transform[] originals;
         public Transform splitter,foldingWall;

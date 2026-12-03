@@ -13,7 +13,7 @@ namespace PuzzleApple.V5
         public AudioClip strainClip,slamClip;
         public ObservationLesson lesson;
         [Header("Energy sources")]
-        [Range(0,1)] public float baseEnergy=.005f,doorCapacity=.4f,dockedCapacity=.595f,passingCapacity=.1f;
+        [Range(0,1)] public float baseEnergy=.005f,doorCapacity=.4f,dockedCapacity=.595f,passingCapacity=.1f,floorCapacity=.05f;
         [Range(0,1)] public float incompleteLimit=.95f;
         [Min(.1f)] public float passingRadius=4,doorEmission=1.5f,colorFadeSeconds=1.5f;
         [Min(0)] public float railGap=.22f;
@@ -46,7 +46,7 @@ namespace PuzzleApple.V5
             float facing=Mathf.SmoothStep(0,1,Mathf.InverseLerp(.1f,.75f,Vector3.Dot(eye.forward,toDoor.normalized)));
             return Mathf.Lerp(1,.12f,facing*Mathf.Lerp(.85f,1,near));
         }
-        float doorEnergy,dockedEnergy,passingEnergy,fullLimit;
+        float doorEnergy,dockedEnergy,passingEnergy,floorEnergy,fullLimit;
         readonly float[] proximityHint=new float[3];
         readonly float[] nextHint=new float[3];
         [SerializeField] Renderer passageFloor;
@@ -249,12 +249,13 @@ namespace PuzzleApple.V5
             float passTarget=passingCapacity*Mathf.Clamp01(passing);
             float Approach(float current,float target)=>Mathf.MoveTowards(current,target,dt*(target>current?gain:decayRate));
             doorEnergy=Approach(doorEnergy,held?doorCapacity:0);
+            floorEnergy=Approach(floorEnergy,runtime.HasIntent(SentenceAction.Illuminate,SentenceCapabilityCatalog.Default.floor,room)?floorCapacity:0);
             dockedEnergy=Approach(dockedEnergy,dockTarget);passingEnergy=Approach(passingEnergy,passTarget);
             for(int i=0;i<3;i++)proximityHint[i]=Mathf.MoveTowards(proximityHint[i],nextHint[i],dt/.8f);
             bool full=held && fraction>=.99999f && journey.Brightness>=.999f;
             // Lifting the incomplete cap must not reveal accumulated energy in a single frame.
             fullLimit=Approach(fullLimit,full ? 1 : incompleteLimit);
-            TotalEnergy=Mathf.Clamp(baseEnergy+doorEnergy+dockedEnergy+passingEnergy,baseEnergy,fullLimit);
+            TotalEnergy=Mathf.Clamp(baseEnergy+doorEnergy+dockedEnergy+passingEnergy+floorEnergy,baseEnergy,fullLimit);
         }
         internal static float FadeGlow(float current,bool powered,float dt) =>
             Mathf.MoveTowards(current,powered ? 1 : 0,dt/.8f);

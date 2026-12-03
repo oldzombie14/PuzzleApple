@@ -230,7 +230,9 @@ namespace PuzzleApple.V5
             var mouse=Mouse.current;
             AdvancePointer(mouse!=null&&mouse.leftButton.wasPressedThisFrame,
                 mouse!=null&&mouse.leftButton.isPressed,mouse!=null&&mouse.leftButton.wasReleasedThisFrame,Time.unscaledDeltaTime);
-            string word=LookedAtWord(out _,out var hit);bool target=word!=null || CanShowAim && entry.journey && entry.journey.Ascent && entry.journey.Ascent.LookingAtSymbol();
+            string word=LookedAtWord(out _,out var hit);
+            bool placedLight=word=="light" && hit && hit.GetComponentInParent<Playground.PlayerInstance>();
+            bool target=(word!=null && !placedLight) || CanShowAim && entry.journey && entry.journey.Ascent && entry.journey.Ascent.LookingAtSymbol();
             bool showingKnown=knownSymbol&&knownSymbol.gameObject.activeSelf;
             bool action=observer&&observer.Showing;
             hoverEye.gameObject.SetActive((target||action)&&!showingKnown);

@@ -16,7 +16,7 @@ namespace PuzzleApple.V5.Cognition
         { board = owner; groupId = group; WordId = word; wholeSentence = isSentenceHandle; }
         public bool IsRaycastLocationValid(Vector2 screen,Camera eventCamera)
         {
-            if(!board || wholeSentence || board.Selection.Selected==groupId)return true;
+            if(!board || wholeSentence || board.Selection.Contains(WordId))return true;
             var image=GetComponent<Image>();
             return RectTransformUtility.ScreenPointToLocalPointInRectangle(image.rectTransform,screen,eventCamera,out var point)
                 && SymbolUI.InkRect(image).Contains(point);
@@ -33,12 +33,17 @@ namespace PuzzleApple.V5.Cognition
                 e.Use();return;
             }
             if (e.button != PointerEventData.InputButton.Left || wholeSentence) return;
-            board.Selection.PressWord(groupId);
+            board.Selection.PressWord(WordId);
             pressed = true; began = false; pointer = e.position;
         }
         public void OnBeginDrag(PointerEventData e)
         { if (pressed) Begin(); }
-        void Begin() { board.BeginDrag(groupId, WordId, board.Selection.Selected==groupId, pointer); began = board.IsDragging; }
+        void Begin()
+        {
+            if (board.Selection.Contains(WordId)) board.BeginSelectionDrag(pointer);
+            else board.BeginDrag(groupId, WordId, false, pointer);
+            began = board.IsDragging;
+        }
         public void OnDrag(PointerEventData e) { pointer = e.position; if (began) board.MoveDrag(pointer); }
         public void OnPointerUp(PointerEventData e) { Finish(e); }
         public void OnEndDrag(PointerEventData e) { Finish(e); }

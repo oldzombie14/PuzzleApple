@@ -11,6 +11,8 @@ Shader "PuzzleApple/V5/World Surface"
         _Metallic("Metallic",Range(0,1))=0
         _SculptureRelief("Plaster relief shading",Range(0,1))=0
         _EdgeWidth("Black edge width in pixels",Range(0,3))=0
+        [HideInInspector] _LongitudinalAxisWidth("Longitudinal symmetry line width (metres)",Float)=0
+        [HideInInspector] _UniformShellLight("Uniform diffuse shell lighting",Float)=-1
         [HideInInspector] _UseInkRoomBounds("Shared inner ink boundary",Float)=0
         [HideInInspector] _InkRoomMin("Inner ink minimum",Vector)=(0,0,0,0)
         [HideInInspector] _InkRoomMax("Inner ink maximum",Vector)=(0,0,0,0)
@@ -66,6 +68,7 @@ Shader "PuzzleApple/V5/World Surface"
         [HideInInspector] _OcclusionStrength("Occlusion",Float)=1
         [HideInInspector] _LiningShade("Passage lining shade",Range(0,1))=0
         [HideInInspector] _BlackExitSill("Track exit in floor coordinates",Vector)=(0,0,0,0)
+        [HideInInspector] _BracketWhiteInk("Black bracket with white lines",Float)=0
         [HideInInspector] _BracketNotch("Bracket inside elbow",Vector)=(0,0,0,0)
         [HideInInspector] _RoomShellInward("Room interior face",Vector)=(0,0,0,0)
         [HideInInspector] _PassageCover("Fading aperture cover",Float)=0
@@ -108,12 +111,13 @@ Shader "PuzzleApple/V5/World Surface"
             #include "Packages/com.unity.render-pipelines.universal/Shaders/LitInput.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/Shaders/LitForwardPass.hlsl"
             float4 _BlackExitSill,_BracketNotch;
+            float _BracketWhiteInk;
             float4 _RoomShellInward,_InteriorNormal,_PanelSize,_InteriorTint,_InteriorEdgeMin,_InteriorEdgeMax;
             float _ClosedWeight,_DarkLevel,_SeamCore,_CoreWidthPixels;
             #include "SentenceGlow.hlsl"
             float _LiningShade,_PlayableFloor,_MirrorFrameGlow;
             float _EdgeWidth,_SculptureRelief;
-            float _UseInkRoomBounds;
+            float _UseInkRoomBounds,_LongitudinalAxisWidth,_UniformShellLight;
             float4 _HandledDoorFloor,_HandledDoorMouth,_HingeWallCut;
             float _DoorLining;
             float _PassageCover,_PassageOpacity,_CorridorLight;
@@ -204,7 +208,8 @@ Shader "PuzzleApple/V5/World Surface"
                 lighting.bakedGI+=_DoorDiffuseFill;
                 bool whitePath=_SurfaceMode==1&&!roomFace&&_CorridorPureWhite>.5;
                 result=half4(1,1,1,1);
-                if(!whitePath)result.rgb=MatteLighting(lighting,surface);
+                if(_UniformShellLight>=0)result.rgb=surface.albedo*_UniformShellLight;
+                else if(!whitePath)result.rgb=MatteLighting(lighting,surface);
                 if(_LiningShade>0)result.rgb=(result.rgb+FloorSentenceGlow(input.positionWS))*_LiningShade;
                 if(_SurfaceMode!=1 && (dot(_RoomShellInward.xyz,_RoomShellInward.xyz)>.5||_PlayableFloor>.5)&&input.normalWS.y>.9)result.rgb+=FloorSentenceGlow(input.positionWS);
                 if(_SurfaceMode==2||roomFace)
@@ -343,6 +348,16 @@ Shader "PuzzleApple/V5/World Surface"
                     float width=1.8*_ScaledScreenParams.y/720;
                     ink=.7*SurfaceStroke(min(pixels.x,pixels.y),width);
                 }
+                if(_UseInkRoomBounds>.5 && _LongitudinalAxisWidth>0){
+                    float3 size=_InkRoomMax.xyz-_InkRoomMin.xyz;
+                    float3 offset=input.positionWS-(_InkRoomMin.xyz+_InkRoomMax.xyz)*.5;
+                    float centreDistance=size.x>=size.z?offset.z:offset.x;
+                    float pixel=max(length(float2(ddx(centreDistance),ddy(centreDistance))),1e-6);
+                    float halfWidth=max(1.5,.5*_LongitudinalAxisWidth/pixel);
+                    float axisStroke=SurfaceStroke(abs(centreDistance)/pixel,halfWidth);
+                    half axisInk=SymmetryInk(dot(result.rgb,half3(.2126,.7152,.0722)));
+                    result.rgb=lerp(result.rgb,axisInk.xxx,axisStroke);
+                }
                 if(_BracketNotch.w>0 && face.x>.5){
                     // On the broad L-shaped sides, outline the two real edges of the inside elbow.
                     float2 pixel=InkPixelSize(p.yz);
@@ -350,7 +365,8 @@ Shader "PuzzleApple/V5/World Surface"
                     float inner=length(max(float2(p.y-_BracketNotch.x,_BracketNotch.y-p.z)/pixel,0));
                     ink=SurfaceStroke(min(outer,inner),.5*_EdgeWidth);
                 }
-                if(!roomFace)result.rgb*=lerp(float3(1,1,1),_InkColor.rgb,ink);
+                if(_BracketWhiteInk>.5)result.rgb=ink.xxx;
+                else if(!roomFace)result.rgb*=lerp(float3(1,1,1),_InkColor.rgb,ink);
                 if(!whitePath)result.rgb=MixFog(result.rgb,lighting.fogCoord);
                 result.rgb+=_ChargeDoorEmission*_ChargeDoorEmissionTint.rgb;
                 result.rgb+=_MirrorFrameGlow;

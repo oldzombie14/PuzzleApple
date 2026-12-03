@@ -30,6 +30,7 @@ namespace PuzzleApple.V5
         public bool FullyOpen => IsOpen && progress >= 1;
         public bool InputBlocked { get; set; } = true;
         public RectTransform ContentRoot => contentRoot;
+        internal Color BackgroundColor => panel.GetComponent<Image>().color;
         public bool IsWorldBackdrop(GameObject hit)=>worldInputBlocker&&hit==worldInputBlocker.gameObject;
         public UnityEvent<bool> OpenChanged => openChanged;
 

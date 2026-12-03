@@ -17,7 +17,7 @@ namespace PuzzleApple.V5
         [Range(0,120)] public int starCount=64;
         [Min(1)] public float fallRecoveryDepth=8;
         public AudioClip igniteClip,swellClip,flashClip;
-        [Range(0,1)] public float igniteVolume=.17f;
+        [Range(0,1)] public float igniteVolume=.22f;
         public bool Completed {get;private set;}
         public bool Playing {get;private set;}
         public float WhiteAmount {get;private set;}

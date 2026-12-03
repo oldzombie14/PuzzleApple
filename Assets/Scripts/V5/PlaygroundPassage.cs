@@ -16,7 +16,7 @@ namespace PuzzleApple.V5
         void Awake() => Transitions = gameObject.AddComponent<SceneTransition>();
         public Playground.PlaygroundWorld World {get;private set;}
         public bool IsOutside=>outside;
-        bool outside,galleryPrefetched;
+        bool outside,galleryPrefetched,visitedGallery;
         Coroutine lessonPreparation;
         readonly AdditiveRoom<ChapterLesson> lessonRoom = new AdditiveRoom<ChapterLesson>("ChapterII_Lesson");
         readonly AdditiveRoom<ChapterRoom> galleryRoom = new AdditiveRoom<ChapterRoom>("ChapterII");
@@ -158,6 +158,12 @@ namespace PuzzleApple.V5
         }
         void LateUpdate()
         {
+            if(IsOutside && World && World.FloorTarget){
+                var mouse=UnityEngine.InputSystem.Mouse.current;
+                bool preview=mouse!=null && entry.board.DraggedWorldWord=="light" && Playground.PlayerLightUse.Remaining>0 &&
+                    !World.FloorTarget.Region && CanDropOutdoors(mouse.position.ReadValue()) && HitsGround(mouse.position.ReadValue());
+                World.FloorTarget.Preview(preview);
+            }
             if(!windowCamera||!window||InChapter||InLesson||IsOutside)return;
             var j=entry.journey;
             if(!j.InSecondRoom||entry.portableClosure&&entry.portableClosure.Isolated)return;
@@ -200,6 +206,7 @@ namespace PuzzleApple.V5
                     galleryPrefetched=true;
                     StartCoroutine(PrefetchGallery());
                 }
+                CheckFrames();
                 return;
             }
             if(IsOutside||InChapter)
@@ -220,8 +227,10 @@ namespace PuzzleApple.V5
             bool ready=entry.room.Opened&&!entry.player.CinematicLocked&&!Transitioning&&!entry.Busy&&!entry.ConfirmingExit&&!entry.chamberLight.Collecting&&!entry.board.Panel.IsOpen;
             if(ready&&tracking)
             {
-                if(InChapter&&ReachedMirror(feet))
-                    StartCoroutine(Transitions.Run(entry,Color.black,.2f,.62f,LeaveChapter()));
+                if((InChapter || InLesson) && ReachedMirror(feet)){
+                    var destination=InChapter ? EnterLesson(Quaternion.identity) : visitedGallery ? EnterChapter() : ReturnToPlayground();
+                    StartCoroutine(Transitions.Run(entry,Color.black,.2f,.62f,destination));
+                }
                 else if(IsOutside&&Crossed(chapterFrame,feet,1.28f,3.65f))
                     StartCoroutine(CrossThreshold(chapterFrame,true));
                 else if(IsOutside&&World.doors.appearance.PassageEnabled&&Crossed(World.door.transform,feet,2.07f,5.92f))
@@ -239,6 +248,7 @@ namespace PuzzleApple.V5
             // The physical mirror surround stops the capsule slightly in front of the glass.
             var ray=new Ray(previousFeet+eyeOffset,step.normalized);
             float range=step.magnitude+controller.radius+controller.skinWidth+.16f;
+            if(InLesson)return Lesson.ReachedPortal(ray,range);
             return Chapter.mirror.Raycast(ray,out _,range) || Chapter.mirrors && Chapter.mirrors.CrossesCopy(ray,range);
         }
         bool Crossed(Transform frame,Vector3 feet,float halfWidth,float height)
@@ -285,8 +295,13 @@ namespace PuzzleApple.V5
             if(!Lesson){entry.PlayAreaMusic();yield break;}
             lessonRoom.SetActive(true);
             yield return Lesson.Prepare(this);
-            ResetChapterWorkspace();
+            if(InChapter){
+                ReclaimPlacedInstances();
+                SetChapterActive(false);
+                InChapter=false;
+            }else ResetChapterWorkspace();
             outside=false;
+            tracking=false;
             playgroundRoom.SetActive(false);
             entry.room.GetComponent<FoldingInterior>().enabled=false;
             SceneManager.SetActiveScene(lessonRoom.Scene);
@@ -339,6 +354,8 @@ namespace PuzzleApple.V5
             lessonRoom.SetActive(false);
             InLesson=false;
             InChapter=true;
+            visitedGallery=true;
+            tracking=false;
             Chapter.box.SetFullyOpen();
             SceneManager.SetActiveScene(galleryRoom.Scene);
             var camera=entry.player.view.GetComponent<Camera>();
@@ -352,16 +369,20 @@ namespace PuzzleApple.V5
             gardenRoom.SetActive(active);
             vitruvianRoom.SetActive(active);
         }
-        IEnumerator LeaveChapter()
+        IEnumerator ReturnToPlayground()
         {
             ResetChapterWorkspace();
-            InChapter=false;
+            InLesson=false;
             outside=true;
-            if(Chapter.mirrors)Chapter.mirrors.ResetEntrance();
-            SetChapterActive(false);
+            tracking=false;
+            lessonRoom.SetActive(false);
             entry.room.GetComponent<FoldingInterior>().enabled=true;
             SceneManager.SetActiveScene(playgroundScene);
             playgroundRoom.SetActive(true);
+            var camera=entry.player.view.GetComponent<Camera>();
+            camera.clearFlags=beforeLessonClear;
+            camera.backgroundColor=beforeLessonBackground;
+            World.environment.ApplyCurrentLighting();
             entry.player.Teleport(chapterFrame.position-chapterFrame.forward*1.8f,Quaternion.LookRotation(-chapterFrame.forward));
             entry.PlayAreaMusic();
             entry.sentenceRuntime.ChangeSpace();
@@ -518,8 +539,48 @@ namespace PuzzleApple.V5
                 return null;
             }
         }
+        bool CanDropOutdoors(Vector2 screen)
+        {
+            var panel=entry.board.Panel;
+            return IsOutside && World && World.Active && entry.LightUnderstood && !Transitioning && !entry.Busy && !entry.ConfirmingExit &&
+                !(entry.portableClosure && entry.portableClosure.Isolated) && DropRegion && DropRegion.Accepts("light") &&
+                panel.IsOpen && !panel.InputBlocked && screen.x>=0 && screen.x<=Screen.width && screen.y>=0 && screen.y<=Screen.height &&
+                !RectTransformUtility.RectangleContainsScreenPoint(panel.ContentRoot,screen);
+        }
+        internal event System.Action OutdoorGroundLit, OutdoorShapePlacedOnGround;
+        internal bool HitsGround(Vector2 screen)
+        {
+            var ray=entry.player.view.GetComponent<Camera>().ScreenPointToRay(screen);
+            return Physics.Raycast(ray,out var hit,entry.chamberLight.collectionDistance,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore) &&
+                hit.collider==World.ground;
+        }
+        public bool TryDropShape(InstanceShape shape,Vector2 screen)
+        {
+            if(!CanDropOutdoors(screen))return false;
+            var camera=entry.player.view.GetComponent<Camera>();
+            // Test the original target before the new lamp can intercept this ray.
+            bool onGround=OutdoorShapePlacedOnGround!=null && HitsGround(screen);
+            if(World.TrySpawnInView(camera.ScreenPointToRay(screen),GeometryUtility.CalculateFrustumPlanes(camera),shape,DropRegion)){
+                if(onGround)OutdoorShapePlacedOnGround?.Invoke();
+                return true;
+            }
+            ShowDropFailure(screen);return false;
+        }
+        void ShowDropFailure(Vector2 screen)
+        {
+            if(!Picker)Picker=entry.board.Panel.gameObject.AddComponent<ShapePicker>();
+            Picker.Failed(entry.board.Panel,screen);
+        }
         public bool TryWorldDrop(Cognition.CognitionBoard board,string word,Vector2 screen)
         {
+            if(IsOutside){
+                if(board!=entry.board || word!="light" || !CanDropOutdoors(screen))return false;
+                if(HitsGround(screen) && World.FloorTarget.Apply(DropRegion)){
+                    OutdoorGroundLit?.Invoke();
+                    return true;
+                }
+                ShowDropFailure(screen);return false;
+            }
             var region=DropRegion;
             if(!region || !region.Accepts(word) || Transitioning||board!=entry.board||!board.Panel.IsOpen||board.Panel.InputBlocked||!board.State.Knows(word))return false;
             if(screen.x<0||screen.y<0||screen.x>Screen.width||screen.y>Screen.height)return false;
@@ -539,8 +600,7 @@ namespace PuzzleApple.V5
                     if(!World.TryPlaceLamp(ray,frustum,shape,region,Vitruvian.puzzle.field,Vitruvian.floor))Picker.Failed(screen);
                     return;
                 }
-                if(!IsOutside){Debug.Log("World drop: Chapter II placement is not implemented.");return;}
-                if(!World.TrySpawnInView(ray,frustum,shape,region))Picker.Failed(screen);
+                Debug.Log("World drop: Chapter II placement is not implemented.");
             });
             return true;
         }

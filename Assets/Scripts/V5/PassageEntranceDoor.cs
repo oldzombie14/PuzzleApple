@@ -77,6 +77,7 @@ namespace PuzzleApple.V5
             }
             float target=LightHeld?(supply?Mathf.Lerp(1-CubeShare,1,cubeCharge):1):0;
             var runtime=journey.entry.sentenceRuntime;
+            if((ControlSpaces & Space.RailRoom)!=0 && runtime.HasIntent(SentenceAction.Illuminate,SentenceCapabilityCatalog.Default.floor,Space.RailRoom))target=1;
             bool boosted=runtime.HasIntent(SentenceAction.Illuminate,SentenceCapabilityCatalog.Default.light,ControlSpaces);
             float rate=target>Energy?style.chargeRate*(boosted?style.bonus:1):style.decayRate;
             if(InSentenceRegion)Energy=Mathf.MoveTowards(Energy,target,Time.deltaTime*rate);

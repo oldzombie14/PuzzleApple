@@ -18,6 +18,7 @@ namespace PuzzleApple.V5
             j.Tutorial.RegisterSentenceSubjects(registry,j.Tutorial.LightOutput);
             foreach(var stars in new[]{j.ReturnStars,j.ApproachStars})
                 stars.LightOutput=BindLight(registry,stars,stars,()=>stars.Space,()=>stars.Brightness,()=>stars.EmissionLevel>0,stateType:typeof(CorridorStars.LightState));
+            j.RailEntranceLamp.LightOutput=BindLight(registry,j.RailEntranceLamp,j.RailEntranceLamp,()=>Space.ReturnPath,()=>j.RailEntranceLamp.Brightness,stateType:typeof(EmissionState));
             j.RailRoom.LightOutput=BindLight(registry,j.RailRoom,j.RailRoom,()=>Space.RailRoom,()=>j.RailRoom.Brightness,stateType:typeof(EmissionState));
             j.FarLightOutput=BindLight(registry, j.Root, j.FarRoom, () => Space.FarRoom, () => j.Brightness, stateType:typeof(EmissionState));
             foreach (var lamp in j.Lamps) BindLightSubject(registry, lamp, () => Space.FarRoom, () => j.Brightness,j.FarLightOutput);

@@ -82,6 +82,7 @@ namespace PuzzleApple.V5
         float ApproachOrigin => GarageExit + RoomWallThickness*.5f + chamberBoundary;
         public float RoomStart {get;private set;}
         public RailChargeRoom RailRoom {get;private set;}
+        public BracketLamp RailEntranceLamp {get;private set;}
         public PassageEntranceDoor GarageDoor {get;private set;}
         public PassageEntranceDoor GarageExitDoor {get;private set;}
         public bool InRailRoom {get;private set;}
@@ -180,6 +181,8 @@ namespace PuzzleApple.V5
             Tutorial.Bind(this,layout,emission);
             RailRoom=gameObject.AddComponent<RailChargeRoom>();
             RailRoom.Bind(this,layout);
+            RailEntranceLamp=layout.railEntranceLamp.gameObject.AddComponent<BracketLamp>();
+            RailEntranceLamp.BindLamp(this,layout.railEntranceLamp,LightSpace.ReturnPath,true);
             Platform=layout.platform;
             var track=layout.enclosures[1].transform;
             float trackStart=track.localPosition.z-track.localScale.z*.5f;
@@ -212,6 +215,7 @@ namespace PuzzleApple.V5
             lampCount=layout.DriftingLights.Length;
             foreach(var motion in layout.DriftingLights){
                 var lamp=motion.GetComponent<LampBody>();
+                lamp.transform.localScale=Vector3.one*lamp.SampleDiameter();
                 lamp.glow.range=LightStyle.LampRange(LightStyle.LampIntensity(lamp.transform.localScale.x)*LampOutputScale);
                 motion.Initialize(this,gathering,lamps.Count,lamp);
                 lamps.Add(motion);
@@ -369,6 +373,7 @@ namespace PuzzleApple.V5
             if ((scope & LightSpace.FirstPath)!=0 && firstStars) yield return firstStars;
             if ((scope & LightSpace.SphereRoom)!=0 && Tutorial) yield return Tutorial;
             if ((scope & LightSpace.ReturnPath)!=0 && secondStars) yield return secondStars;
+            if ((scope & LightSpace.ReturnPath)!=0 && RailEntranceLamp) yield return RailEntranceLamp;
             if ((scope & LightSpace.ApproachPath)!=0 && ApproachStars) yield return ApproachStars;
             if ((scope & LightSpace.RailRoom)!=0 && RailRoom) yield return RailRoom;
             if ((scope & LightSpace.FarRoom)!=0) yield return FarRoom;
@@ -431,7 +436,7 @@ namespace PuzzleApple.V5
             if(target.GetComponentInParent<PassageEntranceDoor>() && distance<=doorCollectionDistance)
                 return "door";
             if(EndingDoor && target.transform.IsChildOf(EndingDoor.transform) && distance<=doorCollectionDistance && EndingDoor.Owns(target))return "door";
-            if(RailRoom && RailRoom.IsLit(target))return "light";
+            if(RailRoom && RailRoom.IsLit(target) || RailEntranceLamp && RailEntranceLamp.IsLit(target))return "light";
             if(InTutorial&&Tutorial.IsLit(target))return "light";
             if(target.transform.IsChildOf(doorHinge.parent)&&distance<=doorCollectionDistance)
                 return "door";

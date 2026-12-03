@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
@@ -10,7 +11,9 @@ namespace PuzzleApple.V5.Cognition
         RectTransform frame;
         Vector2 start;
         bool boxing, moveSelection;
-        public int Selected { get; private set; } = -1;
+        internal readonly HashSet<int> WordIds = new HashSet<int>();
+        public int Count => WordIds.Count;
+        public bool Contains(int wordId) => WordIds.Contains(wordId);
 
         internal static SentenceSelection Create(CognitionBoard board)
         {
@@ -49,22 +52,22 @@ namespace PuzzleApple.V5.Cognition
 
         internal void Clear()
         {
-            Selected = -1;
+            WordIds.Clear();
             boxing = moveSelection = false;
             frame.gameObject.SetActive(false);
         }
 
-        internal void PressWord(int group)
+        internal void PressWord(int wordId)
         {
-            if (Selected != group) Clear();
+            if (!Contains(wordId)) Clear();
         }
 
         internal bool RemoveSelectedAt(PointerEventData e)
         {
             if (e.button != PointerEventData.InputButton.Right || board.Panel.InputBlocked ||
-                Selected < 0 || !frame.gameObject.activeSelf ||
+                Count == 0 || !frame.gameObject.activeSelf ||
                 !RectTransformUtility.RectangleContainsScreenPoint(frame,e.position,e.pressEventCamera)) return false;
-            board.RemoveToken(Selected,-1,true);
+            if (!board.TryRemovePeriodAt(e)) board.RemoveSelectedWords();
             e.Use();
             return true;
         }
@@ -79,14 +82,14 @@ namespace PuzzleApple.V5.Cognition
         internal void PressBackground(Vector2 screen)
         {
             start = board.ScreenToBoard(screen);
-            moveSelection = Selected >= 0 && SelectionBounds().Contains(start);
+            moveSelection = Count > 0 && SelectionBounds().Contains(start);
             if (!moveSelection) Clear();
         }
 
         public void OnBeginDrag(PointerEventData e)
         {
             if (e.button != PointerEventData.InputButton.Left || board.Panel.InputBlocked) return;
-            if (moveSelection) board.BeginDrag(Selected, -1, true, e.pressPosition);
+            if (moveSelection) board.BeginSelectionDrag(e.pressPosition);
             else boxing = true;
         }
 
@@ -104,25 +107,23 @@ namespace PuzzleApple.V5.Cognition
                 Rect box = Box(e.position);
                 foreach (var group in board.State.Groups)
                 {
-                    if (group.Independent) continue;
-                    Rect bounds = Bounds(group.Id);
-                    if (box.xMin > bounds.xMin || box.yMin > bounds.yMin ||
-                        box.xMax < bounds.xMax || box.yMax < bounds.yMax) continue;
-                    if (Selected >= 0) { Selected = -1; break; }
-                    Selected = group.Id;
+                    var root = board.GroupRect(group.Id);
+                    for (int i = 0; i < group.Words.Count; i++)
+                    {
+                        Vector2 center = ToBoard(root, board.WordInkBounds(group.Id, i).center);
+                        if (center.x >= box.xMin && center.x <= box.xMax && center.y >= box.yMin && center.y <= box.yMax)
+                            WordIds.Add(group.Words[i].Id);
+                    }
                 }
             }
             boxing = moveSelection = false;
             Refresh();
         }
 
-        Rect Bounds(int id, bool includePadding = false)
+        Vector2 ToBoard(RectTransform root, Vector2 point)
         {
-            var root = board.GroupRect(id);
-            var bounds = includePadding ? board.SelectionFrameBounds(id) : board.GroupContentBounds(id,fitToInkHeight:true);
-            Vector2 min = board.Surface.InverseTransformPoint(root.TransformPoint(bounds.min));
-            Vector2 max = board.Surface.InverseTransformPoint(root.TransformPoint(bounds.max));
-            return Rect.MinMaxRect(min.x, -max.y, max.x, -min.y);
+            var local = board.Surface.InverseTransformPoint(root.TransformPoint(point));
+            return new Vector2(local.x, -local.y);
         }
 
         Rect Box(Vector2 screen)
@@ -134,18 +135,46 @@ namespace PuzzleApple.V5.Cognition
 
         void LateUpdate()
         {
-            if (!board.Panel.IsOpen || board.Panel.InputBlocked) Clear();
+            if (!board.Panel.IsOpen || board.Panel.InputBlocked)
+            {
+                if (board.DraggingSelection) board.CancelDrag();
+                Clear();
+            }
             else if (!boxing) Refresh();
         }
 
         void Refresh()
         {
-            if (Selected >= 0 && board.GroupRect(Selected) && !board.IsDragging)
+            if (Count > 0 && !board.IsDragging)
                 Draw(SelectionBounds());
             else frame.gameObject.SetActive(false);
         }
 
-        Rect SelectionBounds() => Bounds(Selected,true);
+        Rect SelectionBounds()
+        {
+            var min = new Vector2(float.PositiveInfinity, float.PositiveInfinity);
+            var max = new Vector2(float.NegativeInfinity, float.NegativeInfinity);
+            foreach (var group in board.State.Groups)
+            {
+                var root = board.GroupRect(group.Id);
+                float left = float.PositiveInfinity, right = float.NegativeInfinity;
+                int picked = 0;
+                for (int i = 0; i < group.Words.Count; i++)
+                {
+                    if (!Contains(group.Words[i].Id)) continue;
+                    var ink = board.WordInkBounds(group.Id, i);
+                    left = Mathf.Min(left, ink.xMin);
+                    right = Mathf.Max(right, ink.xMax);
+                    picked++;
+                }
+                if (picked == 0) continue;
+                var content = picked == group.Words.Count ? board.GroupContentBounds(group.Id)
+                    : Rect.MinMaxRect(left, root.rect.yMin, right, root.rect.yMax);
+                min = Vector2.Min(min, ToBoard(root, new Vector2(content.xMin, content.yMax)));
+                max = Vector2.Max(max, ToBoard(root, new Vector2(content.xMax, content.yMin)));
+            }
+            return CognitionBoard.RippleBounds(Rect.MinMaxRect(min.x, min.y, max.x, max.y), CognitionBoard.HeldRippleExpansion);
+        }
 
         void Draw(Rect rect)
         {

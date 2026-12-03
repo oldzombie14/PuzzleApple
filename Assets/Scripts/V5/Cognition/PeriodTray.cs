@@ -66,6 +66,19 @@ namespace PuzzleApple.V5.Cognition
             token.canvasRenderer.SetAlpha(ghost && token.group==source?0:token.opacity*board.PeriodVisibility(token.group));
         }
         internal SentenceSelection Selection=>board.Selection;
+        internal void AddSelectionPreview(int group, RectTransform row)
+        {
+            if (!attached.TryGetValue(group, out var sourceDot) || !sourceDot.gameObject.activeSelf) return;
+            // The punctuation has its own opacity, independent of the draft words.
+            var fade = row.GetComponent<CanvasGroup>();
+            row.GetChild(0).gameObject.AddComponent<CanvasGroup>().alpha = fade.alpha;
+            fade.alpha = 1;
+            var dot = Glyph("Dragging period", row, group, false);
+            dot.rectTransform.position = sourceDot.rectTransform.position;
+            dot.rectTransform.localScale = sourceDot.rectTransform.localScale;
+            dot.gameObject.SetActive(true);
+            dot.canvasRenderer.SetAlpha(sourceDot.canvasRenderer.GetAlpha());
+        }
         internal bool DragFromMargin(int group,PointerEventData e)
         {
             var row=board.GroupRect(group);
@@ -86,7 +99,26 @@ namespace PuzzleApple.V5.Cognition
         }
         internal void RightClick(int group,PointerEventData e){
             if(board.Selection.RemoveSelectedAt(e))return;
-            if(!Interactable(group)||returning.Contains(group)||!attached.TryGetValue(group,out var token)||!token)return;
+            if(attached.TryGetValue(group,out var token))RemovePeriod(token,e);
+        }
+        internal bool TryRemoveAtInk(PointerEventData e)
+        {
+            // Inside a selection the visible circle takes priority over the surrounding padding.
+            // Keep that spot reserved while it dissolves or its one-shot command is locked.
+            foreach (var token in attached.Values)
+            {
+                if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(token.rectTransform, e.position,
+                    e.pressEventCamera, out var point)) continue;
+                float radius = token.diameter * .5f + .5f;
+                if (point.sqrMagnitude > radius * radius) continue;
+                RemovePeriod(token,e);
+                return true;
+            }
+            return false;
+        }
+        void RemovePeriod(PeriodGlyph token,PointerEventData e){
+            int group=token.group;
+            if(!Interactable(group)||returning.Contains(group))return;
             e.Use();
             board.BeginRemovalEffect(token,token.canvasRenderer.GetAlpha());
             returning.Add(group);token.gameObject.SetActive(false);

@@ -7,6 +7,10 @@ namespace PuzzleApple.V5
     public sealed class OuterRoomEdges : MonoBehaviour
     {
         public Renderer[] surfaces;
+        public bool markLongitudinalCentre;
+        [Tooltip("Optional room bounce used to light the whole shell evenly.")]
+        public RoomLightBalance uniformFill;
+        [Min(0)] public float diffuseGain = 1;
         MaterialPropertyBlock block;
 
         readonly Vector4[] hits=new Vector4[16];
@@ -69,6 +73,12 @@ namespace PuzzleApple.V5
                 else max[axis] = Mathf.Min(max[axis], b.min[axis]);
             }
             for (int i = 0; i < 3; i++) if (float.IsInfinity(min[i]) || float.IsInfinity(max[i])) return;
+            float shellLight = -1;
+            if (uniformFill)
+            {
+                float fill = uniformFill.SurfaceFill.grayscale;
+                shellLight = diffuseGain * (QualitySettings.activeColorSpace == ColorSpace.Linear ? Mathf.GammaToLinearSpace(fill) : fill);
+            }
             foreach (var surface in surfaces)
             {
                 var b = surface.bounds;
@@ -79,6 +89,8 @@ namespace PuzzleApple.V5
                 var localNormal = surface.transform.localToWorldMatrix.transpose.MultiplyVector(inward);
                 block.SetVector("_RoomShellInward", localNormal.normalized);
                 block.SetFloat("_UseInkRoomBounds", 1);
+                block.SetFloat("_UniformShellLight", shellLight);
+                block.SetFloat("_LongitudinalAxisWidth", markLongitudinalCentre ? MirrorStructure.AxisWidth : 0);
                 block.SetVector("_InkRoomMin", min);
                 block.SetVector("_InkRoomMax", max);
                 surface.SetPropertyBlock(block);
@@ -94,6 +106,8 @@ namespace PuzzleApple.V5
                 if (!surface) continue;
                 surface.GetPropertyBlock(block);
                 block.SetFloat("_UseInkRoomBounds", 0); block.SetVector("_RoomShellInward",Vector4.zero);
+                block.SetFloat("_UniformShellLight", -1);
+                block.SetFloat("_LongitudinalAxisWidth", 0);
                 surface.SetPropertyBlock(block);
             }
         }

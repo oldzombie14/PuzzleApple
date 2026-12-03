@@ -331,6 +331,7 @@ namespace PuzzleApple.V5.Editor
                 before=body.position;
                 yield return new WaitForSeconds(.25f);
                 Check(j.LampsMoving&&!body.isKinematic&&Vector3.Distance(before,body.position)>.02f,"dark cubes drift after learning the example");
+                yield return Until(()=>!s.JudgementLocked);
                 s.TryAcquireSentence("observe.check.relight","positive light");
                 yield return Until(()=>j.Brightness==1);
                 Check(j.LampsMoving&&Vector3.Distance(before,body.position)>.02f,"same movement sentence resumes after relighting");

@@ -55,7 +55,7 @@ namespace PuzzleApple.V5.Editor
                 var end=(Vector2)root.TransformPoint(bounds.max)+Vector2.one*8;
                 var box=new PointerEventData(EventSystem.current){position=start,pressPosition=start,button=PointerEventData.InputButton.Left};
                 selection.OnPointerDown(box);selection.OnBeginDrag(box);box.position=end;selection.OnDrag(box);selection.OnEndDrag(box);
-                Check(selection.Selected==group.Id,"select whole sentence before removing it");
+                Check(selection.Count==ids.Length && ids.All(selection.Contains),"select whole sentence before removing it");
                 var frame=(RectTransform)board.Surface.Find("Sentence selection");
                 position=frame.TransformPoint(new Vector2(frame.rect.xMin+1,frame.rect.center.y));target=board.Surface.gameObject;
             }else{

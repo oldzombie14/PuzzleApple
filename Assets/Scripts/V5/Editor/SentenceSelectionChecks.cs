@@ -44,6 +44,136 @@ namespace PuzzleApple.V5.Editor
         static Vector2 ScreenPoint(Transform root,Vector2 point)=>
             RectTransformUtility.WorldToScreenPoint(null,root.TransformPoint(point));
 
+        static bool Exactly(SentenceSelection selection, CognitionState.Group group) =>
+            selection.Count == group.Words.Count && group.Words.All(w => selection.Contains(w.Id));
+
+        static IEnumerator RightClickPeriod(CognitionBoard board, SentenceSelection selection, Mouse mouse)
+        {
+            var state = board.State;
+            var row = PeriodChecks.Draft(board, "light", "move");
+            var other = PeriodChecks.Draft(board, "move", "move");
+            var words = row.Words.ToArray();
+            Vector2 At(float x, float y) => ScreenPoint(board.Surface, new Vector2(x, -y));
+            board.PlaceGroup(row.Id, At(60, 110));
+            board.PlaceGroup(other.Id, At(60, 245));
+            var dot = board.Surface.GetComponentsInChildren<PeriodGlyph>().Single(p => p.name == "Sentence period" && p.group == row.Id);
+            yield return null; // The punctuation follows the row in LateUpdate.
+            yield return Input(mouse, dot.transform.position, 2);
+            yield return Input(mouse, dot.transform.position, 0);
+            Check(!dot.gameObject.activeSelf && row.Words.SequenceEqual(words), "right-click the unselected draft period");
+            yield return new WaitForSecondsRealtime(.7f);
+            Check(dot.gameObject.activeSelf, "the draft period becomes available again");
+
+            yield return Input(mouse, dot.transform.position, 1);
+            yield return Input(mouse, dot.transform.position, 0);
+            Check(row.Spoken, "left-click speaks before boxing");
+            yield return Drag(mouse, At(35, 84), At(320, 325));
+            Check(selection.Count == words.Length + other.Words.Count, "box both rows before clicking the period");
+            Vector2 at = dot.transform.position;
+            yield return Input(mouse, at, 2);
+            yield return Input(mouse, at, 0);
+            Check(state.Find(row.Id) == row && row.Words.SequenceEqual(words) && !row.Spoken && !dot.gameObject.activeSelf &&
+                state.Find(other.Id) == other && selection.Count == words.Length + other.Words.Count,
+                "right-click the visible period pauses only its sentence and preserves the selection");
+            yield return Input(mouse, at, 2);
+            yield return Input(mouse, at, 0);
+            Check(state.Groups.Count == 2 && row.Words.SequenceEqual(words), "a second click on the dissolving period keeps the words");
+            yield return new WaitForSecondsRealtime(.7f);
+            Check(dot.gameObject.activeSelf, "right-click restores the draft period in the selected row");
+            yield return Input(mouse, dot.transform.position, 1);
+            yield return Input(mouse, dot.transform.position, 0);
+            Check(row.Spoken, "click the returned period to resume");
+            yield return Drag(mouse, dot.transform.position, At(60, 205));
+            Check(!row.Spoken && row.Words.SequenceEqual(words), "dragging the period out also pauses the intact sentence");
+            yield return new WaitForSecondsRealtime(.7f);
+
+            // The transparent part of the period hit area still belongs to the selection's padding.
+            var padding = ScreenPoint(dot.transform, Vector2.right * (dot.diameter * .5f + 5));
+            yield return Input(mouse, padding, 2);
+            yield return Input(mouse, padding, 0);
+            Check(state.Groups.Count == 0 && selection.Count == 0, "right-click beside the dot removes the selection");
+        }
+
+        static Vector2 Center(CognitionBoard board, CognitionState.Word word)
+        {
+            var row = board.GroupRect(board.State.Owning(word.Id).Id);
+            var handle = row.GetComponentsInChildren<CognitionDragHandle>().Single(h => h.WordId == word.Id);
+            var image = handle.GetComponent<UnityEngine.UI.Image>();
+            return ScreenPoint(image.rectTransform, SymbolUI.InkRect(image).center);
+        }
+
+        static IEnumerator MixedSelection(CognitionBoard board, SentenceSelection selection, Mouse mouse)
+        {
+            var state = board.State;
+            var original = PeriodChecks.Draft(board, "light", "move", "door");
+            var whole = PeriodChecks.Draft(board, "move", "door");
+            var loose = state.Spawn(board.Catalog.Word("move"));
+            var light = original.Words[0];
+            var move = original.Words[1];
+            var door = original.Words[2];
+            Vector2 At(float x, float y) => ScreenPoint(board.Surface, new Vector2(x, -y));
+            board.PlaceGroup(original.Id, At(50, 110));
+            board.PlaceGroup(whole.Id, At(50, 220));
+            float align = Center(board, move).x - Center(board, whole.Words[0]).x;
+            board.PlaceGroup(whole.Id, At(50, 220) + Vector2.right * align);
+            board.PlaceGroup(loose.Id, new Vector2(Center(board, move).x, At(0, 335).y));
+            yield return null;
+
+            var left = Center(board, move);
+            var right = Center(board, door);
+            var start = new Vector2(left.x - 2, At(0, 85).y);
+            yield return Drag(mouse, start - Vector2.right * 5, new Vector2(left.x - 1, left.y - 5));
+            Check(selection.Count == 0, "touching a glyph edge without its center");
+            yield return Drag(mouse, start, new Vector2(right.x + 2, At(0, 410).y));
+            Check(selection.Count == 5 && !selection.Contains(light.Id) && selection.Contains(move.Id) &&
+                selection.Contains(door.Id) && whole.Words.All(w => selection.Contains(w.Id)) &&
+                selection.Contains(loose.Words[0].Id), "centers select a partial sentence, a whole draft and a loose word together");
+            Check(state.Owning(move.Id) == original && original.Words.Count == 3, "boxing must leave the sentence intact");
+
+            var delta = At(0, 82) - At(0, 0);
+            var before = Center(board, whole.Words[0]);
+            var dot = (Vector2)board.PeriodEnd(whole.Id);
+            yield return Input(mouse, left, 0);
+            yield return Input(mouse, left, 1);
+            yield return Input(mouse, left + delta, 1);
+            Check(board.IsDragging && state.Owning(move.Id) == original, "preview must leave the original intact");
+            if (state.RequirePeriod)
+            {
+                var dots = board.GetComponentsInChildren<PeriodGlyph>().Where(p => p.name == "Dragging period").ToArray();
+                Check(dot.x > right.x + 2 && dots.Length == 1 && dots[0].group == whole.Id &&
+                    Vector2.Distance(dots[0].transform.position, dot + delta) < 2, "only the complete row carries its period outside the marquee");
+            }
+            yield return Input(mouse, left + delta, 0);
+            var detached = state.Owning(move.Id);
+            Check(state.Owning(light.Id).Independent && detached.Words.SequenceEqual(new[]{move,door}) &&
+                state.Find(whole.Id) == whole && state.Find(loose.Id) == loose, "drop keeps each original contiguous run");
+            if (state.RequirePeriod)
+            {
+                var periods = board.Surface.GetComponentsInChildren<PeriodGlyph>()
+                    .Where(p => p.name == "Sentence period").Select(p => p.group).ToArray();
+                Check(periods.Length == 2 && periods.Contains(whole.Id) && periods.Contains(detached.Id) && !detached.Spoken,
+                    "the complete row keeps its period and the new draft gets its own");
+            }
+            Check(Vector2.Distance(Center(board, whole.Words[0]) - before, Center(board, move) - left) < 2,
+                "mixed rows move by the same offset");
+            var at = Center(board, door);
+            yield return Input(mouse, at, 2); yield return Input(mouse, at, 0);
+            Check(selection.Count == 0 && state.Groups.Count == 1 && state.Owning(light.Id).Independent,
+                "right click removes only the five selected words");
+            state.ClearWorkspace();
+
+            original = PeriodChecks.Draft(board, "light", "move", "door");
+            board.PlaceGroup(original.Id, At(50, 110));
+            var middle = Center(board, original.Words[1]);
+            yield return Drag(mouse, new Vector2(middle.x - 2, At(0, 85).y), middle + new Vector2(2, -5));
+            Check(selection.Count == 1 && selection.Contains(original.Words[1].Id), "select only the middle word");
+            yield return Input(mouse, middle, 2); yield return Input(mouse, middle, 0);
+            Check(state.Groups.Count == 2 && state.Groups.All(g => g.Independent) &&
+                state.Groups.Select(g => g.Words[0].Meaning).SequenceEqual(new[]{"light","door"}),
+                "removing the middle word separates its neighbors");
+            state.ClearWorkspace();
+        }
+
         static IEnumerator Exercise(WorldEntry entry)
         {
             var board=entry.board;
@@ -68,10 +198,8 @@ namespace PuzzleApple.V5.Editor
                 Vector2 Word()=>ScreenPoint(rect,rect.rect.center);
                 var position=root.anchoredPosition;
                 long earlier=first.Established,later=second.Established;
-                yield return Drag(mouse,start,new Vector2((start.x+end.x)/2,end.y));
-                Check(selection.Selected<0,"partial sentence selected");
                 yield return Drag(mouse,start,end);
-                Check(selection.Selected==second.Id,"whole sentence selection");
+                Check(Exactly(selection,second),"whole sentence selection");
                 Check(!board.GetComponentsInChildren<Transform>(true).Any(t=>t.name=="Sentence handle"||t.name=="Preview sentence bullet"),"legacy sentence bullets removed");
                 var frame=(RectTransform)board.Surface.Find("Sentence selection");
                 // Compare UI frame edges to the rendered line from a real pulse in its held phase.
@@ -90,30 +218,32 @@ namespace PuzzleApple.V5.Editor
                 yield return new WaitForEndOfFrame();
                 ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(folder,state.RequirePeriod?"period-on.png":"period-off.png"));
                 yield return null;yield return null;
+                bool effective = first.Effective, spoken = second.Spoken, conflicted = second.Conflicted;
                 yield return Drag(mouse,Word(),Word()+Vector2.down*60);
                 Check(Vector2.Distance(position,root.anchoredPosition)>10 && state.Groups.Count==2 &&
-                    first.Effective && !second.Spoken && earlier==first.Established && later==second.Established,
+                    first.Effective==effective && second.Spoken==spoken && second.Conflicted==conflicted && earlier==first.Established && later==second.Established,
                     "layout move must preserve conflict and chronology");
                 var blank=ScreenPoint(frame,new Vector2(frame.rect.center.x,frame.rect.yMin))-Vector2.up*30;
                 yield return Input(mouse,blank,1);yield return Input(mouse,blank,0);
-                Check(selection.Selected<0,"blank click clears selection");
+                Check(selection.Count==0,"blank click clears selection");
                 yield return Drag(mouse,Word(),blank);
                 Check(state.Groups.Count==3,"unselected word detaches");
                 state.ClearWorkspace();
-                foreach(var part in new[]{"word","period","padding"}){
+                foreach(var part in new[]{"word","padding"}){
                     var draft=PeriodChecks.Draft(board,"light","move");
                     yield return new WaitForSecondsRealtime(.4f);
                     var row=board.GroupRect(draft.Id);
                     var bounds=board.GroupContentBounds(draft.Id);
                     yield return Drag(mouse,ScreenPoint(row,bounds.min)-new Vector2(12,6),ScreenPoint(row,bounds.max)+new Vector2(10,5));
-                    Check(selection.Selected==draft.Id,"select before right-clicking "+part);
+                    Check(Exactly(selection,draft),"select before right-clicking "+part);
                     var firstWord=(RectTransform)row.GetComponentInChildren<CognitionDragHandle>().transform;
                     Vector2 at=part=="word" ? ScreenPoint(firstWord,firstWord.rect.center)
-                        : part=="period" ? (Vector2)board.PeriodEnd(draft.Id)
                         : ScreenPoint(frame,new Vector2(frame.rect.xMin+1,frame.rect.center.y));
                     yield return Input(mouse,at,2);yield return Input(mouse,at,0);
-                    Check(selection.Selected<0 && state.Groups.Count==0,"right-clicking "+part+" removes the entire selection");
+                    Check(selection.Count==0 && state.Groups.Count==0,"right-clicking "+part+" removes the entire selection");
                 }
+                if (state.RequirePeriod) yield return RightClickPeriod(board, selection, mouse);
+                yield return MixedSelection(board, selection, mouse);
                 if(state.RequirePeriod){
                     entry.OpenWorld(-1);
                     yield return ChargeDoorChecks.Wait(()=>entry.room.Opened && !entry.Busy,"open ChapterOne");
@@ -135,10 +265,10 @@ namespace PuzzleApple.V5.Editor
                         var high=ScreenPoint(row,visible.max)+new Vector2(4,2);
                         // Start inside the period's transparent pointer margin, below and to its right.
                         yield return Drag(mouse,new Vector2(high.x,low.y),new Vector2(low.x,high.y));
-                        Check(selection.Selected==sentence.Id && active.Effective && conflict.Conflicted,"box the visible ink of a spoken or conflicting sentence");
+                        Check(Exactly(selection,sentence) && active.Effective && conflict.Conflicted,"box the visible ink of a spoken or conflicting sentence");
                     }
                 }
-                Result="PASS: "+margins+"; spoken and waiting sentences, drag, split and right-click on word, period and padding";
+                Result="PASS: "+margins+"; word centers, mixed selection, deferred cuts, layout, punctuation and right-click removal";
             }
             finally { InputSystem.RemoveDevice(mouse); }
         }

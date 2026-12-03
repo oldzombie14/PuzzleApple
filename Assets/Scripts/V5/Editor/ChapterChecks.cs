@@ -150,7 +150,7 @@ namespace PuzzleApple.V5.Editor
                     "bad ball snapshot does not partially restore the source");
             }
             yield return WalkToMirror(entry, passage.Chapter);
-            yield return Until(() => passage.IsOutside && !passage.Transitioning, "return to playground");
+            yield return Until(() => passage.InLesson && !passage.Transitioning, "return to teaching chamber");
             Result = checkStates ? "PASS: playground light, frame and sky, cross-region ground restore, chapter lamps, orbit and created lamp" : "PASS: Chapter I, Playground, Chapter II lesson, gallery, side rooms and return crossing";
         }
         static T Copy<T>(T state) where T : struct => JsonUtility.FromJson<T>(JsonUtility.ToJson(state));
@@ -217,9 +217,8 @@ namespace PuzzleApple.V5.Editor
                 yield return CollectMirror(e,chapter);
                 Check(chapter.box.Progress==0,"collecting mirror leaves box closed");
                 yield return WalkToMirror(e,chapter);
-                yield return Until(()=>passage.IsOutside && !passage.Transitioning,"mirror returns from closed box");
-                yield return Cross(e,frame);
-                yield return ChapterLessonChecks.Traverse(e);
+                yield return Until(()=>passage.InLesson && !passage.Transitioning,"gallery mirror returns to chamber");
+                yield return ChapterLessonChecks.WalkThroughLessonMirror(e);
                 yield return Until(()=>passage.InChapter&&!passage.Transitioning,"return to gallery");
                 yield return FoldGalleryForCheck(e);
             }
@@ -244,13 +243,12 @@ namespace PuzzleApple.V5.Editor
                     "shared gallery ink on "+surface.name);
             }
             yield return WalkToMirror(e,chapter);
-            yield return Until(()=>passage.IsOutside && !passage.Transitioning,"return to playground frame");
-            yield return Cross(e,frame);
-            yield return ChapterLessonChecks.Traverse(e);
+            yield return Until(()=>passage.InLesson && !passage.Transitioning,"gallery mirror returns to chamber");
+            yield return ChapterLessonChecks.WalkThroughLessonMirror(e);
             yield return Until(()=>passage.InChapter&&!passage.Transitioning,"revisit chapter");
             Check(chapter.box.Opened&&chapter.bulb.intensity<.001f,"revisit preserves chapter");
             if(!mirrorFirst)yield return CollectMirror(e,chapter);
-            Check(state.Groups.Count==0 && state.Knows("move"),"chapter crossings clear sentences and retain words");
+            Check(state.Knows("move"),"mirror travel retains vocabulary");
             yield return new WaitForFixedUpdate();
             state.TryAcquireSentence("chapter.check.on","positive light");
             yield return Until(()=>chapter.bulb.intensity>0,"light can switch back on");

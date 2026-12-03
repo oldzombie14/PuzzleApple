@@ -13,6 +13,24 @@ namespace PuzzleApple.V5.Editor
             var e=UnityEngine.Object.FindFirstObjectByType<WorldEntry>();
             Result="Running";e.StartCoroutine(Route(e));
         }
+        internal static void CheckOutdoorFrame(Transform frame)
+        {
+            var wood=frame.Find("Carved gold frame");
+            var finish=wood.GetComponent<MeshRenderer>().sharedMaterial;
+            var original=UnityEditor.AssetDatabase.LoadAssetAtPath<Material>("Assets/Materials/V5/ChapterII/Blender_19.mat");
+            Check(original && finish.parent==original && finish.GetTexture("_BaseMap")==original.GetTexture("_BaseMap") &&
+                finish.GetColor("_BaseColor")==original.GetColor("_BaseColor") && !finish.IsKeywordEnabled("_EMISSION"),
+                "outdoor frame inherits the gallery wood without self-illumination");
+            var visible=wood.GetComponent<MeshFilter>().sharedMesh;
+            var collision=wood.GetComponent<MeshCollider>().sharedMesh;
+            Check(visible.bounds==collision.bounds && visible.GetIndexCount(0)==2*collision.GetIndexCount(0) &&
+                finish.GetInt("_Cull")==(int)UnityEngine.Rendering.CullMode.Back,
+                "both sides of the outdoor frame render at the original opening");
+            var depth=wood.InverseTransformDirection(frame.forward);
+            var normals=visible.normals;
+            Check(normals.Any(n=>Vector3.Dot(n,depth)>.9f) && normals.Any(n=>Vector3.Dot(n,depth)<-.9f),
+                "both broad faces of the freestanding frame have outward normals");
+        }
         public static IEnumerator Leave(WorldEntry e){
             // Route through the actual altar click, including transition and input restoration.
             var j=e.journey;var a=j.Ascent;var p=e.player;
@@ -52,13 +70,21 @@ namespace PuzzleApple.V5.Editor
             yield return Wait.Wait(()=>GameObject.Find("Light transfer"),"centre light transfers into the tile");
             Check(count.canvasRenderer.GetAlpha()<.01f,"capacity hidden before the transfer");
             yield return Wait.Wait(()=>GameObject.Find("Light drag prompt") && count.canvasRenderer.GetAlpha()>.99f,"capacity reveal precedes drag hint");
+            Check(!GameObject.Find("Light shape drawer"),"only the light word is offered in the first lesson");
             var guide=GameObject.Find("Light drag prompt").GetComponent<RectTransform>();
-            var canvas=(RectTransform)guide.GetComponentInParent<Canvas>().rootCanvas.transform;
-            var endpoint=canvas.TransformPoint(canvas.rect.center+Vector2.down*canvas.rect.height*.16f);
-            yield return Wait.Wait(()=>Vector3.Distance(guide.position,endpoint)<5,"guide reaches the lower centre of the world view");
+            var symbol=(RectTransform)dots.transform.Find("Library symbol");
+            yield return Wait.Wait(()=>Vector3.Distance(guide.position,symbol.TransformPoint(symbol.rect.center))<5,"first guide starts at the word");
+            yield return Wait.Wait(()=>{
+                var screen=RectTransformUtility.WorldToScreenPoint(null,guide.position);
+                var ray=p.view.GetComponent<Camera>().ScreenPointToRay(screen);
+                return !RectTransformUtility.RectangleContainsScreenPoint(e.board.Panel.ContentRoot,screen) &&
+                    Physics.Raycast(ray,out var hit,e.chamberLight.collectionDistance,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore) &&
+                    hit.collider==e.playground.World.ground;
+            },"word guide reaches visible ground");
             e.board.Panel.SetOpen(false);
             yield return null;
             var marker=e.playground.World.ChapterOneWord;var mirror=e.playground.World.ChapterWord;
+            CheckOutdoorFrame(e.playground.World.chapterFrame);
             Check(marker && mirror && marker.Completed && marker.Glow==1 && !mirror.Completed && mirror.Glow==0,"Chapter I core word glows after completion, Chapter II remains black");
             Check(marker.GetComponentsInChildren<Collider>().Length==0 && mirror.GetComponentsInChildren<Collider>().Length==0,"core words do not obstruct crossings");
             VitruvianChecks.Capture(p,marker.transform.position-e.playground.World.door.transform.forward*5,marker.transform.position,"playground-light-word");
@@ -68,6 +94,7 @@ namespace PuzzleApple.V5.Editor
             var a=e.journey.Ascent;
             e.player.Teleport(a.Landing.position+Vector3.up*.4f,a.transform.rotation);
             yield return Wait.Wait(()=>e.playground.IsOutside && !a.Playing,"ordinary upper crossing");
+            CheckOutdoorFrame(e.playground.World.chapterFrame);
             Check(a.WhiteAmount==0 && !a.Symbol.gameObject.activeSelf && !e.board.Panel.IsOpen,"revisit skips altar and tutorial");
         }
         public static void RunStars(){

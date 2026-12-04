@@ -7,12 +7,14 @@ namespace PuzzleApple.V5
     {
         public Light spot;
         public Renderer lens;
+        public Renderer liner;
+        public int linerMaterialIndex;
         public bool swing;
         [Range(0,45)] public float amplitude=20;
         [Min(.1f)] public float halfPeriod=3;
         Quaternion resting;
         float phase, initialIntensity;
-        Color emission;
+        Color emission, lensColor, linerEmission, linerColor;
         MaterialPropertyBlock ink;
         public bool Lit => spot && spot.intensity>0;
 
@@ -21,6 +23,13 @@ namespace PuzzleApple.V5
             resting=transform.localRotation;
             initialIntensity=spot.intensity;
             emission=lens.sharedMaterial.GetColor("_EmissionColor");
+            lensColor=lens.sharedMaterial.GetColor("_BaseColor");
+            if (liner)
+            {
+                var material = liner.sharedMaterials[linerMaterialIndex];
+                linerEmission = material.GetColor("_EmissionColor");
+                linerColor = material.GetColor("_BaseColor");
+            }
             ink=new MaterialPropertyBlock();
         }
         internal float Phase => phase;
@@ -35,8 +44,17 @@ namespace PuzzleApple.V5
                 RestorePhase(phase + Mathf.PI * Time.deltaTime / halfPeriod);
             }
             lens.GetPropertyBlock(ink);
-            ink.SetColor("_EmissionColor",emission*Mathf.Clamp01(spot.intensity/Mathf.Max(.001f,initialIntensity)));
+            float level=Mathf.Clamp01(spot.intensity/Mathf.Max(.001f,initialIntensity));
+            ink.SetColor("_EmissionColor",emission*level);
+            ink.SetColor("_BaseColor",Color.Lerp(Color.gray*.05f,lensColor,level));
             lens.SetPropertyBlock(ink);
+            if (liner)
+            {
+                liner.GetPropertyBlock(ink,linerMaterialIndex);
+                ink.SetColor("_EmissionColor",linerEmission*level);
+                ink.SetColor("_BaseColor",Color.Lerp(Color.gray*.05f,linerColor,level));
+                liner.SetPropertyBlock(ink,linerMaterialIndex);
+            }
         }
     }
 }

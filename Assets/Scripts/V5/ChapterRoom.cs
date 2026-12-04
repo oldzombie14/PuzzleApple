@@ -24,6 +24,7 @@ namespace PuzzleApple.V5
         public Rigidbody lamp;
         public Renderer emitter;
         public Light bulb;
+        public bool fixturesInitiallyOff;
         [Tooltip("Exhibit and narrative lighting that does not take part in light sentences.")]
         public Light[] artLights=System.Array.Empty<Light>();
         [Header("Room fill (shared RoomLightStyle)")]
@@ -82,10 +83,15 @@ namespace PuzzleApple.V5
                 hoverOrigin=lamp.position;
             }
             if(box)chapterOneLighting=FindFirstObjectByType<RoomLighting>(FindObjectsInactive.Include);
+            brightness=target=fixturesInitiallyOff?0:1;
             foreach(var root in gameObject.scene.GetRootGameObjects())
                 foreach(var source in root.GetComponentsInChildren<Light>(true))
                     if(System.Array.IndexOf(artLights,source)<0)
-                        lights.Add(new ConnectedLight{source=source,inside=!box||boxFill.Contains(source.transform.position),onIntensity=source.intensity});
+                    {
+                        lights.Add(new ConnectedLight{source=source,inside=!box||boxFill.Contains(source.transform.position),
+                            onIntensity=source.intensity,level=brightness,target=brightness});
+                        if(fixturesInitiallyOff)source.intensity=0;
+                    }
             properties=new MaterialPropertyBlock();
             if(!box)
             {
@@ -237,6 +243,14 @@ namespace PuzzleApple.V5
         public string WordAt(Collider hit,out Renderer lightSurface)
         {
             lightSurface=null;
+            var field = entry.playground.Field;
+            if (field && (lightSurface = field.SunAt(hit))) return "light";
+            var placed = hit.GetComponentInParent<Playground.OpeningLight>();
+            if (placed && placed.EmitsLight && placed.GetComponent<Playground.PlayerInstance>())
+            {
+                lightSurface = placed.surface;
+                return "light";
+            }
             if(paintingFixture&&hit.transform.IsChildOf(paintingFixture)&&paintingSpot.intensity>0){lightSurface=paintingLens;return "light";}
             var painting=hit.GetComponentInParent<ChapterPaintingLight>();
             if(painting && painting.Lit){lightSurface=painting.lens;return "light";}

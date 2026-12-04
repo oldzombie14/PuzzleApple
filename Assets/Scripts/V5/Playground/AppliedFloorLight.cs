@@ -1,32 +1,41 @@
 using UnityEngine;
-using UnityEngine.Rendering;
 
 namespace PuzzleApple.V5.Playground
 {
     public sealed class AppliedFloorLight : PlayerLightUse
     {
         PlaygroundWorld world;
-        MeshRenderer selection;
-        Material selectionInk;
+        Renderer surface;
+        static readonly int BaseColor = Shader.PropertyToID("_BaseColor");
+        MaterialPropertyBlock original, highlight;
+        bool previewing;
         float level, fadeAfter;
         public bool EmitsLight => level > 0;
-        public void Bind(PlaygroundWorld owner) => world = owner;
+        public void Bind(PlaygroundWorld owner)
+        {
+            world = owner;
+            surface = GetComponent<Renderer>();
+            original = new MaterialPropertyBlock();
+            highlight = new MaterialPropertyBlock();
+        }
 
         public void Preview(bool value)
         {
-            if (!selection && value)
+            if (previewing == value || !surface) return;
+            previewing = value;
+            if (!value)
             {
-                var overlay = new GameObject("Floor selection hatch");
-                overlay.transform.SetParent(transform, false);
-                overlay.layer = gameObject.layer;
-                overlay.AddComponent<MeshFilter>().sharedMesh = GetComponent<MeshFilter>().sharedMesh;
-                selection = overlay.AddComponent<MeshRenderer>();
-                selection.shadowCastingMode = ShadowCastingMode.Off;
-                selection.receiveShadows = false;
-                selectionInk = new Material(Resources.Load<Shader>("V5/FloorSelection"));
-                selection.sharedMaterial = selectionInk;
+                surface.SetPropertyBlock(original.isEmpty ? null : original);
+                return;
             }
-            if (selection && selection.enabled != value) selection.enabled = value;
+
+            surface.GetPropertyBlock(original);
+            surface.GetPropertyBlock(highlight);
+            var tint = original.HasColor(BaseColor) ? original.GetColor(BaseColor) : surface.sharedMaterial.GetColor(BaseColor);
+            var lighter = Color.Lerp(tint, Color.white, .20f);
+            lighter.a = tint.a;
+            highlight.SetColor(BaseColor, lighter);
+            surface.SetPropertyBlock(highlight);
         }
         public bool Apply(WorldDropRegion region)
         {
@@ -59,11 +68,6 @@ namespace PuzzleApple.V5.Playground
             Preview(false);
             if (Region) Recover(0);
             ClearLight();
-        }
-        protected override void OnDestroy()
-        {
-            if (selectionInk) Destroy(selectionInk);
-            base.OnDestroy();
         }
     }
 }

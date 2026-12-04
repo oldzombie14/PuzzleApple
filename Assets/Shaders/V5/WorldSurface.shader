@@ -8,10 +8,13 @@ Shader "PuzzleApple/V5/World Surface"
         [HideInInspector] _ZWrite("Depth write",Float)=1
         _BaseColor("Surface color",Color)=(1,1,1,1)
         _Smoothness("Smoothness",Range(0,1))=0
+        [Toggle(_WAXED_WOOD)] _WaxedWood("Waxed wood highlights",Float)=0
+        [Toggle] _RoughPlaster("Diffuse plaster",Float)=0
         _Metallic("Metallic",Range(0,1))=0
         _SculptureRelief("Plaster relief shading",Range(0,1))=0
         _EdgeWidth("Black edge width in pixels",Range(0,3))=0
         [HideInInspector] _LongitudinalAxisWidth("Longitudinal symmetry line width (metres)",Float)=0
+        [HideInInspector] _SymmetryPlaneNormal("Symmetry plane normal",Vector)=(0,0,1,0)
         [HideInInspector] _UniformShellLight("Uniform diffuse shell lighting",Float)=-1
         [HideInInspector] _UseInkRoomBounds("Shared inner ink boundary",Float)=0
         [HideInInspector] _InkRoomMin("Inner ink minimum",Vector)=(0,0,0,0)
@@ -27,6 +30,7 @@ Shader "PuzzleApple/V5/World Surface"
         [HideInInspector] _PlatformPathLevel("Platform path brightness",Float)=1
         [HideInInspector] _PlatformFloorGlow("Whole platform illumination",Float)=0
         [HideInInspector] _PlayableFloor("Floor illumination (1 top, 2 whole platform)",Float)=0
+        [HideInInspector] _FloorSentenceRegion("Platform sentence region",Float)=-1
         [HideInInspector] _MirrorFrameGlow("Mirror frame emission",Float)=0
         _CorridorFill("Corridor visibility fill",Range(0,1))=.35
         _CorridorLight("Corridor lighting",Range(0,1))=1
@@ -106,7 +110,10 @@ Shader "PuzzleApple/V5/World Surface"
             #pragma multi_compile_instancing
             #pragma instancing_options renderinglayer
             #define REQUIRES_WORLD_SPACE_POS_INTERPOLATOR
+            #pragma shader_feature_local_fragment _WAXED_WOOD
+            #if !defined(_WAXED_WOOD)
             #define _SPECULARHIGHLIGHTS_OFF
+            #endif
             #define _ENVIRONMENTREFLECTIONS_OFF
             #include "Packages/com.unity.render-pipelines.universal/Shaders/LitInput.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/Shaders/LitForwardPass.hlsl"
@@ -115,9 +122,10 @@ Shader "PuzzleApple/V5/World Surface"
             float4 _RoomShellInward,_InteriorNormal,_PanelSize,_InteriorTint,_InteriorEdgeMin,_InteriorEdgeMax;
             float _ClosedWeight,_DarkLevel,_SeamCore,_CoreWidthPixels;
             #include "SentenceGlow.hlsl"
-            float _LiningShade,_PlayableFloor,_MirrorFrameGlow;
-            float _EdgeWidth,_SculptureRelief;
+            float _LiningShade,_PlayableFloor,_MirrorFrameGlow,_FloorSentenceRegion;
+            float _EdgeWidth,_SculptureRelief,_RoughPlaster;
             float _UseInkRoomBounds,_LongitudinalAxisWidth,_UniformShellLight;
+            float4 _SymmetryPlaneNormal;
             float4 _HandledDoorFloor,_HandledDoorMouth,_HingeWallCut;
             float _DoorLining;
             float _PassageCover,_PassageOpacity,_CorridorLight;
@@ -141,9 +149,35 @@ Shader "PuzzleApple/V5/World Surface"
             #include "WorldSurfaceEffects.hlsl"
             #include "BoxImmersionRipple.hlsl"
             #include "SurfaceInk.hlsl"
+            float PlasterGrain(float2 cell)
+            {
+                float3 p=frac(float3(cell.xyx)*float3(.1031,.1030,.0973));
+                p+=dot(p,p.yzx+33.33);
+                return frac((p.x+p.y)*p.z);
+            }
+            float PlasterVariation(float2 uv)
+            {
+                float2 cell=floor(uv);
+                float2 t=frac(uv);
+                t=t*t*(3-2*t);
+                float grain=lerp(lerp(PlasterGrain(cell),PlasterGrain(cell+float2(1,0)),t.x),
+                                 lerp(PlasterGrain(cell+float2(0,1)),PlasterGrain(cell+1),t.x),t.y);
+                float2 footprint=fwidth(uv);
+                return (grain-.5)*saturate(1-max(footprint.x,footprint.y));
+            }
             half3 MatteLighting(InputData lighting, SurfaceData surface)
             {
-                half3 color=UniversalFragmentPBR(lighting,surface).rgb;
+                half3 color;
+                if(_RoughPlaster>.5)
+                {
+                    float3 n=abs(lighting.normalWS);
+                    float3 pos=lighting.positionWS;
+                    float2 uv=n.y>max(n.x,n.z)?pos.xz:(n.x>n.z?pos.zy:pos.xy);
+                    surface.albedo*=1+.105*PlasterVariation(uv*2.6)+.07*PlasterVariation(uv*39);
+                    surface.specular=0;
+                    color=UniversalFragmentBlinnPhong(lighting,surface).rgb;
+                }
+                else color=UniversalFragmentPBR(lighting,surface).rgb;
                 float peak=max(color.r,max(color.g,color.b));
                 if(peak>.65)color*=(.65+.3*(1-exp(-(peak-.65)/.3)))/peak;
                 return color;
@@ -349,9 +383,8 @@ Shader "PuzzleApple/V5/World Surface"
                     ink=.7*SurfaceStroke(min(pixels.x,pixels.y),width);
                 }
                 if(_UseInkRoomBounds>.5 && _LongitudinalAxisWidth>0){
-                    float3 size=_InkRoomMax.xyz-_InkRoomMin.xyz;
                     float3 offset=input.positionWS-(_InkRoomMin.xyz+_InkRoomMax.xyz)*.5;
-                    float centreDistance=size.x>=size.z?offset.z:offset.x;
+                    float centreDistance=dot(offset,_SymmetryPlaneNormal.xyz);
                     float pixel=max(length(float2(ddx(centreDistance),ddy(centreDistance))),1e-6);
                     float halfWidth=max(1.5,.5*_LongitudinalAxisWidth/pixel);
                     float axisStroke=SurfaceStroke(abs(centreDistance)/pixel,halfWidth);
@@ -388,7 +421,8 @@ Shader "PuzzleApple/V5/World Surface"
                 if(_SurfaceMode==1&&!roomFace){
                     result.rgb*=pathLight;
                     if(_IsDoorLeaf<.5 && _PlayableFloor>.5 && (normalOS.y>.9 || _PlayableFloor>1.5)){
-                        float glow=FloorSentenceGlow(input.positionWS);
+                        int region=_FloorSentenceRegion>=0 ? (int)_FloorSentenceRegion : SentenceSpace(input.positionWS);
+                        float glow=FloorSentenceGlowInRegion(region);
                         if(roomWeight>0)glow=lerp(glow,FloorSentenceGlow(roomFloorSample),roomWeight);
                         result.rgb+=glow*lerp(1,_InkColor.rgb,ink);
                     }

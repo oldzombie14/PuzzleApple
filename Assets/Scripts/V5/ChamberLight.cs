@@ -187,6 +187,15 @@ namespace PuzzleApple.V5
                 return entry.playground.Lesson.WordAt(ray,collectionDistance,out emitter,out target);
             emitter = PickStar(ray, collectionDistance, out var hit);
             if(emitter)return "light";
+            var field = entry.playground && entry.playground.InChapter ? entry.playground.Field : null;
+            if (field && field.RayThroughFrame(ray, collectionDistance, out var mapped, out float remaining, out var other)
+                && (!hit.collider || collectionDistance - remaining < hit.distance))
+            {
+                if (!Physics.Raycast(mapped, out hit, remaining, ~0, QueryTriggerInteraction.Ignore)) return null;
+                target = hit.collider;
+                // The snapshot is taken from the live doorway in the player's current view.
+                return other.WordAt(hit, out _);
+            }
             target=hit.collider;
             if(!target)return null;
             if(entry.playground&&entry.playground.InChapter)return entry.playground.CurrentRoom.WordAt(hit,out emitter);
@@ -308,13 +317,17 @@ namespace PuzzleApple.V5
                 bool litFloor=false;
                 if(word=="floor"){
                     var space=entry.journey.PlayerSpace;
-                    if((space & PassageJourney.LightSpace.All)!=0){
+                    if(entry.playground && entry.playground.InLesson){
+                        var lesson=entry.playground.Lesson;
+                        space=lesson.lift.IsDeck(target)?PassageJourney.LightSpace.Starfield:ChapterLesson.LessonSpace;
+                    }else if((space & PassageJourney.LightSpace.All)!=0){
                         space=entry.journey.FloorSpace(target);
                         if(space==0)space=PassageJourney.LightSpace.Chamber;
                     }
                     litFloor=entry.sentenceRuntime.Emits(SentenceCapabilityCatalog.Default.floor,space);
                 }
-                bool litMirror = word=="mirror" && entry.sentenceRuntime.MirrorGlow(entry.journey.PlayerSpace)>0;
+                bool litMirror = word=="mirror" && entry.sentenceRuntime.MirrorGlow(
+                    entry.playground && entry.playground.InLesson?ChapterLesson.LessonSpace:entry.journey.PlayerSpace)>0;
                 if(litMirror && entry.playground.InChapter){
                     var mirrors=entry.playground.CurrentRoom.mirrors;
                     if(mirrors && mirrors.splitter && target.transform.IsChildOf(mirrors.splitter))litMirror=false;

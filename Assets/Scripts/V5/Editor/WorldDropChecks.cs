@@ -96,6 +96,14 @@ namespace PuzzleApple.V5.Editor
             var tilePoint=RectTransformUtility.WorldToScreenPoint(null,tile.TransformPoint(tile.rect.center));
             var canvas=tile.GetComponentInParent<Canvas>().rootCanvas.transform;
             var groundPoint=new Vector2(Screen.width*.72f,Screen.height*.17f);
+            var floorSurface=w.ground.GetComponent<Renderer>();
+            var originalMaterial=floorSurface.sharedMaterial;
+            var properties=new MaterialPropertyBlock();
+            Color FloorTint(){
+                floorSurface.GetPropertyBlock(properties);
+                return properties.HasColor("_BaseColor") ? properties.GetColor("_BaseColor") : floorSurface.sharedMaterial.GetColor("_BaseColor");
+            }
+            var originalTint=FloorTint();
             var library=board.Panel.GetComponent<WordLibrary>();
             mouse.MakeCurrent();InputSystem.QueueStateEvent(mouse,new MouseState{position=tilePoint});
             yield return new WaitForSecondsRealtime(.3f);
@@ -108,18 +116,16 @@ namespace PuzzleApple.V5.Editor
             board.MoveDrag(groundPoint);
             mouse.MakeCurrent();InputSystem.QueueStateEvent(mouse,new MouseState{position=groundPoint});
             yield return null;yield return new WaitForEndOfFrame();
-            var floorSurface=w.ground.GetComponent<Renderer>();
             float FloorEmission()=>floorSurface.sharedMaterial.GetColor("_EmissionColor").r;
-            var hatch=w.ground.transform.Find("Floor selection hatch").GetComponent<MeshRenderer>();
-            Check(hatch.enabled && hatch.sharedMaterial.shader.isSupported && FloorEmission()==0 &&
+            Check(FloorTint().grayscale>originalTint.grayscale && floorSurface.sharedMaterial==originalMaterial && FloorEmission()==0 &&
                 !w.FloorTarget.EmitsLight && PlayerLightUse.Remaining==4,"hover marks the ground without emitting light or spending energy");
             board.MoveDrag(tilePoint);InputSystem.QueueStateEvent(mouse,new MouseState{position=tilePoint});
             yield return null;yield return new WaitForEndOfFrame();
-            Check(!hatch.enabled && FloorEmission()==0,"moving off the target clears the selection");
+            Check(FloorTint()==originalTint && FloorEmission()==0,"moving off the target restores its base tint");
             board.MoveDrag(groundPoint);InputSystem.QueueStateEvent(mouse,new MouseState{position=groundPoint});
             yield return null;yield return new WaitForEndOfFrame();
             library.EndLibraryDrag(groundPoint);
-            Check(!hatch.enabled && FloorEmission()==0 && w.FloorTarget.Region==region &&
+            Check(FloorTint()==originalTint && FloorEmission()==0 && w.FloorTarget.Region==region &&
                 PlayerLightUse.Remaining==3 && field.PlayerCount==0,"drop clears selection and starts the fade from darkness");
             yield return ChargeDoorChecks.Wait(()=>FloorEmission()>.05f,"floor begins to brighten");
             Check(FloorEmission()<.85f,"floor passes through an intermediate brightness");

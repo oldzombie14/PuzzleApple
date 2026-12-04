@@ -79,11 +79,9 @@ namespace PuzzleApple.V5
             Stars=new GameObject("Ascent stars").AddComponent<AscentStars>();
             Stars.transform.SetParent(transform,false);
             Stars.Build(starMesh,starCount,stairWidth,StairStart,TopZ,baseY,journey);
-            rippleInk=new Material(starMesh.GetComponent<Renderer>().sharedMaterial);
-            rippleInk.SetVector("_CorridorAxis",Vector4.zero);
-            rippleInk.SetFloat("_FogInfluence",0);
-            rippleInk.SetColor("_EmissionColor",Color.black);
-            rippleInk.SetColor("_BaseColor",new Color(.08f,.08f,.08f,.72f));
+            // Draw solid strokes with the altar's black stars, after the stair's white veil.
+            rippleInk=new Material(Resources.Load<Shader>("V5/AltarParticles"));
+            rippleInk.SetFloat("_DiamondMask",0);
             for(int i=0;i<symbolRipples.Length;i++){
                 var ring=new GameObject("Altar ripple",typeof(LineRenderer)).GetComponent<LineRenderer>();
                 ring.transform.SetParent(transform,false);ring.transform.localPosition=Symbol.localPosition;
@@ -166,7 +164,7 @@ namespace PuzzleApple.V5
                     if(active && !ripple.enabled)particles.Scatter(p.view,i);
                     ripple.enabled=active;
                     ripple.transform.localScale=Vector3.one*Mathf.Lerp(.06f,1.35f,u);
-                    ripple.widthMultiplier=.028f*(1-Mathf.Clamp01(u));
+                    ripple.widthMultiplier=.028f*(1-Mathf.SmoothStep(0,1,Mathf.InverseLerp(.4f,1,u)));
                 }
                 // Retain the stair gain through ignition; only the white flash adds exposure.
                 volume.weight=0;daylight.weight=1;

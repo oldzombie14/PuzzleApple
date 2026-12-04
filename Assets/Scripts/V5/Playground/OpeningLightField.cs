@@ -18,6 +18,7 @@ namespace PuzzleApple.V5.Playground
         public RoomLightStyle indoorStyle;
         public IEnumerable<OpeningLight> ActiveLamps=>lamps;
         public int ActiveCount=>lamps.Count;
+        internal event System.Action<OpeningLight> LampAdded;
         public bool AnyEmitting=>lamps.Exists(lamp=>lamp && lamp.isActiveAndEnabled && lamp.EmitsLight);
         readonly List<OpeningLight> lamps=new List<OpeningLight>();
         WorldEntry owner;
@@ -48,17 +49,24 @@ namespace PuzzleApple.V5.Playground
                 lamp.GetComponent<LightMotion>().SetMoving(value);
             }
         }
+        internal static Material CreateRevealMaterial(Material source)
+        {
+            var material = new Material(source);
+            material.SetFloat("_Surface",1);
+            material.SetFloat("_SrcBlend",(float)BlendMode.SrcAlpha);
+            material.SetFloat("_DstBlend",(float)BlendMode.OneMinusSrcAlpha);
+            material.SetFloat("_ZWrite",0);
+            material.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+            material.DisableKeyword("_ALPHAPREMULTIPLY_ON");
+            material.SetOverrideTag("RenderType","Transparent");
+            material.renderQueue=(int)RenderQueue.Transparent;
+            return material;
+        }
         public OpeningLight Spawn(Vector3 position,float transferredScale=0,InstanceShape shape=InstanceShape.Cube,WorldDropRegion creator=null)
         {
             if(!stateSource||!stateSource.AppearanceMaterial || creator && (!owner || !owner.LightUnderstood || PlayerInstance.Remaining<=0))return null;
             if(!revealMaterial)
-            {
-                revealMaterial=new Material(stateSource.AppearanceMaterial);
-                revealMaterial.SetFloat("_Surface",1);revealMaterial.SetFloat("_SrcBlend",(float)BlendMode.SrcAlpha);
-                revealMaterial.SetFloat("_DstBlend",(float)BlendMode.OneMinusSrcAlpha);revealMaterial.SetFloat("_ZWrite",0);
-                revealMaterial.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");revealMaterial.DisableKeyword("_ALPHAPREMULTIPLY_ON");
-                revealMaterial.SetOverrideTag("RenderType","Transparent");revealMaterial.renderQueue=(int)RenderQueue.Transparent;
-            }
+                revealMaterial=CreateRevealMaterial(stateSource.AppearanceMaterial);
             // Created-lamp prefabs start inactive so Awake sees the chosen appearance source.
             var lamp=Instantiate(LampPrefabs.Default.Created(shape), transform, false);
             var go=lamp.gameObject;
@@ -84,7 +92,9 @@ namespace PuzzleApple.V5.Playground
             if(creator && !go.AddComponent<PlayerInstance>().Bind(this,lamp,shape,creator)){
                 go.SetActive(false);Destroy(go);return null;
             }
-            lamps.Add(lamp);RegisterSentenceSubject(lamp);return lamp;
+            lamps.Add(lamp);RegisterSentenceSubject(lamp);
+            LampAdded?.Invoke(lamp);
+            return lamp;
         }
         void LateUpdate()
         {

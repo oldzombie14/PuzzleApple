@@ -1,5 +1,7 @@
 using UnityEngine;
 using UnityEngine.Rendering.Universal;
+using System.Collections.Generic;
+using PuzzleApple.V5.Playground;
 
 namespace PuzzleApple.V5
 {
@@ -12,6 +14,7 @@ namespace PuzzleApple.V5
         public SpriteRenderer sky, tree, ground;
         public Light2D groundFill;
         public PaintedSun sun;
+        public Sprite squareSun, diamondSun;
         [Min(0)] public float paperFill = .56f;
         [Tooltip("Horizon height measured from the bottom of the full sky sprite.")]
         [Range(0, 1)] public float horizonHeight = .228f;
@@ -21,7 +24,90 @@ namespace PuzzleApple.V5
         RenderTexture picture;
         MaterialPropertyBlock ink;
         static readonly int BaseMap = Shader.PropertyToID("_BaseMap");
-        static readonly int BaseColor = Shader.PropertyToID("_BaseColor");
+        sealed class LampImage
+        {
+            public PlayerInstance instance;
+            public OpeningLight lamp;
+            public SpriteRenderer sprite;
+            public Light2D glow;
+            public float reveal, brightness;
+        }
+        readonly List<LampImage> images = new List<LampImage>();
+
+        internal void AddLampImage(OpeningLight lamp)
+        {
+            var instance = lamp.GetComponent<PlayerInstance>();
+            var go = new GameObject("Painted " + instance.Shape);
+            go.SetActive(false);
+            go.layer = sun.gameObject.layer;
+            go.transform.SetParent(sun.transform.parent, false);
+            var sprite = go.AddComponent<SpriteRenderer>();
+            sprite.sprite = instance.Shape switch {
+                InstanceShape.Cube => squareSun,
+                InstanceShape.Octahedron => diamondSun,
+                _ => sun.disc.sprite
+            };
+            sprite.sharedMaterial = sun.disc.sharedMaterial;
+            sprite.sortingLayerID = ground.sortingLayerID;
+            sprite.sortingOrder = ground.sortingOrder + 1;
+            var glow = go.AddComponent<Light2D>();
+            glow.lightType = Light2D.LightType.Point;
+            glow.color = sun.sunlight.color;
+            glow.targetSortingLayers = sun.sunlight.targetSortingLayers;
+            glow.pointLightInnerRadius = sun.sunlight.pointLightInnerRadius;
+            glow.pointLightOuterRadius = sun.sunlight.pointLightOuterRadius;
+            images.Add(new LampImage { instance = instance, lamp = lamp, sprite = sprite, glow = glow });
+        }
+
+        internal void UpdateLampImages(GardenField garden, bool mirroring, bool inside)
+        {
+            var panel = canvas.transform;
+            var normal = room.gardenThreshold.forward;
+            var mid = room.roomFill.transform.TransformPoint(room.roomFill.interior.center);
+            float toPanel = Vector3.Dot(panel.position - mid, normal);
+            // A fixed viewpoint on the mirror plane gives the painted image a stable composition.
+            // Distance behind the living frame determines foreshortening and apparent diameter.
+            var eye = panel.position - normal * toPanel;
+            for (int i = images.Count - 1; i >= 0; i--)
+            {
+                var image = images[i];
+                bool exists = image.instance && !image.instance.Recovering;
+                bool wanted = exists && mirroring && image.lamp.EmitsLight;
+                image.reveal = inside ? 0 : room.mirrors.FadeLightImage(image.reveal, wanted);
+                if (!exists && image.reveal == 0)
+                {
+                    Destroy(image.sprite.gameObject);
+                    images.RemoveAt(i);
+                    continue;
+                }
+                bool visible = image.reveal > 0;
+                if (visible && exists)
+                {
+                    var ray = garden.ProjectGardenLamp(image.lamp.transform.position) - eye;
+                    float depth = Vector3.Dot(ray, normal);
+                    visible = depth > .001f;
+                    if (visible)
+                    {
+                        float factor = toPanel / depth;
+                        var onPanel = panel.InverseTransformPoint(eye + factor * ray);
+                        var pos = artCamera.ViewportToWorldPoint(new Vector3(.5f + onPanel.x, .5f + onPanel.y,
+                            artCamera.WorldToViewportPoint(sun.transform.position).z));
+                        var tr = image.sprite.transform;
+                        tr.position = pos;
+                        float height = OpeningLightField.CreatedDiameter * factor * 2 * artCamera.orthographicSize /
+                            panel.TransformVector(Vector3.up).magnitude;
+                        tr.localScale = Vector3.one * (height / (image.sprite.sprite.bounds.size.y *
+                            tr.parent.lossyScale.y * sun.visibleDiscFraction));
+                        image.brightness = image.lamp.Brightness * image.lamp.RevealAmount;
+                    }
+                }
+                image.sprite.gameObject.SetActive(visible);
+                if (!visible) continue;
+                float opacity = Mathf.SmoothStep(0, 1, image.reveal) * image.brightness;
+                image.sprite.color = new Color(1, 1, 1, opacity);
+                image.glow.intensity = sun.intensity * opacity;
+            }
+        }
 
         internal void Bind(ChapterRoom owner)
         {
@@ -33,7 +119,7 @@ namespace PuzzleApple.V5
             sun.Bind(owner, this);
         }
 
-        internal void GetSunArc(Vector2 start, out Rect arc, out float startAngle)
+        internal Rect GetSunBounds(Vector2 start, out Rect legacyArc, out float startAngle)
         {
             var plane = sun.transform.parent;
             Vector2 min = plane.InverseTransformPoint(artCamera.ViewportToWorldPoint(new Vector3(0, 0, artCamera.nearClipPlane)));
@@ -51,7 +137,9 @@ namespace PuzzleApple.V5
             float bottom = horizonY - (2 * sunDiametersBelowHorizon - 1) * radius.y;
             // Fit the parabola through the sun in the original painting.
             float rise = (start.y - bottom) / Mathf.Max(.001f, 1 - offset * offset);
-            arc = Rect.MinMaxRect(centreX - halfWidth, bottom, centreX + halfWidth, bottom + rise);
+            legacyArc = Rect.MinMaxRect(centreX - halfWidth, bottom, centreX + halfWidth, bottom + rise);
+            return Rect.MinMaxRect(min.x + radius.x, Mathf.Max(horizonY,min.y) + radius.y,
+                max.x - radius.x, max.y - radius.y);
         }
 
         void OnEnable() => PrepareCanvas();
@@ -80,9 +168,6 @@ namespace PuzzleApple.V5
             ink ??= new MaterialPropertyBlock();
             canvas.GetPropertyBlock(ink);
             ink.SetTexture(BaseMap, picture);
-            // Room fill is applied once, after the independent 2D lighting pass.
-            float level = room && room.roomFill ? Mathf.Lerp(.5f, 1, Mathf.Clamp01(room.roomFill.SurfaceFill.grayscale)) : 1;
-            ink.SetColor(BaseColor, new Color(level, level, level, 1));
             canvas.SetPropertyBlock(ink);
         }
 
@@ -110,6 +195,9 @@ namespace PuzzleApple.V5
             if (uv.x < 0 || uv.x > 1 || uv.y < 0 || uv.y > 1) return null;
             var point = artCamera.ViewportToWorldPoint(new Vector3(uv.x, uv.y, artCamera.nearClipPlane));
             if (OpaqueAt(tree, point)) return null;
+            foreach (var image in images)
+                if (image.sprite.gameObject.activeInHierarchy && image.sprite.color.a > 0 && OpaqueAt(image.sprite, point))
+                    return "light";
             if (OpaqueAt(ground, point)) return "floor";
             return sun.Lit && OpaqueAt(sun.disc, point) ? "light" : null;
         }

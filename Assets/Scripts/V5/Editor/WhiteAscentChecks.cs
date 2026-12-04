@@ -51,6 +51,8 @@ namespace PuzzleApple.V5.Editor
             Check(Quaternion.Angle(aim,p.view.rotation)<.2f,"altar keeps the player's aim");
             var rings=a.GetComponentsInChildren<LineRenderer>().Where(r=>r.name=="Altar ripple").ToArray();
             Check(rings.Length==2 && rings.All(r=>r.enabled && Vector3.Distance(r.transform.position,a.Symbol.position)<.01f),"both ripples expand from the symbol");
+            var veil=a.transform.Find("Fading lower world").GetComponent<Renderer>().sharedMaterial;
+            Check(rings.All(r=>r.sharedMaterial.renderQueue>veil.renderQueue),"the stair's white veil is drawn before both ripples");
             var particles=a.Symbol;
             Check(particles.Find("Rising motes").GetComponent<ParticleSystem>().particleCount>0,"white motes at ignition");
             Check(particles.Find("Ripple stars").GetComponent<ParticleSystem>().particleCount==16,"both rings release black stars");

@@ -76,6 +76,7 @@ namespace PuzzleApple.V5
         public float WorldExposure=>illumination?illumination.WorldExposure:0;
         public float FloorIllumination=>illumination?illumination.FloorIllumination:0;
         internal float FloorGlow(Space spaces)=>illumination?illumination.FloorGlow(spaces):0;
+        internal float FloorLightLevel(Space space)=>illumination?illumination.FloorLightLevel(space):0;
         internal float MirrorGlow(Space space)=>illumination?illumination.MirrorGlow(space):0;
 
         float runningTimeScale;

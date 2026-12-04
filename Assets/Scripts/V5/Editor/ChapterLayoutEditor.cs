@@ -55,7 +55,12 @@ namespace PuzzleApple.V5.Editor
                 float currentSill=Find(gallery,"Left wall below frame").GetComponent<Renderer>().bounds.max.y;
                 float targetBeforeScale=chapter.floor.bounds.max.y+settings.sillHeight*oldScale/settings.uniformScale;
                 float dy=targetBeforeScale-currentSill;
-                foreach(string n in new[]{"Living frame to ChapterII_Garden","Living frame to Vitruvian room","Vitruvian frame.001"})Find(gallery,n).position+=Vector3.up*dy;
+                foreach(string n in new[]{"Living frame to ChapterII_Garden","Living frame to Vitruvian room","Vitruvian frame.001",
+                    "Vitruvian frame","Vitruvian drawing","Vitruvian Gallery wall light","SavannaPainting"}){
+                    var mount=Find(gallery,n);
+                    mount.position+=Vector3.up*dy;
+                    if(PrefabUtility.IsPartOfPrefabInstance(mount))PrefabUtility.RecordPrefabInstancePropertyModifications(mount);
+                }
                 var nativeFrame=corridor.Find("frame.001");
                 float frameShift=chapter.gardenThreshold.position.y+.003723f*oldScale-nativeFrame.position.y;
                 nativeFrame.position+=Vector3.up*frameShift;
@@ -70,17 +75,22 @@ namespace PuzzleApple.V5.Editor
                 }
                 foreach(var scene in new[]{garden,vitruvian})foreach(var root in scene.GetRootGameObjects())root.transform.position+=Vector3.up*dy;
                 Physics.SyncTransforms();
-                float raise=targetBeforeScale-gardenRoom.floor.bounds.max.y;
+                float gardenSurface=targetBeforeScale-settings.gardenFloorDrop*oldScale/settings.uniformScale;
+                float raise=gardenSurface-gardenRoom.floor.bounds.max.y;
                 gardenRoom.floor.transform.position+=Vector3.up*raise;
+                var tree=Find(garden,"Garden Acacia");
+                tree.position+=Vector3.up*raise;
+                PrefabUtility.RecordPrefabInstancePropertyModifications(tree);
                 var fill=gardenRoom.roomFill;var bounds=fill.interior;
                 var minimum=bounds.min;minimum.y+=raise/oldScale;bounds.SetMinMax(minimum,bounds.max);fill.interior=bounds;
-                Y(gardenRoom.arrival,targetBeforeScale+.12f*oldScale);
+                Y(gardenRoom.arrival,gardenSurface+.12f*oldScale);
 
                 // Snapshot the objects belonging to the six metre arrival space.
                 var preserved=new[]{chapter.box.transform,chapter.arrival,chapter.mirrors.originals[0],chapter.boxFill.transform,Find(gallery,"Downward illumination")};
                 var positions=preserved.Select(t=>t.position).ToArray();
                 var scales=preserved.Select(t=>t.lossyScale).ToArray();
                 float oldCentre=chapter.arrival.position.x;
+                float oldFloor=chapter.floor.bounds.max.y;
                 float ratio=settings.uniformScale/oldScale;
                 var pivot=new Vector3(4000,0,0);
                 foreach(var scene in scenes)foreach(var root in scene.GetRootGameObjects()){
@@ -89,7 +99,7 @@ namespace PuzzleApple.V5.Editor
                 Physics.SyncTransforms();
                 float centre=chapter.floor.bounds.max.x-3.1f;
                 for(int i=0;i<preserved.Length;i++){
-                    var t=preserved[i];t.position=positions[i]+Vector3.right*(centre-oldCentre);
+                    var t=preserved[i];t.position=positions[i]+new Vector3(centre-oldCentre,chapter.floor.bounds.max.y-oldFloor,0);
                     var p=t.parent.lossyScale;t.localScale=new Vector3(scales[i].x/p.x,scales[i].y/p.y,scales[i].z/p.z);
                 }
                 chapter.box.foldHalfWidth=chapter.floor.bounds.extents.z-.12f;

@@ -213,14 +213,19 @@ namespace PuzzleApple.V5
             if(!gathering)gathering=gameObject.AddComponent<RoomLightGathering>();
             gathering.journey=this;
             lampCount=layout.DriftingLights.Length;
+            float totalLampIntensity=0;
             foreach(var motion in layout.DriftingLights){
                 var lamp=motion.GetComponent<LampBody>();
                 lamp.transform.localScale=Vector3.one*lamp.SampleDiameter();
-                lamp.glow.range=LightStyle.LampRange(LightStyle.LampIntensity(lamp.transform.localScale.x)*LampOutputScale);
+                float intensity=LightStyle.LampIntensity(lamp.transform.localScale.x);
+                totalLampIntensity+=intensity;
+                lamp.glow.range=LightStyle.LampRange(intensity*LampOutputScale);
                 motion.Initialize(this,gathering,lamps.Count,lamp);
                 lamps.Add(motion);
-                ChargePowerRequired+=motion.ChargePower*ReferenceLampCount/lampCount;
             }
+            foreach(var lamp in lamps)lamp.SetRelativeOutput(totalLampIntensity/lampCount);
+            var endMeter=EndingDoor.Meter;
+            ChargePowerRequired=Mathf.Max(0,endMeter.fullPoints-endMeter.basePoints-EndingDoor.GetComponent<DoorPowerSource>().CapacityFor(endMeter));
             if(!collideLamps)for(int a=0;a<lamps.Count;a++)for(int b=a+1;b<lamps.Count;b++)Physics.IgnoreCollision(lamps[a].GetComponent<SphereCollider>(),lamps[b].GetComponent<SphereCollider>());
             RefreshCollisionExclusions();
             if(movementObservation){
@@ -231,9 +236,9 @@ namespace PuzzleApple.V5
             firstStars.Bind(this,pathLength,opening.height,wallThickness,corridorMaterial,doorEdge,LightSpace.FirstPath);
             ApproachStars.Bind(this,RoomStart-ApproachOrigin,opening.height,wallThickness,approachMaterial,approachEdge,LightSpace.ApproachPath);
             secondStars.Bind(this,GarageStart-Tutorial.ExitZ,opening.height,RoomWallThickness,returnMaterial,returnEdge,LightSpace.ReturnPath);
-            GarageDoor.Bind(this,null,true);
-            GarageExitDoor.Bind(this,RailRoom,false);
-            EntranceDoor.Bind(this,null,false);
+            GarageDoor.Bind(this,true,false);
+            GarageExitDoor.Bind(this,false,true);
+            EntranceDoor.Bind(this,false,false);
             BoundaryChanged+=UpdateFirstFloorBlend;
             GarageExitDoor.BoundaryChanged+=UpdateApproachFloorBlend;
             EntranceDoor.BoundaryChanged+=UpdateApproachFloorBlend;
@@ -335,12 +340,12 @@ namespace PuzzleApple.V5
             public bool Lit => lit();
         }
         [System.Flags]
-        public enum LightSpace { Chamber=1, FirstPath=2, SphereRoom=4, ReturnPath=8, FarRoom=16, All=Chamber|FirstPath|SphereRoom|ReturnPath|FarRoom|Ascent|RailRoom|ApproachPath, Playground=32, Gallery=64, Garden=128, Vitruvian=256, Ascent=512, ChapterLesson=1024, RailRoom=2048, ApproachPath=4096 }
+        public enum LightSpace { Chamber=1, FirstPath=2, SphereRoom=4, ReturnPath=8, FarRoom=16, All=Chamber|FirstPath|SphereRoom|ReturnPath|FarRoom|Ascent|RailRoom|ApproachPath, Playground=32, Gallery=64, Garden=128, Vitruvian=256, Ascent=512, ChapterLesson=1024, RailRoom=2048, ApproachPath=4096, Starfield=8192 }
 
         public LightSpace PlayerSpace {
             get {
                 var playground=entry.playground;
-                if(playground && playground.InLesson)return LightSpace.ChapterLesson;
+                if(playground && playground.InLesson)return playground.Lesson.InStarfield?LightSpace.Starfield:LightSpace.ChapterLesson;
                 if(playground && playground.InChapter)return playground.CurrentRoom.Space;
                 if(playground && playground.IsOutside)return LightSpace.Playground;
                 if(!BeyondChamber || entry.portableClosure && entry.portableClosure.Isolated)return LightSpace.Chamber;
@@ -353,7 +358,7 @@ namespace PuzzleApple.V5
             }
         }
 
-        public LightSpace ChapterSpaces=>entry.playground && entry.playground.InLesson?LightSpace.ChapterLesson:
+        public LightSpace ChapterSpaces=>entry.playground && entry.playground.InLesson?ChapterLesson.Spaces:
             entry.playground && entry.playground.IsOutside?LightSpace.Playground:
             entry.playground && entry.playground.InChapter?LightSpace.Gallery|LightSpace.Garden|LightSpace.Vitruvian:LightSpace.All;
         public SentenceScopePool ScopePool { get; } = new SentenceScopePool();

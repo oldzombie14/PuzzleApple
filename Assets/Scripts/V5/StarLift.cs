@@ -3,11 +3,12 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Rendering;
 using PuzzleApple.V5.Cognition;
+using Space = PuzzleApple.V5.PassageJourney.LightSpace;
 
 namespace PuzzleApple.V5
 {
     [DefaultExecutionOrder(-100)]
-    public sealed class StarLift : MonoBehaviour
+    public sealed class StarLift : MonoBehaviour, IMirrorSentenceTarget, ISwitchableLight
     {
         [Min(6)] public float whiteLayerHeight=13;
         [Min(.5f)] public float starSpeed=1.7f, driftSpeed=1.9f;
@@ -44,6 +45,14 @@ namespace PuzzleApple.V5
         Transform constellation;
         MaterialPropertyBlock props;
         SentenceMotionOutput floorMotion;
+        SentenceStateOutput starLight;
+        float targetBrightness = 1;
+        public float Brightness { get; private set; } = 1;
+        bool ISwitchableLight.WouldChange(bool on) => Brightness != (on ? 1 : 0);
+        bool ISwitchableLight.Settling(bool on) => targetBrightness == (on ? 1 : 0) && Brightness != targetBrightness;
+        void ISwitchableLight.SetOn(bool on) => targetBrightness = on ? 1 : 0;
+        void ISwitchableLight.Hold() => targetBrightness = Brightness;
+        public bool MirrorWouldChange(CognitionSignal signal) => signal == CognitionSignal.FloorMirrorLight && Brightness > 0;
         Deck newest;
         float emptyTime, fallTime, trailEmission;
         StarGlowStyle starStyle;
@@ -61,9 +70,10 @@ namespace PuzzleApple.V5
             deckSize=new Vector3(rail.z,rail.y,rail.x);
             dock=new Vector3(transform.InverseTransformPoint(edge).x+e.journey.platformDockGap+deckSize.x*.5f,-deckSize.y*.5f,0);
             var c=SentenceCapabilityCatalog.Default;
-            floorMotion=SentenceMotionOutput.Bind(e.Entities,this,()=>ChapterLesson.LessonSpace,c.position,
-                m=>m==SentenceMotion.Floor,(m,g)=>lesson.Openness>0 || lesson.InStarfield);
-            floorMotion.BindIllumination(SentenceMotion.Floor,()=>e.sentenceRuntime.Emits(c.floor,ChapterLesson.LessonSpace));
+            starLight=SentenceSceneBindings.BindLight(e.Entities,this,this,()=>Space.Starfield,()=>Brightness);
+            floorMotion=SentenceMotionOutput.Bind(e.Entities,this,()=>Space.Starfield,c.position,
+                m=>m==SentenceMotion.Floor,(m,g)=>true);
+            floorMotion.BindIllumination(SentenceMotion.Floor,()=>e.sentenceRuntime.Emits(c.floor,Space.Starfield));
             solidPlatform=e.journey.whitePath;
             fadingPlatform=new Material(solidPlatform);
             fadingPlatform.SetFloat("_SrcBlend",(float)BlendMode.SrcAlpha);
@@ -260,7 +270,7 @@ namespace PuzzleApple.V5
                 if((offset-ray.direction*depth).sqrMagnitude>star.pickRadius*star.pickRadius)continue;
                 reach=depth;picked=star.body.GetComponent<Renderer>();
             }
-            return picked && lesson.StarBrightness>0;
+            return picked && Brightness>0;
         }
         void SpawnDeck(bool ready=false)
         {
@@ -280,6 +290,7 @@ namespace PuzzleApple.V5
             props.Clear();props.SetColor("_BaseColor",color);
             props.SetFloat("_CorridorPureWhite",1);
             props.SetFloat("_PlayableFloor",2);
+            props.SetFloat("_FloorSentenceRegion",IlluminationEffects.Index(Space.Starfield));
             props.SetFloat("_Dissolve",1-visibility);
             deck.surface.SetPropertyBlock(props);
         }
@@ -305,6 +316,9 @@ namespace PuzzleApple.V5
         }
         void Update()
         {
+            if(starLight!=null && Brightness!=targetBrightness)
+                Brightness=RoomLighting.AdvanceLevel(Brightness,targetBrightness,
+                    Time.unscaledDeltaTime/Mathf.Max(.01f,lesson.Field.stateSource.transitionDuration),starLight.FinishFraction);
             if(!lesson || !passage.InLesson || passage.Transitioning || passage.entry.Busy){
                 UpdateRideTrail(0);
                 return;
@@ -318,17 +332,17 @@ namespace PuzzleApple.V5
             }
             float arrival=lesson.InStarfield ? Mathf.InverseLerp(whiteLayerHeight-5,whiteLayerHeight,eyeHeight-player.view.localPosition.y) : 0;
             passage.Transitions.PreviewWhite(passage.entry,Mathf.SmoothStep(0,1,Mathf.InverseLerp(.32f,.99f,arrival)));
-            bool rise=lesson.Effect(CognitionSignal.FloorMirrorLight) && lesson.StarBrightness>0;
+            bool rise=passage.entry.sentenceRuntime.HasEffect(CognitionSignal.FloorMirrorLight,Space.Starfield) && Brightness>0;
             bool wander=floorMotion.HasMotion(SentenceMotion.Floor);
             // Closed geometry hides the sky but also prevents an playground floor command
             // from exhausting the dock before the charge door is first opened.
             if(lesson.Openness>0 || lesson.InStarfield)unlocked=true;
-            float lampLevel=lesson.StarBrightness*passage.entry.sentenceRuntime.LampBoost(ChapterLesson.LessonSpace);
+            float lampLevel=Brightness*passage.entry.sentenceRuntime.LampBoost(Space.Starfield);
             // Match the colour-space conversion of CorridorStars' MaterialPropertyBlock.SetColor.
             var emission=Color.white*(starStyle.emission*lampLevel);
             starMaterial.SetVector("_EmissionColor",QualitySettings.activeColorSpace==ColorSpace.Linear?emission.linear:emission);
             float brightness=trailEmission*lampLevel;
-            trailMaterial.SetColor("_BaseColor",new Color(brightness,brightness,brightness,lesson.StarBrightness));
+            trailMaterial.SetColor("_BaseColor",new Color(brightness,brightness,brightness,Brightness));
             foreach(var star in stars){
                 var p=star.body.localPosition;
                 p.y+=dt*star.speed;

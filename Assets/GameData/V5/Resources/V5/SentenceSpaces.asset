@@ -39,3 +39,5 @@ MonoBehaviour:
     space: {fileID: 11400000, guid: c21976aff5a34a0790e842705e0d49bc, type: 2}
   - legacy: 4096
     space: {fileID: 11400000, guid: 562ec75d1d74438f89eb2348c54b8b21, type: 2}
+  - legacy: 8192
+    space: {fileID: 11400000, guid: 93fc5c13e6db48ac866bd2f91245b9b6, type: 2}

@@ -20124,6 +20124,7 @@ GameObject:
   - component: {fileID: 3642382782222281868}
   - component: {fileID: 5195160535992482827}
   - component: {fileID: 8265386277031857363}
+  - component: {fileID: 7436000000000023}
   m_Layer: 29
   m_Name: Drifting light 4
   m_TagString: Untagged
@@ -21492,6 +21493,7 @@ GameObject:
   - component: {fileID: 1360596692080929321}
   - component: {fileID: 5119448333208589234}
   - component: {fileID: 6266881951246017721}
+  - component: {fileID: 7436000000000021}
   m_Layer: 29
   m_Name: Drifting light 3
   m_TagString: Untagged
@@ -24348,6 +24350,7 @@ GameObject:
   - component: {fileID: 5880874475521022843}
   - component: {fileID: 7917277216130077374}
   - component: {fileID: 6214003728735353419}
+  - component: {fileID: 7436000000000011}
   m_Layer: 29
   m_Name: Rail room landing
   m_TagString: Untagged
@@ -26424,6 +26427,7 @@ GameObject:
   - component: {fileID: 5583941928994304617}
   - component: {fileID: 1964860101080830104}
   - component: {fileID: 7066020611852142750}
+  - component: {fileID: 7436000000000022}
   m_Layer: 29
   m_Name: Drifting light 1
   m_TagString: Untagged
@@ -26709,6 +26713,7 @@ GameObject:
   - component: {fileID: 187478733911003380}
   - component: {fileID: 3999438532022400042}
   - component: {fileID: 2353185452609051297}
+  - component: {fileID: 7436000000000016}
   m_Layer: 29
   m_Name: Drifting light 8
   m_TagString: Untagged
@@ -29942,6 +29947,7 @@ GameObject:
   - component: {fileID: 9204460404837827110}
   - component: {fileID: 1319956917977445348}
   - component: {fileID: 1091073579705305680}
+  - component: {fileID: 7436000000000014}
   m_Layer: 29
   m_Name: Drifting light 5
   m_TagString: Untagged
@@ -30377,6 +30383,8 @@ GameObject:
   - component: {fileID: 1483138686548986767}
   - component: {fileID: 6045262995877949054}
   - component: {fileID: 451293050762327828}
+  - component: {fileID: 7436000000000003}
+  - component: {fileID: 7436000000000006}
   m_Layer: 0
   m_Name: Rail entrance lift
   m_TagString: Untagged
@@ -31651,6 +31659,7 @@ GameObject:
   - component: {fileID: 3934565445256600768}
   - component: {fileID: 2747461605278536192}
   - component: {fileID: 5037747980427569274}
+  - component: {fileID: 7436000000000019}
   m_Layer: 29
   m_Name: Drifting light 6
   m_TagString: Untagged
@@ -34338,6 +34347,8 @@ GameObject:
   - component: {fileID: 3990604409968917126}
   - component: {fileID: 7392508779633692041}
   - component: {fileID: 375908329794371979}
+  - component: {fileID: 7436000000000001}
+  - component: {fileID: 7436000000000002}
   m_Layer: 0
   m_Name: Ending charge door
   m_TagString: Untagged
@@ -36431,6 +36442,7 @@ GameObject:
   - component: {fileID: 6188169854265636314}
   - component: {fileID: 1920404563400711740}
   - component: {fileID: 1820802178601018811}
+  - component: {fileID: 7436000000000015}
   m_Layer: 29
   m_Name: Drifting light 0
   m_TagString: Untagged
@@ -37157,6 +37169,7 @@ GameObject:
   - component: {fileID: 7351152955077829976}
   - component: {fileID: 9191292597430075062}
   - component: {fileID: 7120008091704839301}
+  - component: {fileID: 7436000000000009}
   m_Layer: 29
   m_Name: Wall-mounted cube light
   m_TagString: Untagged
@@ -38174,6 +38187,7 @@ GameObject:
   - component: {fileID: 6335226737622105455}
   - component: {fileID: 5226854231190501993}
   - component: {fileID: 4099562060700127628}
+  - component: {fileID: 7436000000000018}
   m_Layer: 29
   m_Name: Drifting light 12
   m_TagString: Untagged
@@ -40383,6 +40397,7 @@ GameObject:
   - component: {fileID: 4752019983283843580}
   - component: {fileID: 3152872144961014600}
   - component: {fileID: 5990894026848564778}
+  - component: {fileID: 7436000000000020}
   m_Layer: 29
   m_Name: Drifting light 2
   m_TagString: Untagged
@@ -42520,6 +42535,7 @@ GameObject:
   - component: {fileID: 7240287486555547921}
   - component: {fileID: 2852524868080868862}
   - component: {fileID: 8889311406188101368}
+  - component: {fileID: 7436000000000025}
   m_Layer: 29
   m_Name: Drifting light 9
   m_TagString: Untagged
@@ -42639,6 +42655,7 @@ GameObject:
   - component: {fileID: 7951374574265987877}
   - component: {fileID: 8501366555375675546}
   - component: {fileID: 8644429384949169402}
+  - component: {fileID: 7436000000000024}
   m_Layer: 29
   m_Name: Drifting light 11
   m_TagString: Untagged
@@ -44613,6 +44630,7 @@ GameObject:
   - component: {fileID: 1948657031821038848}
   - component: {fileID: 3780210592950417156}
   - component: {fileID: 1961409701042951050}
+  - component: {fileID: 7436000000000010}
   m_Layer: 29
   m_Name: Room floor
   m_TagString: Untagged
@@ -46999,6 +47017,7 @@ GameObject:
   - component: {fileID: 3344062151874996522}
   - component: {fileID: 2802310176393103540}
   - component: {fileID: 2562532646383644540}
+  - component: {fileID: 7436000000000017}
   m_Layer: 29
   m_Name: Drifting light 10
   m_TagString: Untagged
@@ -47100,6 +47119,8 @@ GameObject:
   - component: {fileID: 3403461252649824240}
   - component: {fileID: 944070647745107620}
   - component: {fileID: 4214496612666077700}
+  - component: {fileID: 7436000000000004}
+  - component: {fileID: 7436000000000007}
   m_Layer: 0
   m_Name: Rail exit lift
   m_TagString: Untagged
@@ -47416,9 +47437,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::PuzzleApple.V5.ChargeDoor
   width: 3.6
   height: 3.8
-  chargeRate: 0.19
-  decayRate: 0.12
-  bonus: 1.5
   riseSeconds: 2.2
   lowerSeconds: 1.6
   warningSeconds: 0.4
@@ -47426,11 +47444,6 @@ MonoBehaviour:
   strainClip: {fileID: 0}
   slamClip: {fileID: 0}
   lesson: {fileID: 11400000, guid: cbacd8e7d5b91e34b9dcb27adba701c9, type: 2}
-  baseEnergy: 0.005
-  doorCapacity: 0.4
-  dockedCapacity: 0.595
-  passingCapacity: 0.1
-  incompleteLimit: 0.95
   passingRadius: 4
   doorEmission: 1.5
   colorFadeSeconds: 1.5
@@ -47571,6 +47584,8 @@ GameObject:
   - component: {fileID: 4994280154203282765}
   - component: {fileID: 2515738669268109158}
   - component: {fileID: 4997389178214559850}
+  - component: {fileID: 7436000000000005}
+  - component: {fileID: 7436000000000008}
   m_Layer: 0
   m_Name: Room 3 entrance lift
   m_TagString: Untagged
@@ -50271,6 +50286,7 @@ GameObject:
   - component: {fileID: 6567311132102622997}
   - component: {fileID: 6067543296446757494}
   - component: {fileID: 140353338495815713}
+  - component: {fileID: 7436000000000012}
   m_Layer: 29
   m_Name: Drifting light 13
   m_TagString: Untagged
@@ -50853,6 +50869,7 @@ GameObject:
   - component: {fileID: 8232735018239758972}
   - component: {fileID: 2301724179169651059}
   - component: {fileID: 623728447082084462}
+  - component: {fileID: 7436000000000013}
   m_Layer: 29
   m_Name: Drifting light 7
   m_TagString: Untagged
@@ -51460,6 +51477,400 @@ Light:
   m_LightUnit: 1
   m_LuxAtDistance: 1
   m_EnableSpotReflector: 1
+--- !u!114 &7436000000000001
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5038943104571139631}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a8e8528e69174f1a810cf8e1c4a22d4e, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::PuzzleApple.V5.DoorChargeMeter
+  fullPoints: 1
+  basePoints: 0.005
+--- !u!114 &7436000000000002
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5038943104571139631}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ea713e96cbf14aab92bfb8b154b70af8, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::PuzzleApple.V5.DoorPowerSource
+  connections:
+  - door: {fileID: 7436000000000001}
+    points: 0.4
+  brightness: 1
+--- !u!114 &7436000000000003
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4032722029382039221}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a8e8528e69174f1a810cf8e1c4a22d4e, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::PuzzleApple.V5.DoorChargeMeter
+  fullPoints: 1
+  basePoints: 0
+--- !u!114 &7436000000000004
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8459815916536415625}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a8e8528e69174f1a810cf8e1c4a22d4e, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::PuzzleApple.V5.DoorChargeMeter
+  fullPoints: 1
+  basePoints: 0
+--- !u!114 &7436000000000005
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8605592789829485641}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a8e8528e69174f1a810cf8e1c4a22d4e, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::PuzzleApple.V5.DoorChargeMeter
+  fullPoints: 1
+  basePoints: 0
+--- !u!114 &7436000000000006
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4032722029382039221}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ea713e96cbf14aab92bfb8b154b70af8, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::PuzzleApple.V5.DoorPowerSource
+  connections:
+  - door: {fileID: 7436000000000003}
+    points: 1
+  brightness: 1
+--- !u!114 &7436000000000007
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8459815916536415625}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ea713e96cbf14aab92bfb8b154b70af8, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::PuzzleApple.V5.DoorPowerSource
+  connections:
+  - door: {fileID: 7436000000000004}
+    points: 0.86
+  brightness: 1
+--- !u!114 &7436000000000008
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8605592789829485641}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ea713e96cbf14aab92bfb8b154b70af8, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::PuzzleApple.V5.DoorPowerSource
+  connections:
+  - door: {fileID: 7436000000000005}
+    points: 1
+  brightness: 1
+--- !u!114 &7436000000000009
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5830962547734247783}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ea713e96cbf14aab92bfb8b154b70af8, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::PuzzleApple.V5.DoorPowerSource
+  connections:
+  - door: {fileID: 7436000000000004}
+    points: 0.14
+  brightness: 0
+--- !u!114 &7436000000000010
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7806127267243216080}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ea713e96cbf14aab92bfb8b154b70af8, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::PuzzleApple.V5.DoorPowerSource
+  connections:
+  - door: {fileID: 7436000000000001}
+    points: 0.05
+  brightness: 0
+--- !u!114 &7436000000000011
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2330199317833160697}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ea713e96cbf14aab92bfb8b154b70af8, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::PuzzleApple.V5.DoorPowerSource
+  connections:
+  - door: {fileID: 7436000000000003}
+    points: 1
+  - door: {fileID: 7436000000000004}
+    points: 1
+  brightness: 0
+--- !u!114 &7436000000000012
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 9051196205304136353}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ea713e96cbf14aab92bfb8b154b70af8, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::PuzzleApple.V5.DoorPowerSource
+  connections:
+  - door: {fileID: 7436000000000001}
+    points: 0.0595
+  brightness: 0
+--- !u!114 &7436000000000013
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 9192221562820848447}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ea713e96cbf14aab92bfb8b154b70af8, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::PuzzleApple.V5.DoorPowerSource
+  connections:
+  - door: {fileID: 7436000000000001}
+    points: 0.0595
+  brightness: 0
+--- !u!114 &7436000000000014
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3944131678306558334}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ea713e96cbf14aab92bfb8b154b70af8, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::PuzzleApple.V5.DoorPowerSource
+  connections:
+  - door: {fileID: 7436000000000001}
+    points: 0.0595
+  brightness: 0
+--- !u!114 &7436000000000015
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5641191592357974588}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ea713e96cbf14aab92bfb8b154b70af8, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::PuzzleApple.V5.DoorPowerSource
+  connections:
+  - door: {fileID: 7436000000000001}
+    points: 0.0595
+  brightness: 0
+--- !u!114 &7436000000000016
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3011914429072746234}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ea713e96cbf14aab92bfb8b154b70af8, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::PuzzleApple.V5.DoorPowerSource
+  connections:
+  - door: {fileID: 7436000000000001}
+    points: 0.0595
+  brightness: 0
+--- !u!114 &7436000000000017
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8432728990925134822}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ea713e96cbf14aab92bfb8b154b70af8, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::PuzzleApple.V5.DoorPowerSource
+  connections:
+  - door: {fileID: 7436000000000001}
+    points: 0.0595
+  brightness: 0
+--- !u!114 &7436000000000018
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6091594146708181627}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ea713e96cbf14aab92bfb8b154b70af8, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::PuzzleApple.V5.DoorPowerSource
+  connections:
+  - door: {fileID: 7436000000000001}
+    points: 0.0595
+  brightness: 0
+--- !u!114 &7436000000000019
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4285390211724056420}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ea713e96cbf14aab92bfb8b154b70af8, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::PuzzleApple.V5.DoorPowerSource
+  connections:
+  - door: {fileID: 7436000000000001}
+    points: 0.0595
+  brightness: 0
+--- !u!114 &7436000000000020
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6648092565420686341}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ea713e96cbf14aab92bfb8b154b70af8, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::PuzzleApple.V5.DoorPowerSource
+  connections:
+  - door: {fileID: 7436000000000001}
+    points: 0.0595
+  brightness: 0
+--- !u!114 &7436000000000021
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1616700858246137986}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ea713e96cbf14aab92bfb8b154b70af8, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::PuzzleApple.V5.DoorPowerSource
+  connections:
+  - door: {fileID: 7436000000000001}
+    points: 0.0595
+  brightness: 0
+--- !u!114 &7436000000000022
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2933121774666901776}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ea713e96cbf14aab92bfb8b154b70af8, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::PuzzleApple.V5.DoorPowerSource
+  connections:
+  - door: {fileID: 7436000000000001}
+    points: 0.0595
+  brightness: 0
+--- !u!114 &7436000000000023
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1151849672247166983}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ea713e96cbf14aab92bfb8b154b70af8, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::PuzzleApple.V5.DoorPowerSource
+  connections:
+  - door: {fileID: 7436000000000001}
+    points: 0.0595
+  brightness: 0
+--- !u!114 &7436000000000024
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7297190953063197807}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ea713e96cbf14aab92bfb8b154b70af8, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::PuzzleApple.V5.DoorPowerSource
+  connections:
+  - door: {fileID: 7436000000000001}
+    points: 0.0595
+  brightness: 0
+--- !u!114 &7436000000000025
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7271292112669042057}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ea713e96cbf14aab92bfb8b154b70af8, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::PuzzleApple.V5.DoorPowerSource
+  connections:
+  - door: {fileID: 7436000000000001}
+    points: 0.0595
+  brightness: 0
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0

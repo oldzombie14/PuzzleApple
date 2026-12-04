@@ -228,7 +228,7 @@ namespace PuzzleApple.V5
             }
             gapBeforeSnapshot.SetActive(snapshot.enabled);
             gapBeforeNote.SetActive(snapshot.enabled);
-            float exposure=selected=="door"?.76f:1f;
+            float exposure=1f;
             if(selected=="floor"||selected=="move")
             {
                 float lighting=SnapshotLighting();
@@ -246,7 +246,7 @@ namespace PuzzleApple.V5
         {
             if(!worldEntry)return 1;
             var playground=worldEntry.playground;
-            if(playground&&playground.InLesson)return playground.Lesson.StarBrightness;
+            if(playground&&playground.InLesson)return playground.Lesson.LocalBrightness;
             if(playground&&playground.InChapter)return playground.CurrentRoom.Brightness;
             if(playground&&playground.IsOutside)return playground.World.stateSource.Brightness;
             var journey=worldEntry.journey;

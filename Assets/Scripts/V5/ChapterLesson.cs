@@ -10,7 +10,7 @@ using Space = PuzzleApple.V5.PassageJourney.LightSpace;
 
 namespace PuzzleApple.V5
 {
-    public sealed class ChapterLesson : MonoBehaviour, ISwitchableLight, IMirrorSentenceTarget
+    public sealed class ChapterLesson : MonoBehaviour, ISwitchableLight, IMirrorSentenceTarget, IProgressBoundary
     {
         [Header("Charge door")]
         [Min(1)] public int threshold = 4;
@@ -18,7 +18,6 @@ namespace PuzzleApple.V5
         [Range(0,1)] public float sensingDepthFraction = .42f;
         [Min(6)] public float chamberSize=8.4f;
         internal float HalfSize=>chamberSize*.5f;
-        [Min(.1f)] public float chargeSeconds = 1.2f;
         [Range(0,1)] public float doorDiffuseFill = .85f;
         [Header("Lesson surfaces")]
         public Material panelMaterial, mirrorMaterial, mirrorFrameMaterial, doorSlabMaterial;
@@ -35,13 +34,19 @@ namespace PuzzleApple.V5
                 return p.x>HalfSize+ChargeDoor.WallHalfDepth || p.x< -HalfSize-.1f || Mathf.Abs(p.z)>HalfSize+.1f || p.y<-.3f || p.y>chamberSize;
             }
         }
-        public bool DoorLit => Effect(CognitionSignal.IlluminateDoor);
-        public float StarBrightness => source.Brightness;
+        public bool DoorLit => entry.sentenceRuntime.HasEffect(CognitionSignal.IlluminateDoor, Spaces);
+        public float StarBrightness => lift.Brightness;
+        public float LocalBrightness => InStarfield ? StarBrightness : source.Brightness;
         public bool TransferringMirror { get; private set; }
-        public int Energy { get; private set; }
-        public float Charge { get; private set; }
+        DoorChargeMeter meter;
+        public float Energy => meter ? meter.Supply : 0;
+        public float Charge => meter ? meter.Charge : 0;
         public float Openness { get; private set; }
+        public float BoundaryProgress => Openness;
+        public bool AllowsConnection => Openness > 0;
+        public event System.Action BoundaryChanged;
         public const Space LessonSpace = Space.ChapterLesson;
+        internal const Space Spaces = LessonSpace | Space.Starfield;
         WorldEntry entry;
         OpeningLight source;
         Transform room, anchor, doorway;
@@ -66,7 +71,7 @@ namespace PuzzleApple.V5
             public Light glow;
             public float opacity;
         }
-        internal bool Effect(CognitionSignal signal) => entry.sentenceRuntime.HasEffect(signal, LessonSpace);
+        bool Effect(CognitionSignal signal) => entry.sentenceRuntime.HasEffect(signal, LessonSpace);
         internal IEnumerator PrepareScenery(WorldEntry owner)
         {
             ink = new Material(Resources.Load<Shader>("V5/LessonInk"));
@@ -140,11 +145,13 @@ namespace PuzzleApple.V5
             var folding = room.gameObject.AddComponent<FoldingInterior>();
             folding.darkLevel=chapterOne.darkLevel;folding.coreBrightness=chapterOne.coreBrightness;
             folding.edgeWidthPixels=chapterOne.edgeWidthPixels;folding.closedLightingBlend=chapterOne.closedLightingBlend;
+            props.SetFloat("_BlackExterior",1);
             folding.surfaces=room.GetComponentsInChildren<Renderer>().Select(surface=>{
                 var p=surface.transform.localPosition;
                 Vector3 normal=p.y<0?Vector3.up:p.y>chamberSize?Vector3.down:Mathf.Abs(p.x)>HalfSize?
                     Vector3.left*Mathf.Sign(p.x):Vector3.back*Mathf.Sign(p.z);
                 surface.sharedMaterial=chapterOne.surfaces[0].renderer.sharedMaterial;
+                surface.SetPropertyBlock(props);
                 return new FoldingInterior.Surface{renderer=surface,inwardNormal=surface==wall?Vector3.back:normal,preserveMeshDepth=true};
             }).ToArray();
             folding.Apply();
@@ -184,6 +191,10 @@ namespace PuzzleApple.V5
             doorway.localRotation=Quaternion.Euler(0,90,0);
             doorAppearance=new ChargeDoorAppearance(doorway,entry.journey,"Charge door slab",entry.journey.LightStyle.LampIntensity(.25f),doorSlabMaterial);
             leaf=doorAppearance.Slab;
+            meter=doorway.gameObject.AddComponent<DoorChargeMeter>();
+            meter.fullPoints=threshold;
+            DoorPowerSource.Create(leaf,meter,doorPoints,()=>doorGlow);
+            DoorPowerSource.Create(Ground,meter,floorPoints,()=>entry.sentenceRuntime.FloorLightLevel(LessonSpace));
             doorAppearance.Draw(0,0,1,false);
             anchor=Child(room,"Lamp gathering point",new Vector3(HalfSize-.85f,1.45f,0));
             RoomLightBalance.Create(room,"Box diffuse fill",new Vector3(0,HalfSize,0),Vector3.one*chamberSize,entry.journey.LightStyle).reflectance=.1f;
@@ -224,16 +235,29 @@ namespace PuzzleApple.V5
             Field.ground=Ground;
             Field.observer=entry.player.view;
             Field.indoorStyle=entry.journey.LightStyle;
+            Field.LampAdded+=BindLampSupply;
             Field.Spawn(transform.TransformPoint(new Vector3(HalfSize-1.1f,DoorHeight+.45f,DoorWidth*.5f+.45f)),.42f);
         }
+        void BindLampSupply(OpeningLight lamp)
+        {
+            var instance=lamp.GetComponent<PlayerInstance>();
+            DoorPowerSource.Create(lamp,meter,instance ? createdLampPoints : lampPoints,
+                () => instance && instance.Recovering ? 0f : lamp.Brightness * lamp.RevealAmount,
+                door => InRange(lamp.transform.position) ? 1f : 0f);
+        }
+
         void BindEffects()
         {
             var registry=entry.Entities;
             var caps=SentenceCapabilityCatalog.Default;
+            var gate=doorway.gameObject.AddComponent<ProgressLock>();
+            var spaces=SentenceSpaceCatalog.Default;
+            gate.SetRegions(spaces.FromLegacy(Space.Starfield),spaces.FromLegacy(LessonSpace));
+            gate.BindBoundary(this);
             SentenceSceneBindings.BindMirrors(entry,originalMirror,this,()=>LessonSpace);
             source.LightOutput=SentenceSceneBindings.BindLight(registry,source,this,()=>LessonSpace,()=>source.Brightness);
             Field.BindSentenceOutput(entry,()=>LessonSpace,source.LightOutput);
-            SentenceEntity.Bind(registry,leaf,this,()=>LessonSpace).WithProperty(caps.door)
+            SentenceEntity.Bind(registry,leaf,leaf,()=>Spaces).WithProperty(caps.door)
                 .WithProperty(caps.light,()=>doorGlow>0);
             var motion=Field.gameObject.AddComponent<LightSentenceEffects>();
             motion.field=Field;motion.stateSource=source;motion.ground=Ground;motion.observer=entry.player.view;
@@ -247,7 +271,6 @@ namespace PuzzleApple.V5
         {
             CognitionSignal.MirrorCopy or CognitionSignal.MirrorMove=>true,
             CognitionSignal.MirrorLight=>Field.ActiveCount>0,
-            CognitionSignal.FloorMirrorLight=>Openness>0 || InStarfield,
             _=>false
         };
         public bool CollectMirror()
@@ -293,7 +316,11 @@ namespace PuzzleApple.V5
             glow.type=lamp.glow.type;
             glow.shadows=lamp.glow.shadows;
             glow.intensity=0;
-            return new Reflection{surface=surface,glow=glow};
+            var reflection=new Reflection{surface=surface,glow=glow};
+            DoorPowerSource.Create(surface,meter,reflectionPoints,
+                () => lamp && !(instance && instance.Recovering) ? lamp.Brightness * lamp.RevealAmount * reflection.opacity : 0f,
+                door => InRange(surface.transform.position) ? 1f : 0f);
+            return reflection;
         }
         internal void ReclaimPlacedReflections()
         {
@@ -330,7 +357,6 @@ namespace PuzzleApple.V5
                     image.localScale=lamp.transform.localScale;
                     reflection.glow.intensity=lamp.glow.enabled?lamp.glow.intensity*reflection.opacity:0;
                     reflection.glow.range=lamp.glow.range;
-                    if(wanted && lamp.EmitsLight && InRange(image.position))Energy+=reflectionPoints;
                 }else reflection.glow.intensity=0;
                 reflection.glow.enabled=reflection.glow.intensity>0;
                 if(visibility>=1){
@@ -355,11 +381,6 @@ namespace PuzzleApple.V5
             if(!entry || !entry.playground.InLesson)return;
             var dt=Time.deltaTime;
             MoveMirrors(dt);
-            Energy=(DoorLit?doorPoints:0)+(Effect(CognitionSignal.IlluminateFloor)?floorPoints:0);
-            foreach(var lamp in Field.ActiveLamps){
-                if(lamp.EmitsLight && InRange(lamp.transform.position))
-                    Energy+=lamp.TryGetComponent<PlayerInstance>(out _)?createdLampPoints:lampPoints;
-            }
             source.SetLampMultiplier(entry.sentenceRuntime.LampBoost(LessonSpace));
             UpdateReflections(dt);
             var emission = Color.white * (.72f + entry.sentenceRuntime.MirrorGlow(LessonSpace));
@@ -372,14 +393,16 @@ namespace PuzzleApple.V5
             // The frame and glass disappear together; the imported frame retains its approved finish.
             reflectedFrame.sharedMaterial=mirrorOpacity<1?fadingFrame:frameFinish;
             fadingFrame.SetFloat("_LessonVisibility",mirrorOpacity);
-            Charge=Mathf.MoveTowards(Charge,Mathf.Clamp01((float)Energy/threshold),dt/chargeSeconds);
             var journey=entry.journey;
             var style=journey.EndingDoor;
             doorGlow=ChargeDoor.FadeGlow(doorGlow,DoorLit,Time.unscaledDeltaTime);
-            doorAppearance.Draw(Charge,doorGlow,entry.sentenceRuntime.LampBoost(LessonSpace),Charge>=1 && Effect(CognitionSignal.IlluminateLight),
+            bool boosted=entry.sentenceRuntime.HasEffect(CognitionSignal.IlluminateLight,Spaces);
+            meter.Advance(dt,boosted);
+            var doorBoost=Mathf.Max(entry.sentenceRuntime.LampBoost(LessonSpace),entry.sentenceRuntime.LampBoost(Space.Starfield));
+            doorAppearance.Draw(Charge,doorGlow,doorBoost,meter.Full && boosted,
                 diffuseFill:doorDiffuseFill*source.Brightness);
             var feet=doorway.InverseTransformPoint(entry.player.transform.position);
-            bool open=Charge>=1 && PassageEntranceDoor.WithinSensor(feet,DoorWidth,DoorHeight,journey.sensorRange,journey.sensorRange);
+            bool open=meter.Full && PassageEntranceDoor.WithinSensor(feet,DoorWidth,DoorHeight,journey.sensorRange,journey.sensorRange);
             float next=Mathf.MoveTowards(Openness,open?1:0,dt/(open?style.riseSeconds:style.lowerSeconds));
             if(next==Openness)return;
             float rise=(DoorHeight+ChargeDoor.OpenClearance)*Mathf.SmoothStep(0,1,next);
@@ -388,6 +411,7 @@ namespace PuzzleApple.V5
                 Mathf.Abs(feet.x)<DoorWidth*.5f+player.radius && feet.y+player.height>rise && feet.y<DoorHeight)return;
             Openness=next;
             doorAppearance.SetRise(rise);
+            BoundaryChanged?.Invoke();
         }
         internal bool ReachedPortal(Ray ray,float reach) => mirrorPortal.Raycast(ray,out _,reach);
 

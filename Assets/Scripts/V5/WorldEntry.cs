@@ -11,6 +11,8 @@ using PuzzleApple.V5.Playground;
 
 namespace PuzzleApple.V5
 {
+    internal enum ChapterStart { ChapterI, Playground, ChapterII }
+
     public sealed class WorldEntry : MonoBehaviour
     {
         public WorldProgress Progress { get; } = new WorldProgress();
@@ -30,7 +32,7 @@ namespace PuzzleApple.V5
         [FormerlySerializedAs("introMusic")] public MusicTrack chapterOneMusic;
         public SessionAudio MusicPlayer { get; private set; }
         bool boxAllowsMusic;
-        static bool startInChapterII;
+        static ChapterStart requestedStart;
         [Min(0)] public float blackFadeDuration = .8f;
         [Min(0)] public float closedPauseDuration = .65f, dialogFadeDuration = .5f;
         public bool Entered { get; private set; }
@@ -114,10 +116,11 @@ namespace PuzzleApple.V5
             foreach(var id in new[]{"positive","negative","world"}) board.State.TryAcquireWord("entry."+id,board.Catalog.Word(id));
             Entered=true; Busy=false; player.enabled=true;
             board.Panel.InputBlocked=false;
-            if (startInChapterII)
+            var destination = requestedStart;
+            ResetChapterRequest();
+            if (destination != ChapterStart.ChapterI)
             {
-                startInChapterII = false;
-                StartCoroutine(playground.Transitions.Run(this, Color.black, 0, blackFadeDuration, StartChapterII()));
+                StartCoroutine(playground.Transitions.Run(this, Color.black, 0, blackFadeDuration, StartAtDestination(destination)));
             }
             else
             {
@@ -127,14 +130,14 @@ namespace PuzzleApple.V5
         }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void ResetChapterRequest() => startInChapterII = false;
+        static void ResetChapterRequest() => requestedStart = ChapterStart.ChapterI;
 
-        internal void RestartAtChapter(bool chapterII)
+        internal void RestartAtChapter(ChapterStart destination)
         {
             // Reload the session owner even when the active scene is an additive room.
             var load = SceneManager.LoadSceneAsync(gameObject.scene.path, LoadSceneMode.Single);
             if (load == null) return;
-            startInChapterII = chapterII;
+            requestedStart = destination;
             Busy = true;
             board.CancelDrag();
             board.Panel.InputBlocked = true;
@@ -145,16 +148,25 @@ namespace PuzzleApple.V5
             blackBackground.gameObject.SetActive(true);
         }
 
-        IEnumerator StartChapterII()
+        IEnumerator StartAtDestination(ChapterStart destination)
         {
             room.SetFullyOpen();
             yield return journey.Ascent.ArrivePlayground();
             if (!playground.IsOutside) yield break;
             UnderstandLight();
-            foreach (var id in new[] { "move", "floor", "door", "mirror" })
-                board.State.TryAcquireWord("chapter-select." + id, board.Catalog.Word(id));
             boxAllowsMusic = true;
-            yield return playground.EnterLesson(Quaternion.identity);
+            if (destination == ChapterStart.Playground)
+            {
+                foreach (var word in board.Catalog.Words)
+                    if (!board.State.Knows(word.Id))
+                        board.State.TryAcquireWord("chapter-select." + word.Id, word);
+            }
+            else
+            {
+                foreach (var id in new[] { "move", "floor", "door", "mirror" })
+                    board.State.TryAcquireWord("chapter-select." + id, board.Catalog.Word(id));
+                yield return playground.EnterLesson(Quaternion.identity);
+            }
             PlayAreaMusic();
         }
         IEnumerator RevealWorld()

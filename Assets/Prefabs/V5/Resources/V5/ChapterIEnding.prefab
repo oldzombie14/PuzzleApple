@@ -69,6 +69,8 @@ GameObject:
   - component: {fileID: 3056825681164535151}
   - component: {fileID: 3928870085767899125}
   - component: {fileID: 2287008111605134044}
+  - component: {fileID: 7436000000000001}
+  - component: {fileID: 7436000000000002}
   m_Layer: 0
   m_Name: ChapterIEnding
   m_TagString: Untagged
@@ -106,9 +108,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::PuzzleApple.V5.ChargeDoor
   width: 3.6
   height: 3.8
-  chargeRate: 0.19
-  decayRate: 0.12
-  bonus: 1.5
   riseSeconds: 2.2
   lowerSeconds: 1.6
   warningSeconds: 0.4
@@ -116,11 +115,6 @@ MonoBehaviour:
   strainClip: {fileID: 0}
   slamClip: {fileID: 0}
   lesson: {fileID: 11400000, guid: cbacd8e7d5b91e34b9dcb27adba701c9, type: 2}
-  baseEnergy: 0.005
-  doorCapacity: 0.4
-  dockedCapacity: 0.595
-  passingCapacity: 0.1
-  incompleteLimit: 0.95
   passingRadius: 4
   doorEmission: 1.5
   colorFadeSeconds: 1.5
@@ -144,3 +138,33 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 50e947a7c03295e4ebe6f0c1b2474261, type: 2}
   boundarySource: {fileID: 3928870085767899125}
   passableProgress: 0.5
+--- !u!114 &7436000000000001
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6932904452128332600}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a8e8528e69174f1a810cf8e1c4a22d4e, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::PuzzleApple.V5.DoorChargeMeter
+  fullPoints: 1
+  basePoints: 0.005
+--- !u!114 &7436000000000002
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6932904452128332600}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ea713e96cbf14aab92bfb8b154b70af8, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::PuzzleApple.V5.DoorPowerSource
+  connections:
+  - door: {fileID: 7436000000000001}
+    points: 0.4
+  brightness: 1

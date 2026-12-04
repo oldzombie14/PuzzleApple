@@ -8,13 +8,9 @@ namespace PuzzleApple.V5
     public sealed class ChargeDoor : IlluminatedChargeDoor, IProgressBoundary, ISentenceOutputState<ChargeDoor.LiftState>
     {
         [Min(.1f)] public float width=3.6f,height=3.8f;
-        [Min(.01f)] public float chargeRate=.19f,decayRate=.12f,bonus=1.5f;
         [Min(.1f)] public float riseSeconds=2.2f,lowerSeconds=1.6f,warningSeconds=.4f,fallSeconds=.5f;
         public AudioClip strainClip,slamClip;
         public ObservationLesson lesson;
-        [Header("Energy sources")]
-        [Range(0,1)] public float baseEnergy=.005f,doorCapacity=.4f,dockedCapacity=.595f,passingCapacity=.1f,floorCapacity=.05f;
-        [Range(0,1)] public float incompleteLimit=.95f;
         [Min(.1f)] public float passingRadius=4,doorEmission=1.5f,colorFadeSeconds=1.5f;
         [Min(0)] public float railGap=.22f;
         public Color fullWarmColor=new Color(1,.90f,.85f);
@@ -28,13 +24,11 @@ namespace PuzzleApple.V5
         public float BoundaryProgress => Lift;
         public bool AllowsConnection => Lift > 0;
         public event System.Action BoundaryChanged;
-        public float TotalEnergy {get;private set;}
-        public float DoorEnergy=>doorEnergy;
-        public float DockedEnergy=>dockedEnergy;
-        public float PassingEnergy=>passingEnergy;
+        public float TotalEnergy => Meter ? Meter.Charge : 0f;
+        public DoorChargeMeter Meter { get; private set; }
         public float Warmth=>appearance?.Warmth ?? 0;
         public float PassingHint=>Mathf.Max(proximityHint[0],Mathf.Max(proximityHint[1],proximityHint[2]));
-        public bool Charged=>TotalEnergy>=.99999f;
+        public bool Charged=>Meter && Meter.Full;
         public bool Falling=>travel.fallTime>=0;
         public bool Stunned {get;private set;}
         public float NicheBloomWeight(Transform eye) =>
@@ -46,7 +40,6 @@ namespace PuzzleApple.V5
             float facing=Mathf.SmoothStep(0,1,Mathf.InverseLerp(.1f,.75f,Vector3.Dot(eye.forward,toDoor.normalized)));
             return Mathf.Lerp(1,.12f,facing*Mathf.Lerp(.85f,1,near));
         }
-        float doorEnergy,dockedEnergy,passingEnergy,floorEnergy,fullLimit;
         readonly float[] proximityHint=new float[3];
         readonly float[] nextHint=new float[3];
         [SerializeField] Renderer passageFloor;
@@ -139,9 +132,11 @@ namespace PuzzleApple.V5
             gate=GetComponent<ProgressLock>();
             if(!lesson)lesson=Resources.Load<ObservationLesson>("V5/ChargeDoorLesson");
             // The world already supplies the lit door before its room joins the sentence scope.
-            doorEnergy=doorCapacity;
-            fullLimit=incompleteLimit;
-            TotalEnergy=Mathf.Clamp(baseEnergy+doorEnergy,baseEnergy,fullLimit);
+            Meter = GetComponent<DoorChargeMeter>();
+            GetComponent<DoorPowerSource>().Track(() => DoorGlow);
+            layout.farFloor.GetComponent<DoorPowerSource>().Track(() => owner.entry.sentenceRuntime
+                ? owner.entry.sentenceRuntime.FloorLightLevel(PassageJourney.LightSpace.FarRoom) : 0f);
+            Meter.StartSettled();
             audioSource=GetComponent<AudioSource>();
             appearance=new ChargeDoorAppearance(transform,owner,"Charge door slab",owner.LightStyle.LampIntensity(.25f),parts:GetComponent<ChargeDoorParts>());
             Leaf=appearance.Slab.transform;
@@ -228,34 +223,17 @@ namespace PuzzleApple.V5
             }
             return distance;
         }
+        internal void HintPassingLight(int nearest, float influence)
+        {
+            nextHint[nearest] = Mathf.Max(nextHint[nearest], influence);
+        }
+
         void Charge(float dt){
-            var runtime=journey.entry.sentenceRuntime;
-            const PassageJourney.LightSpace room=PassageJourney.LightSpace.FarRoom;
-            bool held=LightHeld;
             if(!InSentenceRegion)return;
-            float gain=chargeRate*(runtime.HasIntent(SentenceAction.Illuminate,SentenceCapabilityCatalog.Default.light,room)?bonus:1);
-            float dockedPower=0,passing=0;
-            System.Array.Clear(nextHint,0,nextHint.Length);
-            foreach(var lamp in journey.Lamps){
-                if(!lamp)continue;
-                if(lamp.Docked){if(lamp.AtChargeDoor)dockedPower+=lamp.ChargePower;continue;}
-                var p=transform.InverseTransformPoint(lamp.transform.position);
-                float distance=DistanceToNearestRail(p,out int nearest);
-                float influence=Mathf.Clamp01(1-distance/passingRadius)*journey.Brightness;
-                passing+=influence;nextHint[nearest]=Mathf.Max(nextHint[nearest],influence);
-            }
-            float fraction=Mathf.Clamp01(dockedPower/Mathf.Max(.0001f,journey.ChargePowerRequired));
-            float dockTarget=dockedCapacity*fraction*journey.Brightness;
-            float passTarget=passingCapacity*Mathf.Clamp01(passing);
-            float Approach(float current,float target)=>Mathf.MoveTowards(current,target,dt*(target>current?gain:decayRate));
-            doorEnergy=Approach(doorEnergy,held?doorCapacity:0);
-            floorEnergy=Approach(floorEnergy,runtime.HasIntent(SentenceAction.Illuminate,SentenceCapabilityCatalog.Default.floor,room)?floorCapacity:0);
-            dockedEnergy=Approach(dockedEnergy,dockTarget);passingEnergy=Approach(passingEnergy,passTarget);
+            var runtime=journey.entry.sentenceRuntime;
+            Meter.Advance(dt,runtime.HasIntent(SentenceAction.Illuminate,SentenceCapabilityCatalog.Default.light,PassageJourney.LightSpace.FarRoom));
             for(int i=0;i<3;i++)proximityHint[i]=Mathf.MoveTowards(proximityHint[i],nextHint[i],dt/.8f);
-            bool full=held && fraction>=.99999f && journey.Brightness>=.999f;
-            // Lifting the incomplete cap must not reveal accumulated energy in a single frame.
-            fullLimit=Approach(fullLimit,full ? 1 : incompleteLimit);
-            TotalEnergy=Mathf.Clamp(baseEnergy+doorEnergy+dockedEnergy+passingEnergy+floorEnergy,baseEnergy,fullLimit);
+            System.Array.Clear(nextHint,0,nextHint.Length);
         }
         internal static float FadeGlow(float current,bool powered,float dt) =>
             Mathf.MoveTowards(current,powered ? 1 : 0,dt/.8f);

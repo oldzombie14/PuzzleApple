@@ -18,7 +18,7 @@ namespace PuzzleApple.V5.Editor
             yield return Wait(()=>e.room.Opened&&!e.Busy,"open ChapterOne");
             var j=e.journey; var p=e.player; var b=e.board;
             var ending=j.EndingDoor;
-            float settled=ending.baseEnergy+ending.doorCapacity;
+            float settled=ending.Meter.basePoints+ending.GetComponent<DoorPowerSource>().PointsFor(ending.Meter);
             Check(Mathf.Approximately(ending.TotalEnergy,settled),"the ending door is supplied before first connection");
             b.Panel.SetOpen(false); e.sentenceRuntime.presentation.enabledShots=false;
             Check(j.SentenceScope()==Space.Chamber,"start in chamber only");
@@ -116,7 +116,7 @@ namespace PuzzleApple.V5.Editor
                 VitruvianChecks.Say(b,words); yield return null; yield return null;
                 Check(j.EntranceDoor.Progress==0 && j.EndingDoor.Lift==0,"manual sentence cannot drive a sensor lift");
             }
-            Check(ending.DoorEnergy==ending.doorCapacity && ending.DoorGlow==1 && Mathf.Approximately(ending.TotalEnergy,settled),
+            Check(ending.DoorGlow==1 && Mathf.Approximately(ending.TotalEnergy,settled),
                 "entering Room4 does not restart charging");
             p.Teleport(farBank,j.Root.rotation);
             yield return Wait(()=>j.SentenceScope()==Space.RailRoom,"return to isolated Room3");
@@ -126,12 +126,12 @@ namespace PuzzleApple.V5.Editor
             Check(ending.LightHeld && ending.DoorGlow==1 && ending.TotalEnergy==charge,"previously controlled ending door retains its supply outside the pool");
             p.Teleport(ending.RoomLanding,j.Root.rotation);
             yield return Wait(()=>!ending.LightHeld && ending.DoorGlow==0,"reconnected ending door receives current sentence state");
-            yield return Wait(()=>Mathf.Approximately(ending.TotalEnergy,ending.baseEnergy),"dark room drains to baseline");
+            yield return Wait(()=>Mathf.Approximately(ending.TotalEnergy,ending.Meter.basePoints),"dark room drains to baseline");
             var farFloor=VitruvianChecks.Say(b,"light","floor");
-            yield return Wait(()=>Mathf.Approximately(ending.TotalEnergy,ending.baseEnergy+ending.floorCapacity),"far floor adds its optional charge");
+            yield return Wait(()=>Mathf.Approximately(ending.TotalEnergy,ending.Meter.basePoints+.05f),"far floor adds its optional charge");
             Check(!ending.Charged && !ending.LightHeld && j.Brightness==0,"floor alone leaves the final door closed");
             b.State.ReturnToLibrary(farFloor.Id,0,true);
-            yield return Wait(()=>Mathf.Approximately(ending.TotalEnergy,ending.baseEnergy),"removing the far floor removes its charge");
+            yield return Wait(()=>Mathf.Approximately(ending.TotalEnergy,ending.Meter.basePoints),"removing the far floor removes its charge");
             Result="PASS: occupied approach, empty rail, onboard reversal, two-sided lesson, power loss, fixed respawn, local lamp, chained unlocks, closed scopes and manual door exclusion";
         }
     }

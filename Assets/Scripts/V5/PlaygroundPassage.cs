@@ -25,6 +25,7 @@ namespace PuzzleApple.V5
         public ChapterLesson Lesson => lessonRoom.Room;
         public ChapterRoom Chapter => galleryRoom.Room;
         public ChapterRoom Garden => gardenRoom.Room;
+        internal GardenField Field { get; private set; }
         public ChapterRoom Vitruvian => vitruvianRoom.Room;
         public bool InLesson { get; private set; }
         public bool InChapter { get; private set; }
@@ -348,7 +349,10 @@ namespace PuzzleApple.V5
                 yield return null;
                 Chapter.Bind(entry);
                 yield return null;
+                Field = Garden.GetComponent<GardenField>();
+                Field.Bind(Garden, Chapter, entry);
                 Garden.Bind(entry);
+                Field.BindPlacedLights(entry);
             }
             ReclaimPlacedInstances();
             lessonRoom.SetActive(false);
@@ -526,7 +530,9 @@ namespace PuzzleApple.V5
                 panel.InputBlocked=oldBlocked;player.SetPanelOpen(false);player.SuppressInteractionThisFrame();crossingPortal=false;
             }
         }
-        public Playground.OpeningLightField DropField=>InLesson?Lesson.Field:InChapter && CurrentRoom==Vitruvian?Vitruvian.puzzle.field:IsOutside?World.field:null;
+        public Playground.OpeningLightField DropField => InLesson ? Lesson.Field :
+            InChapter && CurrentRoom == Garden ? Field.Lamps :
+            InChapter && CurrentRoom == Vitruvian ? Vitruvian.puzzle.field : IsOutside ? World.field : null;
         public ShapePicker Picker {get;private set;}
         public WorldDropRegion DropRegion{
             get{
@@ -596,8 +602,8 @@ namespace PuzzleApple.V5
                     if(!World.TryPlaceLamp(ray,frustum,shape,region,Lesson.Field,Lesson.Ground))Picker.Failed(screen);
                     return;
                 }
-                if(InChapter && CurrentRoom==Vitruvian){
-                    if(!World.TryPlaceLamp(ray,frustum,shape,region,Vitruvian.puzzle.field,Vitruvian.floor))Picker.Failed(screen);
+                if(InChapter && DropField){
+                    if(!World.TryPlaceLamp(ray,frustum,shape,region,DropField,CurrentRoom.floor))Picker.Failed(screen);
                     return;
                 }
                 Debug.Log("World drop: Chapter II placement is not implemented.");

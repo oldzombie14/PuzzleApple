@@ -1,7 +1,7 @@
 #ifndef PUZZLE_APPLE_SENTENCE_GLOW
 #define PUZZLE_APPLE_SENTENCE_GLOW
 float4x4 _P5JourneyInverse;
-float4 _P5SpaceEnds, _P5GarageEnds, _P5GardenPlane, _P5VitruvianCentre, _P5VitruvianExtents, _P5RegionSentenceGlow[13];
+float4 _P5SpaceEnds, _P5GarageEnds, _P5GardenPlane, _P5VitruvianCentre, _P5VitruvianExtents, _P5SentenceGlowBySpace[14];
 float _P5ChapterMode, _P5AscentStart, _P5FloorGlowStrength;
 int SentenceSpace(float3 world)
 {
@@ -16,11 +16,12 @@ int SentenceSpace(float3 world)
 }
 float SurfaceLightBoost(float4 levels) { return 1 + .25*smoothstep(0,1,levels.w); }
 float DoorSentenceGlow(int region) {
-    float4 levels = _P5RegionSentenceGlow[region];
+    float4 levels = _P5SentenceGlowBySpace[region];
     return smoothstep(0,1,levels.y)*SurfaceLightBoost(levels);
 }
-float FloorSentenceGlow(float3 world) {
-    float4 levels = _P5RegionSentenceGlow[SentenceSpace(world)];
+float FloorSentenceGlowInRegion(int region) {
+    float4 levels = _P5SentenceGlowBySpace[region];
     return _P5FloorGlowStrength*smoothstep(0,1,levels.z)*SurfaceLightBoost(levels);
 }
+float FloorSentenceGlow(float3 world) { return FloorSentenceGlowInRegion(SentenceSpace(world)); }
 #endif

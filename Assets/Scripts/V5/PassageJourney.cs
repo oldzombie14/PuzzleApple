@@ -126,7 +126,7 @@ namespace PuzzleApple.V5
         readonly List<Collider> rails=new List<Collider>();
         public bool IsRail(Collider collider)=>rails.Contains(collider);
         public HandledDoor DarkEntrance { get; private set; }
-        public HandledDoor DarkExit { get; private set; }
+        public ProgressLock DarkExitLock { get; private set; }
         public HandledDoor TutorialDoor { get; private set; }
         public MoveTutorialRoom DarkRoom { get; private set; }
         public CorridorStars LessonStars { get; private set; }
@@ -206,12 +206,11 @@ namespace PuzzleApple.V5
             TutorialDoor=layout.whiteDoor;
             Door=TutorialDoor.Leaf;
             DarkEntrance=layout.darkEntrance;
-            DarkExit=layout.darkExit;
+            DarkExitLock=layout.darkExitLock;
             var lessonSurface = lessonFloor.GetComponent<Renderer>();
-            TutorialDoor.Bind(this, LightSpace.LessonPath | LightSpace.SphereRoom, lessonSurface, true);
-            DarkEntrance.Bind(this, LightSpace.FirstPath | LightSpace.DarkRoom, firstPathFloor.GetComponent<Renderer>(), true);
+            TutorialDoor.Bind(this, LightSpace.LessonPath | LightSpace.SphereRoom, lessonSurface);
+            DarkEntrance.Bind(this, LightSpace.FirstPath | LightSpace.DarkRoom, firstPathFloor.GetComponent<Renderer>());
             darkExitEdges=layout.darkExitEdges;
-            DarkExit.Bind(this, LightSpace.DarkRoom | LightSpace.LessonPath, lessonSurface, false);
             revealedExitWall=layout.darkExitWall.gameObject;
             revealedExitWall.SetActive(false);
             foreach (var rim in darkExitEdges) rim.enabled=false;
@@ -263,7 +262,6 @@ namespace PuzzleApple.V5
             GarageExitDoor.Bind(this,false,true);
             EntranceDoor.Bind(this,false,false);
             DarkEntrance.BoundaryChanged+=UpdateFirstFloorBlend;
-            DarkExit.BoundaryChanged+=UpdateLessonFloorBlend;
             TutorialDoor.BoundaryChanged+=UpdateLessonFloorBlend;
             UpdateLessonFloorBlend();
             GarageExitDoor.BoundaryChanged+=UpdateApproachFloorBlend;
@@ -275,17 +273,20 @@ namespace PuzzleApple.V5
         }
         internal float FirstPathLight=>corridorMaterial ? corridorMaterial.GetFloat("_CorridorLight") : 1;
         void UpdateFirstFloorBlend()=>SetFloorBlend(corridorMaterial,firstPathFloor,0,DarkEntrance.BoundaryProgress);
-        void UpdateLessonFloorBlend()=>SetFloorBlend(lessonMaterial,lessonFloor,DarkExit.BoundaryProgress,DoorProgress);
+        void UpdateLessonFloorBlend()=>SetFloorBlend(lessonMaterial,lessonFloor,darkExitFade,DoorProgress);
 
         internal void RevealDarkExit()
         {
-            if (DarkExit.Revealed) return;
-            // The closed door takes over collision while the original wall still covers its frame and hardware.
-            hiddenExitWall.GetComponent<Collider>().enabled=false;
+            if (darkExitCover) return;
             var wall=hiddenExitWall.GetComponent<Renderer>();
             darkExitCover=WallPassage.CreateApertureCover(wall);
             var t=wall.transform;
             var scale=t.localScale;
+            var blocker=hiddenExitWall.GetComponent<BoxCollider>();
+            var size=blocker.size;
+            // Only widen the fading mesh. The solid wall stays at its original depth until it disappears.
+            size.z*=scale.z/(scale.z+.5f);
+            blocker.size=size;
             scale.z+=.5f;
             t.localScale=scale;
             // Fade the whole old finish across the new wall, including any difference in their room lighting.
@@ -293,7 +294,6 @@ namespace PuzzleApple.V5
             darkExitCover.SetFloat("_PassageOpacity",1);
             revealedExitWall.SetActive(true);
             foreach (var rim in darkExitEdges) rim.enabled=true;
-            DarkExit.Reveal();
         }
 
         void AdvanceDarkExitReveal()
@@ -301,7 +301,11 @@ namespace PuzzleApple.V5
             if(!darkExitCover || darkExitFade>=1)return;
             darkExitFade=Mathf.Min(1,darkExitFade+ObservationTime.DeltaTime/Mathf.Max(.1f,darkExitRevealSeconds));
             darkExitCover.SetFloat("_PassageOpacity",1-Mathf.SmoothStep(0,1,darkExitFade));
-            if(darkExitFade>=1)hiddenExitWall.SetActive(false);
+            UpdateLessonFloorBlend();
+            if(darkExitFade>=1){
+                hiddenExitWall.SetActive(false);
+                DarkExitLock.Unlock();
+            }
         }
 
         void UpdateApproachFloorBlend()=>SetFloorBlend(approachMaterial,approachFloor,GarageExitDoor.BoundaryProgress,EntranceDoor.BoundaryProgress);
@@ -334,7 +338,7 @@ namespace PuzzleApple.V5
         {
             var player=entry.player.GetComponent<CharacterController>();
             foreach(var lamp in lamps)Physics.IgnoreCollision(lamp.GetComponent<SphereCollider>(),player,true);
-            foreach (var door in new[]{DarkEntrance, DarkExit, TutorialDoor}) if (door) door.RefreshCollision();
+            foreach (var door in new[]{DarkEntrance, TutorialDoor}) if (door) door.RefreshCollision();
         }
         public void OpenDoor()=>SetDoor(true);
         public void SetDoor(bool value)=>TutorialDoor.SetOpen(value);
@@ -516,7 +520,6 @@ namespace PuzzleApple.V5
             DoorwayLighting=BeyondChamber?Mathf.SmoothStep(0,1,Mathf.InverseLerp(GarageExit-RoomStart,2,viewDepth)):0;
             if(InApproach)DoorwayLighting*=EntranceDoor?Mathf.SmoothStep(0,1,EntranceDoor.Progress):0;
             DarkEntrance.Step();
-            DarkExit.Step();
             TutorialDoor.Step();
             if(LightTransitionEnabled)Brightness=RoomLighting.AdvanceLevel(Brightness,LightsOn?1:0,ObservationTime.DeltaTime/Mathf.Max(.01f,lightFadeDuration),FarLightOutput?.FinishFraction??0);ApplyLight();
             if(movementObservation)movementObservation.Available=InSecondRoom&&!entry.sentenceRuntime.MotionFrozen&&LampsMoving&&(!entry.portableClosure||!entry.portableClosure.Isolated);

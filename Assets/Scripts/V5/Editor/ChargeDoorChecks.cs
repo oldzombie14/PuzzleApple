@@ -103,12 +103,10 @@ namespace PuzzleApple.V5.Editor
             var j=e.journey;
             j.DarkEntrance.SetOpen(true);
             yield return Wait(()=>j.DarkEntrance.BoundaryProgress==1,"open dark room entrance");
-            if(!j.DarkExit.Revealed){
+            if(!j.DarkExitLock.Unlocked){
                 j.DarkRoom.SetOn(true);
-                yield return Wait(()=>j.DarkExit.Revealed,"reveal dark room exit");
+                yield return Wait(()=>j.DarkExitLock.Connected,"lighting the sphere opens the moving star passage");
             }
-            j.DarkExit.SetOpen(true);
-            yield return Wait(()=>j.DarkExit.BoundaryProgress==1,"open moving star passage");
         }
         public static IEnumerator OpenEnding(WorldEntry e){
             e.OpenWorld(-1);yield return Wait(()=>e.room.Opened&&!e.Busy,"unfold");

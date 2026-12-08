@@ -12,7 +12,7 @@ namespace PuzzleApple.V5
         RectTransform onTile, gameTile;
         DragPrompt prompt;
         Step step = Step.FirstDrag;
-        float remaining = 30f, settled;
+        float remaining = 10f, settled;
         CognitionState.Group on, game;
         int onIndex, gameIndex;
         Vector3 freePoint;
@@ -33,7 +33,7 @@ namespace PuzzleApple.V5
             if (step == Step.FirstDrag)
             {
                 step = Step.PlaceOn;
-                remaining = 60f;
+                remaining = 30f;
                 OnBoardChanged(CognitionChange.Add);
             }
             Hide();

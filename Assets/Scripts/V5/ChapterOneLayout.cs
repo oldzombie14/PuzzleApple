@@ -25,7 +25,8 @@ namespace PuzzleApple.V5
         public LampBody garageLamp, railEntranceLamp;
         public Collider[] garageFloors;
         public PassageEnclosure[] enclosures;
-        public HandledDoor whiteDoor, darkEntrance, darkExit;
+        public HandledDoor whiteDoor, darkEntrance;
+        public ProgressLock darkExitLock;
         public OuterRoomEdges darkShell;
         public RoomLightBalance darkFill;
         public Renderer darkEntranceWall, darkExitWall;

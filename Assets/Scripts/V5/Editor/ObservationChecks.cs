@@ -197,41 +197,48 @@ namespace PuzzleApple.V5.Editor
             yield return Until(() => CanAimAtStar(entry, j.Stars));
             var onDoor=VitruvianChecks.Say(b,"positive","door");
             yield return ChargeDoorChecks.Wait(()=>j.DarkEntrance.BoundaryProgress==1 && b.State.Find(onDoor.Id)==null,"first on door opens only dark room");
-            Check(!j.DarkExit.Revealed && j.DarkExit.MotionOutput==null && j.DoorProgress==0,"hidden exit excluded from door sentences");
+            Check(!j.DarkExitLock.Connected && j.DoorProgress==0,"first door command cannot reveal the passage");
             Check(j.WordAt(j.DarkEntrance.Leaf.GetComponent<Collider>(),1)=="door","first handled door exposes the door word");
             Check(!j.DarkRoom.AnyLit && j.DarkRoom.Fill.LightOutput==0 && j.DarkRoom.Sphere.position==j.DarkRoom.Fill.transform.position,"unlit sphere centered in room");
             player.Teleport(j.Root.TransformPoint(new Vector3(0,.08f,j.pathLength+3)),j.Root.rotation);
             yield return Until(()=>j.InDarkRoom);
+            var cover=j.GetComponentInChildren<ChapterOneLayout>().hiddenExitWall;
             var nearWall=j.Root.TransformPoint(new Vector3(0,1,j.DarkRoom.ExitZ-1));
-            Check(Physics.Raycast(nearWall,j.Root.forward,out var wall,2) && !wall.collider.GetComponentInParent<HandledDoor>(),
-                "unrevealed exit is a solid wall");
+            bool Blocked() => Physics.Raycast(nearWall,j.Root.forward,out var hit,2) && hit.collider.gameObject==cover;
+            Check(Blocked(),"unrevealed exit is a solid wall");
             var close=VitruvianChecks.Say(b,"negative","door");
             yield return ChargeDoorChecks.Wait(()=>j.DarkEntrance.BoundaryProgress==0 && b.State.Find(close.Id)==null,"isolate dark room");
             Check(j.SentenceScope()==PassageJourney.LightSpace.DarkRoom,"closed entrance isolates interior");
             var on=VitruvianChecks.Say(b,"positive","light");
-            var cover=j.GetComponentInChildren<ChapterOneLayout>().hiddenExitWall;
-            yield return ChargeDoorChecks.Wait(()=>j.DarkExit.Revealed,"start revealing the closed door");
             var fadingWall=cover.GetComponent<Renderer>().sharedMaterial;
+            yield return ChargeDoorChecks.Wait(()=>cover.GetComponent<Renderer>().sharedMaterial!=fadingWall,"full sphere starts the reveal");
+            fadingWall=cover.GetComponent<Renderer>().sharedMaterial;
             yield return ChargeDoorChecks.Wait(()=>cover.activeSelf && fadingWall.GetFloat("_PassageOpacity") is >0 and <1,"outgoing wall has intermediate opacity");
-            yield return ChargeDoorChecks.Wait(()=>!cover.activeSelf,"finish revealing the closed door");
-            yield return ChargeDoorChecks.Wait(()=>j.DarkExit.Revealed && b.State.Find(on.Id)==null,"lighting sphere reveals exit");
-            Check(j.DarkExit.BoundaryProgress==0 && j.DarkExit.MotionOutput!=null && j.DarkExit.Leaf.GetComponent<Collider>().enabled,"revealed closed door accepts commands");
+            Check(Blocked() && !j.DarkExitLock.Connected && j.SentenceScope()==PassageJourney.LightSpace.DarkRoom,
+                "the fading wall still blocks the player and sentence scope");
+            yield return ChargeDoorChecks.Wait(()=>j.DarkExitLock.Connected && b.State.Find(on.Id)==null,"reveal opens the passage without a door command");
+            var joined=PassageJourney.LightSpace.DarkRoom|PassageJourney.LightSpace.LessonPath;
+            Check(!cover.activeSelf && !Physics.Raycast(nearWall,j.Root.forward,2) && j.SentenceScope()==joined &&
+                j.DoorProgress==0,"only the star passage joins when the wall disappears");
             var off=VitruvianChecks.Say(b,"negative","light");
             yield return ChargeDoorChecks.Wait(()=>!j.DarkRoom.AnyLit && b.State.Find(off.Id)==null,"darken revealed room");
-            Check(j.DarkExit.Revealed && j.DarkExit.Leaf.GetComponent<Renderer>().enabled,"exit survives darkness");
+            Check(j.DarkExitLock.Connected && !cover.activeSelf && j.SentenceScope()==joined,"exit survives darkness");
+            var controller=player.GetComponent<CharacterController>();
+            player.Teleport(nearWall-j.Root.up*.92f,j.Root.rotation);
+            controller.Move(j.Root.forward*2);
+            Check(j.Root.InverseTransformPoint(player.transform.position).z>j.DarkRoom.ExitZ,"walk across the revealed threshold");
+            controller.Move(-j.Root.forward*2);
+            Check(j.Root.InverseTransformPoint(player.transform.position).z<j.DarkRoom.ExitZ,"walk back through the dark exit");
             var relight=VitruvianChecks.Say(b,"positive","light");
-            yield return ChargeDoorChecks.Wait(()=>!j.DarkRoom.WouldChange(true) && b.State.Find(relight.Id)==null,"relight isolated room");
-            var open=VitruvianChecks.Say(b,"positive","door");
-            yield return ChargeDoorChecks.Wait(()=>j.DarkExit.BoundaryProgress==1 && j.DarkEntrance.BoundaryProgress==1 && b.State.Find(open.Id)==null,"open both adjacent doors from dark room");
-            Check(j.DoorProgress==0 && (j.SentenceScope()&PassageJourney.LightSpace.SphereRoom)==0,"opening exit stops at next closed door");
+            yield return ChargeDoorChecks.Wait(()=>!j.DarkRoom.WouldChange(true) && b.State.Find(relight.Id)==null,"relight the joined room and passage");
+            // Reconnect the first corridor for the following motion check, keeping the Room2 door closed.
+            j.DarkEntrance.SetOpen(true);
+            yield return Until(()=>j.DarkEntrance.BoundaryProgress==1);
             float mid=(j.DarkRoom.ExitZ+j.TutorialStart)*.5f;
             player.Teleport(j.Root.TransformPoint(new Vector3(0,.08f,mid)),j.Root.rotation);
             yield return Until(()=>j.InLessonPath);
-            j.DarkExit.SetOpen(false);
-            yield return Until(()=>j.DarkExit.BoundaryProgress==0);
-            Check(j.SentenceScope()==PassageJourney.LightSpace.LessonPath,"closed exit isolates the second passage");
-            j.DarkExit.SetOpen(true);
-            yield return Until(()=>j.DarkExit.BoundaryProgress==1);
+            Check(j.DarkExitLock.Connected && !j.DarkExitLock.BoundarySource && j.DoorProgress==0 &&
+                (j.SentenceScope()&PassageJourney.LightSpace.SphereRoom)==0,"the Room2 entrance is still a separate closed boundary");
             for (float z=j.DarkRoom.ExitZ+.2f; z<j.TutorialStart-.15f; z+=.2f)
                 Check(Physics.Raycast(j.Root.TransformPoint(new Vector3(0,.5f,z)),Vector3.down,.8f),"continuous second walkway");
         }

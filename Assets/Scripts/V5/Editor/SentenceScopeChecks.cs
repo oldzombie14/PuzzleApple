@@ -30,7 +30,7 @@ namespace PuzzleApple.V5.Editor
             Check(!gather.Spoken && !b.State.JudgementLocked,"dark or occupied stars reserve no command region");
             var open=VitruvianChecks.Say(b,"positive","door");
             yield return Wait(()=>j.DarkEntrance.BoundaryProgress==1 && b.State.Find(open.Id)==null,"open only the previously reachable door");
-            Check(!j.DarkExit.Revealed && (j.SentenceScope()&Space.DarkRoom)!=0,"dark room reachable with exit still hidden");
+            Check(!j.DarkExitLock.Unlocked && (j.SentenceScope()&Space.DarkRoom)!=0,"dark room reachable with exit still hidden");
             Check(rt.HasEffect(CognitionSignal.LightMove,Space.DarkRoom),"existing sustained drift expands through the gate");
             b.State.ReturnToLibrary(drift.Id,0,true);
             j.DarkEntrance.SetOpen(false);yield return Wait(()=>j.DarkEntrance.BoundaryProgress==0,"close gate before retry");

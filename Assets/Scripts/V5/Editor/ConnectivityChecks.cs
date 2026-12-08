@@ -27,8 +27,8 @@ namespace PuzzleApple.V5.Editor
             yield return Wait(()=>j.DoorProgress==1 && b.State.Find(white.Id)==null,"manual white door opens");
             Check((ProgressLock.Accessible(Space.All)&Space.RailRoom)==0,"rail room remains locked");
             Check(j.GarageDoor.Energy==1 && j.GarageDoor.DoorGlow==1 && j.RailEntranceLamp.Brightness==1 &&
-                j.GarageExitDoor.Energy==0 && j.GarageExitDoor.DoorGlow==0 && j.RailRoom.Brightness==0,
-                "entrance lamp and door start full, exit starts completely dark");
+                Mathf.Approximately(j.GarageExitDoor.Energy,.86f) && j.GarageExitDoor.DoorGlow==1 && j.RailRoom.Brightness==0,
+                "entrance starts full, lit exit starts at 86 percent with its lamp off");
 
             var platform=j.Platform;
             p.Teleport(platform.transform.position+Vector3.up*.23f,j.Root.rotation);
@@ -55,17 +55,13 @@ namespace PuzzleApple.V5.Editor
                 Check(j.GarageDoor.Progress==0,"empty board never trips sensor");
             }
 
-            p.view.LookAt(j.GarageExitDoor.Leaf.position); p.AdoptCurrentView(); Cursor.lockState=CursorLockMode.Locked;
-            yield return null;
-            Check(e.chamberLight.TryCollect() && e.chamberLight.KnownFeedbackWord=="door" && !ending.LessonAcquired,
-                "dark exit gives only door before the lesson");
             var slab=j.GarageDoor.Leaf.GetComponent<Collider>();
             Check(j.WordAt(slab,12)=="door" && j.WordAt(slab,12.01f)==null,"door pickup extends to twelve metres");
-            p.view.LookAt(j.GarageDoor.Leaf.position); p.AdoptCurrentView();
+            p.view.LookAt(j.GarageDoor.Leaf.position); p.AdoptCurrentView(); Cursor.lockState=CursorLockMode.Locked;
             yield return null;
             Check(e.chamberLight.TryCollect(),"collect from the inner bank");
             yield return Wait(()=>j.EndingDoor.LessonAcquired && b.Panel.FullyOpen,"shared live light door sentence");
-            yield return Wait(()=>Mathf.Approximately(j.GarageExitDoor.Energy,.86f),"the collected sentence lights the exit");
+            Check(Mathf.Approximately(j.GarageExitDoor.Energy,.86f),"taking over the lit exit preserves its charge");
             Check(j.GarageDoor.Energy==1 && j.GarageExitDoor.Progress==0,"door light alone leaves the exit closed");
             b.Panel.SetOpen(false);
             yield return Wait(()=>p.CanInteractWithWorld,"resume aiming after the lesson");
@@ -78,6 +74,7 @@ namespace PuzzleApple.V5.Editor
             Check(j.GarageDoor.DoorGlow>0 && j.GarageDoor.Energy>0,"frame and charge pass through intermediate levels");
             yield return Wait(()=>Mathf.Approximately(j.GarageDoor.Energy,.14f) && j.GarageExitDoor.Energy==0,
                 "only the entrance keeps power from its own lit cube");
+            Check(e.chamberLight.TryCollect() && e.chamberLight.KnownFeedbackWord=="door","dark exit gives only door");
 
             Check(j.SentenceScope()==Space.RailRoom && j.EntranceDoor.Energy==1 && j.EntranceDoor.DoorGlow==1 &&
                 j.EndingDoor.DoorGlow==1,"dismantling in closed Room3 preserves the world-held Room4 lights and full entrance");

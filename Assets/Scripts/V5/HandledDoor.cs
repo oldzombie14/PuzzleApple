@@ -24,7 +24,7 @@ namespace PuzzleApple.V5
         public bool AllowsConnection => hinge.progress > 0;
         public event System.Action BoundaryChanged;
 
-        internal void Bind(PassageJourney owner, PassageJourney.LightSpace spaces, Renderer path, bool visible)
+        internal void Bind(PassageJourney owner, PassageJourney.LightSpace spaces, Renderer path)
         {
             journey = owner;
             Spaces = spaces;
@@ -55,21 +55,9 @@ namespace PuzzleApple.V5
                 block.SetVector("_HandledDoorRegions", indices);
                 surface.SetPropertyBlock(block);
             }
-            Show(visible);
-        }
-
-        internal void Reveal()
-        {
-            if (Revealed) return;
-            Show(true);
-            Register();
-        }
-
-        void Show(bool visible)
-        {
-            Revealed = visible;
-            foreach (var surface in GetComponentsInChildren<Renderer>(true)) surface.enabled = visible;
-            foreach (var collider in GetComponentsInChildren<Collider>(true)) collider.enabled = visible;
+            Revealed = true;
+            foreach (var surface in GetComponentsInChildren<Renderer>(true)) surface.enabled = true;
+            foreach (var collider in GetComponentsInChildren<Collider>(true)) collider.enabled = true;
         }
 
         internal void Register()

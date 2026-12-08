@@ -11,7 +11,7 @@ const areaDrafts = {
   FirstPath:['Chapter I','白门连接运动教学房。玩家可以观察通道星辰，习得 light 和移动例句。'],
   SphereRoom:['Chapter I','大球初始熄灭并挡住出口。观察小球的示范，再用已经习得的移动句接管。'],
   ReturnPath:['Chapter I','轨道平台连接运动教学房与车库。收集 floor 后可通过移动句驱动平台。'],
-  RailRoom:['Chapter I','轨道平台驶入车库，点亮壁灯后可从内门步行离开。'],
+  RailRoom:['Chapter I','乘轨道平台进入车库，从亮着的入口门学到 light door，给出口充满能量后步行离开。'],
   ApproachPath:['Chapter I','连接车库内门与飘灯房入口。'],
   ChapterLesson:['Chapter II','由 Playground 的画框抵达教学方盒，乘星空平台进入展廊。'],
   FarRoom:['Chapter I','飘灯房初始只有远端充能门发光。房间解锁后，灯体参与光与运动的交互。'],

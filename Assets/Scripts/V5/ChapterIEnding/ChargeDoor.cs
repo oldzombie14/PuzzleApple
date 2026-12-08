@@ -133,7 +133,7 @@ namespace PuzzleApple.V5
             if(!lesson)lesson=Resources.Load<ObservationLesson>("V5/ChargeDoorLesson");
             // The world already supplies the lit door before its room joins the sentence scope.
             Meter = GetComponent<DoorChargeMeter>();
-            GetComponent<DoorPowerSource>().Track(() => DoorGlow);
+            BindDoorLight();
             layout.farFloor.GetComponent<DoorPowerSource>().Track(() => owner.entry.sentenceRuntime
                 ? owner.entry.sentenceRuntime.FloorLightLevel(PassageJourney.LightSpace.FarRoom) : 0f);
             Meter.StartSettled();

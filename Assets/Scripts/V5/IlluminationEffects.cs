@@ -131,7 +131,7 @@ namespace PuzzleApple.V5
                 foreach(var entity in source.entry.Entities.QueryEntities(journey.SentenceRegion(),property)){
                     if(!(entity.Endpoint is IlluminatedChargeDoor door))continue;
                     door.InSentenceRegion=true;
-                    if(acquired)door.ReceiveDoorLight(source.HasIntent(SentenceAction.Illuminate,property,entity.ControlSpaces));
+                    door.ReceiveDoorLight(source.HasIntent(SentenceAction.Illuminate,property,entity.ControlSpaces),acquired);
                     connectedChargeDoors.Add(door);
                 }
             }

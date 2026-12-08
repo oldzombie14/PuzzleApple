@@ -65,6 +65,9 @@ namespace PuzzleApple.V5.Editor
                 PositionAtDoor(e,j.GarageExitDoor,-1);
             }
             finally { e.player.MovementLocked=movementLocked; }
+            yield return Wait(()=>j.InRailRoom,"stand inside the garage");
+            // Keep the shared pickup available to checks that first collect it in Room4.
+            var temporaryDoorLight = j.GarageExitDoor.LightHeld ? null : VitruvianChecks.Say(e.board,"light","door");
             bool chargingFromDark=j.RailRoom.Brightness==0;
             j.RailRoom.SetOn(true);
             if(chargingFromDark){
@@ -74,6 +77,7 @@ namespace PuzzleApple.V5.Editor
             yield return Wait(()=>j.GarageExitDoor.Progress==1,"lit bracket supplies exit lift");
             PositionAtDoor(e,j.EntranceDoor,-1);
             yield return Wait(()=>j.EntranceDoor.Progress==1,"approach opens room three");
+            if (temporaryDoorLight!=null) e.board.State.ReturnToLibrary(temporaryDoorLight.Id,0,true);
         }
         public static IEnumerator UnlockEntrance(WorldEntry e){
             yield return ReachRoomThree(e);

@@ -758,7 +758,7 @@
       "archived": false,
       "key": "c21976aff5a34a0790e842705e0d49bc",
       "name": "车库",
-      "description": "轨道平台驶入车库，点亮壁灯后可从内门步行离开。",
+      "description": "乘轨道平台进入车库，从亮着的入口门学到 light door，给出口充满能量后步行离开。",
       "source": {
         "key": "c21976aff5a34a0790e842705e0d49bc",
         "name": "RailRoom",

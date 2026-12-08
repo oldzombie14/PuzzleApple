@@ -191,7 +191,7 @@ namespace PuzzleApple.V5
             RailRoom=gameObject.AddComponent<RailChargeRoom>();
             RailRoom.Bind(this,layout);
             RailEntranceLamp=layout.railEntranceLamp.gameObject.AddComponent<BracketLamp>();
-            RailEntranceLamp.BindLamp(this,layout.railEntranceLamp,LightSpace.ReturnPath,true);
+            RailEntranceLamp.BindLamp(this,layout.railEntranceLamp);
             Platform=layout.platform;
             var track=layout.enclosures[1].transform;
             float trackStart=track.localPosition.z-track.localScale.z*.5f;
@@ -414,7 +414,7 @@ namespace PuzzleApple.V5
             if ((scope & LightSpace.LessonPath)!=0 && LessonStars) yield return LessonStars;
             if ((scope & LightSpace.SphereRoom)!=0 && Tutorial) yield return Tutorial;
             if ((scope & LightSpace.ReturnPath)!=0 && secondStars) yield return secondStars;
-            if ((scope & LightSpace.ReturnPath)!=0 && RailEntranceLamp) yield return RailEntranceLamp;
+            if ((scope & LightSpace.RailRoom)!=0 && RailEntranceLamp) yield return RailEntranceLamp;
             if ((scope & LightSpace.ApproachPath)!=0 && ApproachStars) yield return ApproachStars;
             if ((scope & LightSpace.RailRoom)!=0 && RailRoom) yield return RailRoom;
             if ((scope & LightSpace.FarRoom)!=0) yield return FarRoom;

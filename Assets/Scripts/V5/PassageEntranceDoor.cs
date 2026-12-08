@@ -50,7 +50,7 @@ namespace PuzzleApple.V5
             gate.BindBoundary(this);
             ControlSpaces = gate.BoundarySpaces;
             meter = GetComponent<DoorChargeMeter>();
-            GetComponent<DoorPowerSource>().Track(() => DoorGlow);
+            BindDoorLight();
             meter.StartSettled();
             appearance.Draw(Energy,DoorGlow,1,false);
         }

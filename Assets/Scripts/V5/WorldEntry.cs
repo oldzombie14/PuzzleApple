@@ -22,6 +22,7 @@ namespace PuzzleApple.V5
         public FoldingRoom room;
         public Button enterButton, exitButton, confirmButton, cancelButton;
         public Image blackBackground;
+        [SerializeField] ShaderVariantCollection openingLighting;
         public GameObject dialog;
         public SentenceFeedback feedback;
         public ChamberLight chamberLight;
@@ -113,20 +114,19 @@ namespace PuzzleApple.V5
         }
         public void EnterWorld()
         {
-            if(Entered)return;
+            if(Entered || Busy)return;
             foreach(var id in new[]{"positive","negative","world"}) board.State.TryAcquireWord("entry."+id,board.Catalog.Word(id));
-            Entered=true; Busy=false; player.enabled=true;
-            board.Panel.InputBlocked=false;
+            player.enabled=true;
             var destination = requestedStart;
             ResetChapterRequest();
             if (destination != ChapterStart.ChapterI)
             {
+                Entered=true;
+                board.Panel.InputBlocked=false;
                 StartCoroutine(playground.Transitions.Run(this, Color.black, 0, blackFadeDuration, StartAtDestination(destination)));
             }
             else
             {
-                board.Panel.SetOpen(true);
-                board.Panel.GetComponent<WordLibrary>().TeachFirstDrag();
                 StartCoroutine(RevealWorld());
             }
         }
@@ -173,13 +173,41 @@ namespace PuzzleApple.V5
         }
         IEnumerator RevealWorld()
         {
+            Busy=true;
+            board.Panel.InputBlocked=true;
+            board.Panel.SetOpen(true);
             blackBackground.transform.SetAsLastSibling();
             blackBackground.color=Color.black;
-            blackBackground.raycastTarget=false;
+            blackBackground.raycastTarget=true;
             blackBackground.gameObject.SetActive(true);
+            yield return null;
+
+            // First light-off switches both forward passes out of the soft-shadow variant.
+            // Present black before asking the driver to prepare those programs.
+            if (openingLighting && SystemInfo.graphicsDeviceType != UnityEngine.Rendering.GraphicsDeviceType.Null)
+            {
+                while (!openingLighting.isWarmedUp)
+                {
+                    bool finished;
+                    try { finished = openingLighting.WarmUpProgressively(1); }
+                    catch (System.Exception error)
+                    {
+                        Debug.LogException(error, this);
+                        break;
+                    }
+                    yield return null;
+                    if (finished) break;
+                }
+            }
+            // Keep the last compilation frame's elapsed time out of the fade and tutorial.
+            yield return null;
+            Entered=true;
+            Busy=false;
+            board.Panel.InputBlocked=false;
+            blackBackground.raycastTarget=false;
+            board.Panel.GetComponent<WordLibrary>().TeachFirstDrag();
             if(blackFadeDuration>0)
             {
-                yield return null;
                 for(float t=0;t<blackFadeDuration;t+=Time.unscaledDeltaTime)
                 {
                     if(Exiting)yield break;

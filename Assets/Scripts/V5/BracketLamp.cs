@@ -8,20 +8,24 @@ namespace PuzzleApple.V5
         Renderer cube;
         Light lamp;
         bool targetOn, changing;
+        float chargeLevel;
         MaterialPropertyBlock ink;
         internal SentenceStateOutput LightOutput;
         public float Brightness { get; private set; }
         public bool IsLit(Collider hit) => Brightness > 0 && hit && hit.transform == cube.transform;
         PassageJourney.LightSpace space;
-        internal void BindLamp(PassageJourney owner,LampBody fixture,PassageJourney.LightSpace location,bool lit)
+        internal void BindLamp(PassageJourney owner,LampBody fixture)
         {
             journey=owner;
-            space=location;
+            space=PassageJourney.LightSpace.RailRoom;
             ink=new MaterialPropertyBlock();
             cube=fixture.surface;
             lamp=fixture.glow;
-            targetOn=lit;
-            ApplyLevel(lit?1:0);
+            var power=fixture.GetComponent<DoorPowerSource>();
+            chargeLevel=power.Brightness;
+            targetOn=chargeLevel>0;
+            ApplyLevel(chargeLevel);
+            power.Track(() => chargeLevel);
         }
 
         void ApplyLevel(float level)
@@ -43,6 +47,8 @@ namespace PuzzleApple.V5
                 ObservationTime.DeltaTime / Mathf.Max(.01f, journey.lightFadeDuration), LightOutput?.FinishFraction ?? 0) : Brightness;
             ApplyLevel(next);
             if (!Settling(targetOn)) changing = false;
+            float available = Mathf.InverseLerp(.12f, 1f, Brightness);
+            chargeLevel = Mathf.MoveTowards(chargeLevel, available, Time.deltaTime / (journey.lightFadeDuration + .55f));
         }
         public bool WouldChange(bool on) => Settling(on);
         public bool Settling(bool on) => Brightness != (on ? 1 : 0);

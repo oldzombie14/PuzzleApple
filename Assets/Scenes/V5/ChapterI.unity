@@ -10150,6 +10150,7 @@ MonoBehaviour:
   confirmButton: {fileID: 1508375639}
   cancelButton: {fileID: 1210342333}
   blackBackground: {fileID: 2123365090}
+  openingLighting: {fileID: 20000000, guid: 8b0f12dbc92248fcac5c35c684a52bd4, type: 2}
   dialog: {fileID: 602867601}
   feedback: {fileID: 888804680}
   chamberLight: {fileID: 1885891466}
@@ -30987,7 +30988,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!1 &1802926496539827161
 GameObject:
   m_ObjectHideFlags: 0
@@ -32507,7 +32508,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &2209763178974961896
 Transform:
   m_ObjectHideFlags: 0
@@ -33733,7 +33734,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 0
+  m_IsActive: 1
 --- !u!23 &2496070803157737155
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -33834,7 +33835,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 0
+  m_IsActive: 1
 --- !u!114 &2515738669268109158
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -37828,7 +37829,7 @@ Light:
   serializedVersion: 12
   m_Type: 2
   m_Color: {r: 1, g: 1, b: 1, a: 1}
-  m_Intensity: 1.025
+  m_Intensity: 0
   m_Range: 6.074537
   m_SpotAngle: 30
   m_InnerSpotAngle: 21.80208
@@ -38732,7 +38733,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!135 &3934565445256600768
 SphereCollider:
   m_ObjectHideFlags: 0
@@ -39302,8 +39303,8 @@ Transform:
   m_GameObject: {fileID: 2514127711020301171}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -2.0475, y: 2.9242501, z: -0.15300001}
-  m_LocalScale: {x: 0.055, y: 2.1915, z: 1}
+  m_LocalPosition: {x: -2.0475, y: 2.01, z: -0.15300001}
+  m_LocalScale: {x: 0.055, y: 4.02, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 1917821973848169266}
@@ -41227,7 +41228,7 @@ Light:
   serializedVersion: 12
   m_Type: 2
   m_Color: {r: 1, g: 1, b: 1, a: 1}
-  m_Intensity: 1.025
+  m_Intensity: 0
   m_Range: 6.074537
   m_SpotAngle: 30
   m_InnerSpotAngle: 21.80208
@@ -41443,7 +41444,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!23 &4520411610155540790
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -43952,8 +43953,8 @@ Transform:
   m_GameObject: {fileID: 4609350695450340135}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 2.0475, y: 0.8533001, z: -0.15300001}
-  m_LocalScale: {x: 0.055, y: 1.7066002, z: 1}
+  m_LocalPosition: {x: 2.0475, y: 2.01, z: -0.15300001}
+  m_LocalScale: {x: 0.055, y: 4.02, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 1917821973848169266}
@@ -44016,8 +44017,8 @@ Transform:
   m_GameObject: {fileID: 1117203667677032378}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 2.0475, y: 0.8533001, z: -0.15300001}
-  m_LocalScale: {x: 0.055, y: 1.7066002, z: 1}
+  m_LocalPosition: {x: 2.0475, y: 2.01, z: -0.15300001}
+  m_LocalScale: {x: 0.055, y: 4.02, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 5184658123970700545}
@@ -45478,6 +45479,8 @@ Transform:
   - {fileID: 4636278719418318808}
   - {fileID: 8124546201397712498}
   - {fileID: 3602159457394689053}
+  - {fileID: 8140000100000000001}
+  - {fileID: 8140000100000000007}
   - {fileID: 1483138686548986767}
   - {fileID: 3403461252649824240}
   m_Father: {fileID: 4603164900738127406}
@@ -45915,7 +45918,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 0
+  m_IsActive: 1
 --- !u!23 &5820897223735457374
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -49136,8 +49139,8 @@ Transform:
   m_GameObject: {fileID: 2491975459432670727}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -2.0475, y: 2.9242501, z: -0.15300001}
-  m_LocalScale: {x: 0.055, y: 2.1915, z: 1}
+  m_LocalPosition: {x: -2.0475, y: 2.01, z: -0.15300001}
+  m_LocalScale: {x: 0.055, y: 4.02, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 5184658123970700545}
@@ -49401,7 +49404,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!33 &6718471520714334669
 MeshFilter:
   m_ObjectHideFlags: 0
@@ -53697,7 +53700,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &7904498397846704144
 Transform:
   m_ObjectHideFlags: 0
@@ -54653,13 +54656,13 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 8140000100000000000}
   serializedVersion: 2
-  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 0, y: 5, z: 63.38}
+  m_LocalRotation: {x: 0, y: 1, z: 0, w: 0}
+  m_LocalPosition: {x: 0, y: 5, z: 64.62}
   m_LocalScale: {x: 0.1, y: 0.4, z: 0.94}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 8785565749640862810}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_Father: {fileID: 5705365338098861394}
+  m_LocalEulerAnglesHint: {x: 0, y: 180, z: 0}
 --- !u!33 &8140000100000000002
 MeshFilter:
   m_ObjectHideFlags: 0
@@ -54772,6 +54775,7 @@ GameObject:
   - component: {fileID: 8140000100000000009}
   - component: {fileID: 8140000100000000010}
   - component: {fileID: 8140000100000000011}
+  - component: {fileID: 8140000100000000016}
   m_Layer: 29
   m_Name: Rail entrance cube light
   m_TagString: Untagged
@@ -54787,14 +54791,14 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 8140000100000000006}
   serializedVersion: 2
-  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 0, y: 4.49, z: 62.96}
+  m_LocalRotation: {x: 0, y: 1, z: 0, w: 0}
+  m_LocalPosition: {x: 0, y: 4.49, z: 65.04}
   m_LocalScale: {x: 0.62, y: 0.62, z: 0.62}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 8140000100000000013}
-  m_Father: {fileID: 8785565749640862810}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_Father: {fileID: 5705365338098861394}
+  m_LocalEulerAnglesHint: {x: 0, y: 180, z: 0}
 --- !u!33 &8140000100000000008
 MeshFilter:
   m_ObjectHideFlags: 0
@@ -55018,6 +55022,22 @@ MonoBehaviour:
   m_ShadowLayerMask: 1
   m_RenderingLayers: 1
   m_ShadowRenderingLayers: 1
+--- !u!114 &8140000100000000016
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8140000100000000006}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ea713e96cbf14aab92bfb8b154b70af8, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::PuzzleApple.V5.DoorPowerSource
+  connections:
+  - door: {fileID: 7436000000000003}
+    points: 0.14
+  brightness: 1
 --- !u!1 &8142622224509900550
 GameObject:
   m_ObjectHideFlags: 0
@@ -58284,9 +58304,7 @@ MonoBehaviour:
       value: {x: 0.25, y: -0.39361703, z: 0, w: 1}
     textures: []
   - surface: {fileID: 8140000100000000004}
-    scalars:
-    - name: _BracketWhiteInk
-      value: 1
+    scalars: []
     vectors:
     - name: _BracketNotch
       value: {x: 0.25, y: -0.39361703, z: 0, w: 1}
@@ -58658,7 +58676,7 @@ MonoBehaviour:
     - name: _EdgeWidth
       value: 0
     - name: _ChargeDoorEmission
-      value: 1.5
+      value: 0
     - name: _DoorDiffuseFill
       value: 0
     vectors: []
@@ -58975,8 +58993,6 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
-  - {fileID: 8140000100000000001}
-  - {fileID: 8140000100000000007}
   - {fileID: 939383141615597193}
   - {fileID: 3581832855020867146}
   - {fileID: 7643609511935464810}
@@ -59018,7 +59034,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 0
+  m_IsActive: 1
 --- !u!33 &8811868730197243536
 MeshFilter:
   m_ObjectHideFlags: 0
@@ -60730,7 +60746,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::PuzzleApple.V5.DoorPowerSource
   connections:
   - door: {fileID: 7436000000000003}
-    points: 1
+    points: 0.86
   brightness: 1
 --- !u!114 &7436000000000007
 MonoBehaviour:
@@ -60747,7 +60763,7 @@ MonoBehaviour:
   connections:
   - door: {fileID: 7436000000000004}
     points: 0.86
-  brightness: 1
+  brightness: 0
 --- !u!114 &7436000000000008
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -60810,9 +60826,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::PuzzleApple.V5.DoorPowerSource
   connections:
   - door: {fileID: 7436000000000003}
-    points: 1
+    points: 0.14
   - door: {fileID: 7436000000000004}
-    points: 1
+    points: 0.14
   brightness: 0
 --- !u!114 &7436000000000012
 MonoBehaviour:

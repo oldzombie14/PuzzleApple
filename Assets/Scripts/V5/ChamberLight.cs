@@ -256,7 +256,8 @@ namespace PuzzleApple.V5
             bool action=observer&&observer.Showing;
             hoverEye.gameObject.SetActive((target||action)&&!showingKnown);
             bool known = target ? entry.board.State.Knows(word) : action && observer.Known;
-            if (known && word=="door" && ChargeDoorAt(hit)) known=entry.journey.EndingDoor.LessonAcquired;
+            if (known && word=="door" && ChargeDoorAt(hit) is IlluminatedChargeDoor door && door.DoorGlow>0)
+                known=entry.journey.EndingDoor.LessonAcquired;
             var color=eyeColor;color.a*=known?knownEyeAlpha:1;hoverEye.color=color;
             if(reticle)reticle.SetActive(CanShowAim&&!target&&!action&&!showingKnown);
         }
@@ -293,11 +294,13 @@ namespace PuzzleApple.V5
             }
             else if(!held) {pointerGesture=false;pressedWord=null;}
         }
-        bool ChargeDoorAt(Collider hit)
+        IlluminatedChargeDoor ChargeDoorAt(Collider hit)
         {
             var journey=entry.journey;
-            return hit && journey && journey.EndingDoor &&
-                (hit.GetComponentInParent<PassageEntranceDoor>() || journey.EndingDoor.Owns(hit));
+            if (!hit || !journey || !journey.EndingDoor) return null;
+            var lift=hit.GetComponentInParent<PassageEntranceDoor>();
+            if (lift) return lift;
+            return journey.EndingDoor.Owns(hit) ? journey.EndingDoor : null;
         }
 
         public bool TryCollect()
@@ -315,10 +318,10 @@ namespace PuzzleApple.V5
                     litDoor=target.GetComponentInParent<Playground.ThresholdDoor>()==world.door && world.doors.appearance.SentenceLit;
                 }else if(entry.journey){
                     var j=entry.journey;
-                    if(ChargeDoorAt(target)){
-                        if(j.EndingDoor.TryCollectLesson())return true;
-                        var sensor=target.GetComponentInParent<PassageEntranceDoor>();
-                        litDoor=sensor ? sensor.DoorGlow>0 : j.EndingDoor.DoorGlow>0;
+                    var door=ChargeDoorAt(target);
+                    if(door){
+                        litDoor=door.DoorGlow>0;
+                        if(litDoor && j.EndingDoor.TryCollectLesson())return true;
                     }else{
                         litDoor=target.GetComponentInParent<HandledDoor>()?.MotionOutput?.EmitsLight==true;
                     }

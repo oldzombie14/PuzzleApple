@@ -13,18 +13,21 @@ namespace PuzzleApple.V5
             var registry = entry.Entities;
             var j = entry.journey;
             entry.chamberLight.LightOutput=BindLight(registry, entry.chamberLight, entry.chamberLight, () => Space.Chamber, () => entry.chamberLight.Brightness, stateType:typeof(EmissionState));
+            RoomLightBalance.TrackLightsAt(entry.chamberLight.transform.position,entry.chamberLight.LightOutput);
             j.Stars.LightOutput=BindLight(registry, j.Stars, j.Stars, () => Space.FirstPath, () => j.Stars.Brightness, () => j.Stars.EmissionLevel > 0, stateType:typeof(CorridorStars.LightState));
             foreach (var room in new[]{j.Tutorial,j.DarkRoom})
             {
                 var space = room == j.Tutorial ? Space.SphereRoom : Space.DarkRoom;
                 room.LightOutput=BindLight(registry,room,room,()=>space,()=>room.SphereBrightness,stateType:typeof(MoveTutorialRoom.LightState));
+                room.Fill.SwitchedLights=room.LightOutput;
                 room.RegisterSentenceSubjects(registry,room.LightOutput);
             }
             foreach(var stars in new[]{j.LessonStars,j.ReturnStars,j.ApproachStars})
                 stars.LightOutput=BindLight(registry,stars,stars,()=>stars.Space,()=>stars.Brightness,()=>stars.EmissionLevel>0,stateType:typeof(CorridorStars.LightState));
             j.RailEntranceLamp.LightOutput=BindLight(registry,j.RailEntranceLamp,j.RailEntranceLamp,()=>Space.RailRoom,()=>j.RailEntranceLamp.Brightness,stateType:typeof(EmissionState));
-            j.RailRoom.LightOutput=BindLight(registry,j.RailRoom,j.RailRoom,()=>Space.RailRoom,()=>j.RailRoom.Brightness,stateType:typeof(EmissionState));
+            RoomLightBalance.TrackLightsAt(j.RailRoom.SafeLanding,j.RailEntranceLamp.LightOutput);
             j.FarLightOutput=BindLight(registry, j.Root, j.FarRoom, () => Space.FarRoom, () => j.Brightness, stateType:typeof(EmissionState));
+            j.FarRoomFill.SwitchedLights=j.FarLightOutput;
             foreach (var lamp in j.Lamps) BindLightSubject(registry, lamp, () => Space.FarRoom, () => j.Brightness,j.FarLightOutput);
             if (j.Ascent && j.Ascent.Stars)
                 j.Ascent.Stars.LightOutput=BindLight(registry, j.Ascent.Stars, j.Ascent.Stars, () => Space.Ascent, () => j.Ascent.Stars.Brightness, () => j.Ascent.Stars.Lit, stateType:typeof(EmissionState));
@@ -50,6 +53,8 @@ namespace PuzzleApple.V5
             var registry = room.Entry.Entities;
             if(room.mirrors)BindMirrors(room.Entry,room.mirrors,room.mirrors,()=>room.Space);
             room.LightOutput=BindLight(registry, room, room, () => room.Space, () => room.Brightness, stateType:typeof(ChapterRoom.LightState));
+            if(room.roomFill)room.roomFill.SwitchedLights=room.LightOutput;
+            if(room.boxFill)room.boxFill.SwitchedLights=room.LightOutput;
             room.RegisterSentenceSubjects(registry,room.LightOutput);
             SentenceMotionBindings.BindChapter(room);
             if (room.puzzle)

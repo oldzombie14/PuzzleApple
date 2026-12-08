@@ -75,7 +75,13 @@ namespace PuzzleApple.V5
         public bool AnyLit => lamps.Exists(lamp => lamp.Lit);
         bool IBrightenableLight.Lit => AnyLit;
         // Brightest sphere glow, 0 dark to 1 lit; drives the sphere-sourced "move" memory.
-        public float SphereBrightness => Mathf.SmoothStep(0, 1, lamps.Count == 0 ? 0 : lamps.Max(lamp => lamp.level));
+        public float SphereBrightness {
+            get {
+                float brightest=0;
+                foreach(var lamp in lamps) brightest=Mathf.Max(brightest,lamp.level);
+                return Mathf.SmoothStep(0,1,brightest);
+            }
+        }
         public bool ExitClearedOnce => journey && journey.entry.Progress.Has(ProgressEvent.TutorialExitCleared);
         internal void DescribeTargets(CognitionState.Group group, SentenceTargets targets)
         {

@@ -43,7 +43,9 @@ namespace PuzzleApple.V5.Editor
                     e.board.Panel.SetOpen(true);yield return Wait(()=>e.board.Panel.FullyOpen,"open editor");
                     int shots=e.sentenceRuntime.presentation.PlayCount;
                     var glow=VitruvianChecks.Say(e.board,"light","door");
-                    yield return Wait(()=>e.sentenceRuntime.HasEffect(glow.Signal),"apply door illumination to its region");
+                    if(e.Entities.QueryEntities(e.journey.SentenceScope(),SentenceCapabilityCatalog.Default.door).Any())
+                        yield return Wait(()=>e.sentenceRuntime.HasEffect(glow.Signal),"illuminate a door elsewhere in the connected region");
+                    else Check(e.board.State.CanPrompt(glow) && !e.sentenceRuntime.HasEffect(glow.Signal),"no connected door leaves the sentence ready for retry");
                     Check(e.board.Panel.IsOpen && e.sentenceRuntime.presentation.PlayCount==shots,"no door in this room keeps Tab open");
                 }else yield return Shot(e,noun=="floor","light",noun);
                 int count=e.sentenceRuntime.presentation.PlayCount;
@@ -76,8 +78,10 @@ namespace PuzzleApple.V5.Editor
             var playground=e.playground.World;float duration=playground.environment.transitionDuration;
             playground.environment.transitionDuration=20;
             playground.stateSource.SetOn(false);
-            yield return Wait(()=>playground.environment.NightBlend>.04f,"sky begins changing before lamps");
-            Check(playground.stateSource.Brightness==1,"lamps still fully lit at twilight reversal");
+            yield return Wait(()=>playground.stateSource.Brightness<.8f,"lamps start dimming in daylight");
+            Check(playground.environment.NightBlend==0,"daylight holds while lamps are still bright");
+            yield return Wait(()=>playground.environment.NightBlend>.04f,"sky starts darkening after the lamps");
+            Check(playground.stateSource.Brightness<=.35f,"twilight overlaps the end of the lamp fade");
             yield return Shot(e,false,"positive","light");
             yield return Wait(()=>playground.environment.NightBlend==0,"reverse twilight to full day");
             playground.environment.transitionDuration=duration;

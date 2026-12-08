@@ -62,7 +62,8 @@ namespace PuzzleApple.V5.Editor
             yield return SampleCube(lamp,false,"no move still freezes dark cubes");s.ReturnToLibrary(freeze.Id,0,true);
             yield return SampleCube(lamp,true,"dark cube resumes after no move");
             var move=VitruvianChecks.Say(b,"light","move");
-            var on=VitruvianChecks.Say(b,"positive","light");yield return Wait(()=>j.Brightness==1 && s.Find(on.Id)==null,"light cubes with active move");
+            var on=VitruvianChecks.Say(b,"positive","light");yield return Wait(()=>j.Brightness==1 && s.Find(on.Id)==null,"light the cubes");
+            Check(s.CanPrompt(move) && s.Speak(move.Id),"start drift explicitly after relighting");
             yield return SampleCube(lamp,true,"lit cube follows light move");
             detached=s.Detach(move.Id,move.Words.Last().Id);
             yield return SampleCube(lamp,false,"splitting light move pauses a lit cube");

@@ -31,7 +31,7 @@ namespace PuzzleApple.V5.Editor
                     " (effective="+group.Effective+", scope="+entry.sentenceRuntime.EffectScope(group)+
                     ", applied="+entry.sentenceRuntime.HasEffect(group.Signal)+", charge="+entry.journey.EndingDoor.Charged+
                     ", lift="+entry.journey.EndingDoor.Lift+")");
-                if (group.ExecutionLocked && reason != 1) {
+                if (group.ExecutionLocked) {
                     Check(state.Detach(group.Id,group.Words[1].Id)==null && !state.Unsay(group.Id),label+" rejects edits during travel");
                     continue;
                 }
@@ -50,7 +50,11 @@ namespace PuzzleApple.V5.Editor
                     if(tail!=null)state.Join(tail.Id,detached.Id,false);
                     state.JoinAndSpeak(detached.Id,group.Id,false);
                 }
-                else if(freeze!=null)state.ReturnToLibrary(freeze.Id,0,true);
+                else if(freeze!=null){
+                    state.ReturnToLibrary(freeze.Id,0,true);
+                    if(state.RequirePeriod)
+                        Check(state.CanPrompt(group) && state.Speak(group.Id),label+" restarts from its period after unfreezing");
+                }
                 else state.Speak(group.Id);
                 yield return new WaitForSeconds(.12f);
                 var resumed=position()-rest;

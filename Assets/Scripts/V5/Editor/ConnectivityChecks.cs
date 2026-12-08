@@ -27,8 +27,8 @@ namespace PuzzleApple.V5.Editor
             yield return Wait(()=>j.DoorProgress==1 && b.State.Find(white.Id)==null,"manual white door opens");
             Check((ProgressLock.Accessible(Space.All)&Space.RailRoom)==0,"rail room remains locked");
             Check(j.GarageDoor.Energy==1 && j.GarageDoor.DoorGlow==1 && j.RailEntranceLamp.Brightness==1 &&
-                Mathf.Approximately(j.GarageExitDoor.Energy,.86f) && j.GarageExitDoor.DoorGlow==1 && j.RailRoom.Brightness==0,
-                "entrance starts full, lit exit starts at 86 percent with its lamp off");
+                Mathf.Approximately(j.GarageExitDoor.Energy,.86f) && j.GarageExitDoor.DoorGlow==1,
+                "both leaves shine, the entrance starts full and the exit starts at 86 percent");
 
             var platform=j.Platform;
             p.Teleport(platform.transform.position+Vector3.up*.23f,j.Root.rotation);
@@ -79,14 +79,14 @@ namespace PuzzleApple.V5.Editor
             Check(j.SentenceScope()==Space.RailRoom && j.EntranceDoor.Energy==1 && j.EntranceDoor.DoorGlow==1 &&
                 j.EndingDoor.DoorGlow==1,"dismantling in closed Room3 preserves the world-held Room4 lights and full entrance");
             var floorSupply=VitruvianChecks.Say(b,"light","floor");
-            yield return Wait(()=>Mathf.Approximately(j.GarageDoor.Energy,.28f) && Mathf.Approximately(j.GarageExitDoor.Energy,.14f),
-                "the lit floor adds fourteen percent to each door");
+            yield return Wait(()=>Mathf.Approximately(j.GarageDoor.Energy,.14f) && Mathf.Approximately(j.GarageExitDoor.Energy,.05f),
+                "the fixed floor adds five percent to the exit only");
             var lightsOff=VitruvianChecks.Say(b,"negative","light");
-            yield return Wait(()=>b.State.Find(lightsOff.Id)==null && Mathf.Approximately(j.GarageDoor.Energy,.14f),
+            yield return Wait(()=>b.State.Find(lightsOff.Id)==null && j.GarageDoor.Energy==0,
                 "off light reaches the indoor entrance cube behind the closed door");
             var floorRouteDoor=VitruvianChecks.Say(b,"light","door");
-            yield return Wait(()=>j.GarageDoor.Energy==1 && j.GarageExitDoor.Energy==1,"door and floor fill both meters with both lamps dark");
-            Check(j.RailRoom.Brightness==0 && j.RailEntranceLamp.Brightness==0,"floor route leaves both cubes off");
+            yield return Wait(()=>Mathf.Approximately(j.GarageDoor.Energy,.86f) && Mathf.Approximately(j.GarageExitDoor.Energy,.91f),
+                "the entrance needs its cube even with the floor lit");
             b.State.ReturnToLibrary(floorRouteDoor.Id,0,true);
             b.State.ReturnToLibrary(floorSupply.Id,0,true);
             yield return Wait(()=>j.GarageDoor.Energy==0 && j.GarageExitDoor.Energy==0,"removing the lit floor discharges the garage");
@@ -106,21 +106,48 @@ namespace PuzzleApple.V5.Editor
             Check(Vector3.Distance(p.transform.position,j.RailRoom.SafeLanding)<.35f,"fixed bank respawn");
             b.Panel.SetOpen(false);
             var doorLight=VitruvianChecks.Say(b,"light","door");
-            ChargeDoorChecks.PositionAtDoor(e,j.GarageExitDoor,-1);
+            ChargeDoorChecks.PositionAtDoor(e,j.GarageExitDoor,-1,j.PathWidth*.5f+1);
             yield return null; yield return null;
             Check(j.GarageExitDoor.Energy<1 && j.GarageExitDoor.Progress==0,"near an incomplete door");
-            ChargeDoorChecks.PositionAtDoor(e,j.GarageExitDoor,-4);
+            p.Teleport(farBank,j.Root.rotation);
             yield return null;
             var on=VitruvianChecks.Say(b,"positive","light");
-            yield return Wait(()=>b.State.Find(on.Id)==null && j.GarageExitDoor.Energy==1,"fixed cube fills the exit");
-            Check(j.RailEntranceLamp.Brightness==1 && j.RailRoom.Brightness==1 && j.GarageDoor.Energy==1,
-                "on light powers both fixtures through the garage scope");
+            yield return Wait(()=>b.State.Find(on.Id)==null && j.GarageDoor.Energy==1,"on light restores the entrance");
+            Check(Mathf.Approximately(j.GarageExitDoor.Energy,.86f),"entrance cube is independent of the exit");
+            var dockLight=VitruvianChecks.Say(b,"light","floor");
+            ChargeDoorChecks.PositionAtDoor(e,j.GarageExitDoor,-1,j.PathWidth*.5f+1);
+            yield return Wait(()=>platform.DistanceToRailEnd<=1.6f && j.GarageExitDoor.Energy==1 && j.GarageExitDoor.Progress>0,
+                "a moving lit platform fills the exit and raises it for the nearby player");
+            yield return Wait(()=>platform.DistanceToRailEnd>1.6f && Mathf.Approximately(j.GarageExitDoor.Energy,.91f) && j.GarageExitDoor.Progress==0,
+                "the exit loses platform power and closes with the player still near");
+            p.Teleport(farBank,j.Root.rotation);
+            b.State.ReturnToLibrary(move.Id,0,true);
+            yield return Wait(()=>!platform.MotionOutput.HasMotion(SentenceMotion.Floor),"stop outside the dock");
+            Check(Mathf.Approximately(j.GarageExitDoor.Energy,.91f),"parking outside leaves the exit incomplete");
+            move=VitruvianChecks.Say(b,"floor","move");
+            yield return Wait(()=>platform.DistanceToRailEnd<=1.6f && Vector3.Dot(platform.TravelDirection,j.Root.forward)>0,"approach the outer limit of the dock");
+            b.State.ReturnToLibrary(move.Id,0,true);
+            yield return Wait(()=>j.GarageExitDoor.Energy==1,"stopping a lit deck fills the last nine percent");
             Check(j.GarageExitDoor.Progress==0 && j.Brightness==0,"charging at a distance leaves both rooms separated");
-            ChargeDoorChecks.PositionAtDoor(e,j.GarageExitDoor,-1);
-            yield return Wait(()=>j.GarageExitDoor.Progress==1,"player opens charged exit");
+            p.Teleport(platform.transform.position+Vector3.up*.23f,j.Root.rotation);
+            yield return Wait(()=>p.StandingOn(platform.Deck),"stand on parked platform");
+            PassageChecks.Walk(p,56);
+            Check(p.StandingOn(platform.Deck),"walk to the front of the stopped platform");
+            yield return Wait(()=>j.GarageExitDoor.Progress==1,"player at platform lip opens charged exit");
             Check((j.SentenceScope()&Space.ApproachPath)!=0 && (j.SentenceScope()&Space.FarRoom)==0,"only walkway joins");
             Check(j.EntranceDoor.Energy==1 && j.EntranceDoor.DoorGlow==1,"Room4 entrance stays full on first connection");
             var road=j.Root.Find("Approach walkway").GetComponent<Collider>();
+            PassageChecks.Walk(p,40,true);
+            Check(p.transform.position.y>platform.Deck.bounds.max.y+.5f,"jump clears the end of the rail");
+            PassageChecks.Walk(p,64);
+            Check(p.StandingOn(road),"land on the exterior walkway from the far side of the docking range");
+            ChargeDoorChecks.PositionAtDoor(e,j.GarageExitDoor,5);
+            yield return Wait(()=>j.GarageExitDoor.Progress==0 && j.SentenceScope()==Space.ApproachPath,"closed exit isolates the outside walkway");
+            yield return new WaitForSeconds(2);
+            Check(j.GarageExitDoor.Energy==1,"parked platform holds the supply for a return trip");
+            ChargeDoorChecks.PositionAtDoor(e,j.GarageExitDoor,2);
+            yield return Wait(()=>j.GarageExitDoor.Progress==1,"walk back from outside to reopen the charged exit");
+            b.State.ReturnToLibrary(dockLight.Id,0,true);
             Check(Mathf.Approximately(road.transform.localScale.z,j.Root.Find("White path").localScale.z) &&
                 j.ApproachStars.gameObject.activeInHierarchy,"matching clear road lengths and star field");
             for(float z=j.GarageExit+.5f;z<j.RoomStart-.15f;z+=.2f)
@@ -153,7 +180,7 @@ namespace PuzzleApple.V5.Editor
             Check(!ending.Charged && !ending.LightHeld && j.Brightness==0,"floor alone leaves the final door closed");
             b.State.ReturnToLibrary(farFloor.Id,0,true);
             yield return Wait(()=>Mathf.Approximately(ending.TotalEnergy,ending.Meter.basePoints),"removing the far floor removes its charge");
-            Result="PASS: occupied approach, empty rail, onboard reversal, two-sided lesson, power loss, fixed respawn, local lamp, chained unlocks, closed scopes and manual door exclusion";
+            Result="PASS: entrance cube, two-sided lesson, occupied rail, reversal and respawn, independent floor power, moving and parked deck, jump to exterior walkway, chained unlocks and closed scopes";
         }
     }
 }

@@ -32,6 +32,7 @@ namespace PuzzleApple.V5
         internal bool FinishingMove => moveWordAt>Time.unscaledTimeAsDouble;
         internal float MoveWaveProgress { get; private set; }
         Renderer markedWall;
+        bool firstLearnedMoveInTutorial;
         MaterialPropertyBlock markProperties;
         float lastWallProgress=-1, lastWallOpacity=-1;
 
@@ -66,7 +67,7 @@ namespace PuzzleApple.V5
         void UpdateWallMark(float progress)
         {
             if(!markedWall)return;
-            float opacity=MoveLearned?entry.chamberLight.knownEyeAlpha:1;
+            float opacity=MoveLearned ? (firstLearnedMoveInTutorial ? entry.chamberLight.knownEyeAlpha : 0) : 1;
             if(progress==lastWallProgress && opacity==lastWallOpacity)return;
             markedWall.GetPropertyBlock(markProperties);
             markProperties.SetFloat("_ObservationProgress",progress);
@@ -149,6 +150,7 @@ namespace PuzzleApple.V5
         void NoteMoveSource()
         {
             if (Target.lesson.verb.Id != "move") return;
+            if (!MoveLearned) firstLearnedMoveInTutorial = entry.journey.InTutorial;
             var library = entry.board.GetComponentInChildren<WordLibrary>(true);
             if (!library) library = FindFirstObjectByType<WordLibrary>();
             if (library) library.NoteMoveSource(Target == sphereObservation && sphereObservation

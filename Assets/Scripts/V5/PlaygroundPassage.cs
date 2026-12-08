@@ -327,7 +327,7 @@ namespace PuzzleApple.V5
         {
             if(InLesson && !Transitioning && !entry.Busy)
                 StartCoroutine(Transitions.Run(entry,reachedGallery?Color.white:Color.black,.65f,.65f,
-                    reachedGallery?EnterChapter():RespawnInLesson()));
+                    reachedGallery?EnterChapter(fromLift:true):RespawnInLesson()));
         }
 
         IEnumerator RespawnInLesson()
@@ -343,10 +343,12 @@ namespace PuzzleApple.V5
             yield return vitruvianRoom.Load();
         }
 
-        IEnumerator EnterChapter()
+        IEnumerator EnterChapter(bool fromLift=false)
         {
             yield return PrefetchGallery();
             if(!Chapter || !Garden || !Vitruvian){Lesson.Respawn();yield break;}
+            if(fromLift) ResetChapterWorkspace();
+            else ReclaimPlacedInstances();
             SetChapterActive(true);
             if(!Chapter.Entry)
             {
@@ -360,7 +362,6 @@ namespace PuzzleApple.V5
                 Field.Bind(Garden, Chapter, entry);
                 Garden.Bind(entry);
             }
-            ReclaimPlacedInstances();
             lessonRoom.SetActive(false);
             InLesson=false;
             InChapter=true;
@@ -382,6 +383,7 @@ namespace PuzzleApple.V5
         IEnumerator ReturnToPlayground()
         {
             ResetChapterWorkspace();
+            entry.board.State.ResetAcquisition(Lesson.mirrorLesson.acquisitionId);
             InLesson=false;
             outside=true;
             tracking=false;
@@ -396,7 +398,8 @@ namespace PuzzleApple.V5
             entry.player.Teleport(chapterFrame.position-chapterFrame.forward*1.8f,Quaternion.LookRotation(-chapterFrame.forward));
             entry.PlayAreaMusic();
             entry.sentenceRuntime.ChangeSpace();
-            yield break;
+            yield return lessonRoom.Unload();
+            lessonPreparation=null;
         }
         IEnumerator ReturnIndoors()
         {

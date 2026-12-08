@@ -23,6 +23,7 @@ namespace PuzzleApple.V5
         readonly List<(SentenceIntent intent, PassageJourney.LightSpace scope, long established)> appliedIntents =
             new List<(SentenceIntent, PassageJourney.LightSpace, long)>();
         PassageJourney.LightSpace currentScope;
+        internal Space CurrentScope => currentScope;
         int entityRevision=-1;
         public bool Emits(SentenceProperty property,PassageJourney.LightSpace scope)=>illumination && illumination.Emits(property,scope);
         public PassageJourney.LightSpace Scope(CognitionState.Group group)=>entry.journey.SentenceScope();
@@ -43,7 +44,24 @@ namespace PuzzleApple.V5
             foreach (var g in commands)
                 if (!commandRegions.ContainsKey(g.Established)) commandRegions.Add(g.Established,Scope(g));
         }
-        void Update(){ReevaluateScope();motion?.TrackLampControl();}
+        readonly List<CognitionState.Group> interrupted=new List<CognitionState.Group>();
+        void Update()
+        {
+            ReevaluateScope();
+            motion?.TrackLampControl();
+            if(!entry || !entry.Entered || !entry.board.State.RequirePeriod || previous.Count==0)return;
+            var state=entry.board.State;
+            interrupted.Clear();
+            foreach(var g in state.Groups){
+                if(!g.Effective || g.OneShot || !Committed(g))continue;
+                var scope=currentScope;
+                bool responsive=g.Intent?.Action==SentenceAction.Move
+                    ? !MotionFrozen && motion.OwnsResponsiveMotion(g,scope,feedbackOwnerOnly:false)
+                    : (!MotionFrozen || !Motion(g)) && HasSceneEffect(g,scope);
+                if(!responsive)interrupted.Add(g);
+            }
+            if(interrupted.Count>0)state.InterruptSustained(interrupted);
+        }
         public void ReevaluateScope(){
             if(!entry || !entry.Entered || entry.board.State==null)return;
             var next=entry.journey.SentenceScope();
@@ -135,7 +153,7 @@ namespace PuzzleApple.V5
             doorState=new DoorStateEffect(owner);
             motion=new MotionEffect(owner);
             owner.board.State.MotionBlocker=motion.BlockingOwner;
-            owner.board.State.CanStartCommand=CanStartCommand;
+            owner.board.State.CanStartEffect=CanStartEffect;
             if(!presentation)presentation=GetComponent<SentencePresentation>();
             if(!presentation)presentation=gameObject.AddComponent<SentencePresentation>();
             presentation.runtime=this;
@@ -151,6 +169,13 @@ namespace PuzzleApple.V5
             motion.ObserveKnowledge(state);
             SetMotionFrozen(state.Groups.Any(g=>g.Effective&&g.Intent?.Action==SentenceAction.Freeze));
             entry.InterruptRemovedWorldSentence();
+            if(kind==CognitionChange.Interrupted){
+                // A different utterance may still be in its camera lead or its command shot.
+                requested.RemoveWhere(id=>!state.Groups.Any(other=>other.Spoken && other.Established==id));
+                var retained=state.Groups.Where(g=>g.Effective && Committed(g)).OrderBy(g=>g.Established).ToArray();
+                Commit(retained,System.Array.Empty<CognitionState.Group>(),kind);
+                return;
+            }
             var groups=state.Groups.Where(g=>g.Effective)
                 .Where(g=>!MotionFrozen || !WorldFlow(g)
                     || (previous.TryGetValue(g.Id,out var activeRule) && activeRule==g.RuleId))
@@ -249,7 +274,7 @@ namespace PuzzleApple.V5
             bool Active(Space region){
                 if(region==0)return false;
                 if(moving && !starting && !group.OneShot)
-                    return motion.OwnsVisibleMotion(group,region);
+                    return motion.OwnsResponsiveMotion(group,region,feedbackOwnerOnly:true);
                 if(moving)return motion.CanMove(group,region,starting);
                 return HasSceneEffect(group,region);
             }
@@ -277,7 +302,7 @@ namespace PuzzleApple.V5
         internal static bool Responding(SentenceResponse response)=>
             response==SentenceResponse.Local || response==SentenceResponse.Remote;
 
-        bool CanStartCommand(CognitionState.Group group)
+        bool CanStartEffect(CognitionState.Group group)
         {
             if (!entry.Entered || (MotionFrozen && (Motion(group) || WorldFlow(group)))) return false;
             if (WorldFlow(group)) return entry.CanStartWorldCommand(group.Intent.Action==SentenceAction.On);
@@ -376,9 +401,11 @@ namespace PuzzleApple.V5
         void Commit(CognitionState.Group[] groups,CognitionState.Group[] added,CognitionChange kind)
         {
             if(entry.board.State.RequirePeriod){
-                // The camera lead can outlast a target or a connection. Release an unstarted command for a manual retry.
-                var unavailable=added.FirstOrDefault(g=>g.ExecutionLocked && !Committed(g) && !CanStartCommand(g));
+                // A target or connection can disappear during the camera lead.
+                var unavailable=added.FirstOrDefault(g=>g.Effective && !Committed(g) && !CanStartEffect(g));
                 if(unavailable!=null){entry.board.State.RejectBeforeExecution(unavailable);return;}
+                // An unrelated ongoing sentence can lose its last target during this camera lead.
+                if(groups.Any(g=>!g.Effective))groups=groups.Where(g=>g.Effective).ToArray();
             }
             committedRevision=revision;
             previous.Clear();foreach(var g in groups)previous[g.Id]=g.RuleId;

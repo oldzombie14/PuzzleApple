@@ -3,9 +3,8 @@ using UnityEngine;
 
 namespace PuzzleApple.V5
 {
-    public sealed class RailChargeRoom : BracketLamp
+    public sealed class RailChargeRoom : MonoBehaviour
     {
-        public const float Depth = 13, TrackDepth = 7;
         PassageJourney journey;
         readonly HashSet<Collider> floors=new HashSet<Collider>();
         internal Material Surface => journey.roomMaterial;
@@ -21,7 +20,6 @@ namespace PuzzleApple.V5
                     power.Track(() => owner.entry.sentenceRuntime
                         ? owner.entry.sentenceRuntime.FloorLightLevel(PassageJourney.LightSpace.RailRoom) : 0f);
             }
-            BindLamp(owner,layout.garageLamp);
         }
     }
 }

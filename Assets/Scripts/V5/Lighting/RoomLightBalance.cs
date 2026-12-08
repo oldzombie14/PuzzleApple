@@ -22,6 +22,9 @@ namespace PuzzleApple.V5
         [SerializeField] float surfaceArea;
         [SerializeField] float fill;
         [SerializeField] Color tint=Color.white;
+        internal SentenceStateOutput SwitchedLights { private get; set; }
+        float previousLampLevel, heldFill;
+        bool waitingForLamps;
 
         public float Fill=>fill;
         // Output-weighted colour of the lights inside, brightest channel normalised to 1.
@@ -91,6 +94,11 @@ namespace PuzzleApple.V5
 
         Vector3 WorldSize=>Vector3.Scale(interior.size,transform.lossyScale);
         public bool Contains(Vector3 world)=>interior.Contains(transform.InverseTransformPoint(world));
+        internal static void TrackLightsAt(Vector3 point, SentenceStateOutput output)
+        {
+            foreach(var room in rooms)
+                if(room.Contains(point)) room.SwitchedLights=output;
+        }
         public float Weight(Vector3 world)
         {
             var local=transform.InverseTransformPoint(world);
@@ -118,7 +126,23 @@ namespace PuzzleApple.V5
             }
             float peak=colour.maxColorComponent;
             if(peak>0){tint=colour/peak;tint.a=1;}
-            fill=style?style.Fill(lightOutput*reflectance,surfaceArea):0;
+            float measured=style?style.Fill(lightOutput*reflectance,surfaceArea):0;
+            if (SwitchedLights == null) { fill=measured; return; }
+
+            // Keep the bounced light on the walls while the lamp bodies fade.
+            // The measured output still tracks every source, including lamps left on.
+            float level=SwitchedLights.Value;
+            if (level<=RoomLighting.EnvironmentDimThreshold || level>previousLampLevel)
+                waitingForLamps=false;
+            else if (level<previousLampLevel && !waitingForLamps)
+            {
+                heldFill=fill;
+                waitingForLamps=true;
+            }
+            previousLampLevel=level;
+            if (!waitingForLamps)
+                heldFill=Mathf.MoveTowards(heldFill,0,ObservationTime.DeltaTime/.4f);
+            fill=Mathf.Max(measured,heldFill);
         }
 
         // Fill seen from a viewpoint: the containing room's fill, blended across doorways.

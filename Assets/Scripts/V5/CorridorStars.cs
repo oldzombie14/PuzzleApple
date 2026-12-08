@@ -109,9 +109,9 @@ namespace PuzzleApple.V5
                     float distanceSquared=(shape.position-viewer).sqrMagnitude;
                     bool distantSmall=distanceSquared>=144 && height*height<.025f*.025f*distanceSquared;
                     // Shorten each star's remaining cycle proportionally, preserving its phase.
-                    float remainingCycle = light.period - light.age;
+                    float remainingCycle = 1 - light.age / light.period;
                     light.transitionDuration = Mathf.Max(.001f, on ? fadeDuration :
-                        remainingCycle * (distantSmall ? .08f : .55f));
+                        fadeDuration * remainingCycle * (distantSmall ? .15f : 1f));
                 }
                 if(light.transitioning)
                 {
@@ -242,7 +242,6 @@ namespace PuzzleApple.V5
         public bool TransitionEnabled { get; private set; }
         public float Brightness { get; private set; } = 1;
         public float FilamentVisibility => Mathf.Lerp(.09f, 1, Mathf.SmoothStep(0, 1, Brightness));
-        // The stars shrink on their own phases after the path-light fade has reached zero.
         public float EmissionLevel { get; private set; }
         public bool Changing => TransitionEnabled && (Brightness!=(On?1:0) || SwitchPending(On));
         public void SetOn(bool on) { On=on; TransitionEnabled=true; }
@@ -368,11 +367,7 @@ namespace PuzzleApple.V5
             Color emission=Color.white*((glowStyle?glowStyle.emission:1f)*journey.entry.sentenceRuntime.LampBoost(Space));
             var view=journey.entry.player.view;
             float finishFraction=LightOutput?.FinishFraction??0;
-            if (advance && TransitionEnabled)
-            {
-                Brightness=RoomLighting.AdvanceLevel(Brightness,On?1:0,ObservationTime.DeltaTime/Mathf.Max(.01f,journey.lightFadeDuration),finishFraction);
-                ApplyPathBrightness();
-            }
+            float largestLitStar = 0;
             bool gather=this==journey.Stars && (MotionOutput?.HasMotion(SentenceMotion.LightToDoor)==true);
             if(advance && gather)parked=true;
             if(advance && this==journey.Stars && (MotionOutput?.HasMotion(SentenceMotion.Light)==true)){
@@ -388,6 +383,7 @@ namespace PuzzleApple.V5
             {
                 var star=stars[i];
                 if(advance)star.Advance(ObservationTime.DeltaTime,On,TransitionEnabled,journey.lightFadeDuration,view.position,finishFraction);
+                largestLitStar = Mathf.Max(largestLitStar, star.light.size);
                 if(approachingDoor){
                     var target=GatherPoint(i);
                     var position=star.shape.localPosition;
@@ -418,6 +414,13 @@ namespace PuzzleApple.V5
                     if(glowStyle)glowStyle.DrawHalo(star.halo,star.renderer.enabled,glow);
                     star.halo.transform.rotation=Quaternion.LookRotation(fromView,Vector3.up);
                 }
+            }
+            if (advance && TransitionEnabled)
+            {
+                float target=On ? 1 : Mathf.Min(Brightness,largestLitStar/RoomLighting.EnvironmentDimThreshold);
+                float duration=journey.lightFadeDuration*(On ? 1 : RoomLighting.EnvironmentFadeFraction);
+                Brightness=RoomLighting.AdvanceLevel(Brightness,target,ObservationTime.DeltaTime/Mathf.Max(.01f,duration),finishFraction);
+                ApplyPathBrightness();
             }
         }
 

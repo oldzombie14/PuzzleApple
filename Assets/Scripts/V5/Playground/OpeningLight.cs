@@ -133,9 +133,8 @@ namespace PuzzleApple.V5.Playground
                 return;
             }
             if (!transitionEnabled) return;
-            // The sky leads both directions; the lamp then overlaps it with a slower fade.
-            if(environment&&environment.lamp==this&&transitionDuration>0&&
-                (targetOn?environment.NightBlend>.8f:environment.NightBlend<.2f))return;
+            // On the return to daylight the sky still starts brightening first.
+            if(targetOn && environment && environment.lamp==this && transitionDuration>0 && environment.NightBlend>.8f)return;
             float target = targetOn ? 1 : 0;
             if (brightness == target) return;
             brightness = transitionDuration > 0

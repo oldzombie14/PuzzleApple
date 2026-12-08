@@ -58,10 +58,13 @@ namespace PuzzleApple.V5.Playground
         {
             if (!sun || !daySky || !nightSky || !clouds) return;
             bool night = Application.isPlaying ? lamp && !lamp.TargetOn : previewNight;
-            bool ready=true;
-            if(ready && (!Application.isPlaying || lamp && lamp.TransitionEnabled))
+            if(!Application.isPlaying || lamp && lamp.TransitionEnabled &&
+                (!night || lamp.Brightness <= RoomLighting.EnvironmentDimThreshold))
+            {
+                float duration=transitionDuration*(night ? RoomLighting.EnvironmentFadeFraction : 1);
                 blend = Application.isPlaying && transitionDuration > 0
-                    ? SentenceStateOutput.Advance(blend,night?1:0,Time.unscaledDeltaTime/transitionDuration,lamp?lamp.LightOutput:null) : night ? 1 : 0;
+                    ? SentenceStateOutput.Advance(blend,night?1:0,Time.unscaledDeltaTime/duration,lamp?lamp.LightOutput:null) : night ? 1 : 0;
+            }
             Apply(blend);
             clouds.cloudsEnabled = blend < .98f;
             clouds.FollowFacing = WorldMoving;

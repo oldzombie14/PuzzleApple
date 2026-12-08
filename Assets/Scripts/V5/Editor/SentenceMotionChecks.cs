@@ -63,31 +63,32 @@ namespace PuzzleApple.V5.Editor
         }
         static IEnumerator SustainedWaiting(WorldEntry e){
             e.OpenWorld(-1);yield return WaitFor(()=>e.room.Opened&&!e.Busy,"open ChapterOne");
-            yield return ChargeDoorChecks.UnlockLessonPath(e);
+            yield return ChargeDoorChecks.UnlockFirstPassage(e);
             var j=e.journey;var b=e.board;var state=b.State;var show=e.sentenceRuntime.presentation;
-            j.SetDoor(true);yield return WaitFor(()=>j.DoorProgress==1,"unlock platform");
+            show.enabledShots=false;
             b.Panel.SetOpen(true);yield return WaitFor(()=>b.Panel.FullyOpen,"open editor");
-            var owner=VitruvianChecks.Say(b,"floor","mirror","light");
-            yield return null;yield return null;
-            int weak=e.feedback.WeakCount,shots=show.PlayCount;
-            var waiting=VitruvianChecks.Say(b,"floor","move");
-            long order=waiting.Established;
-            yield return WaitFor(()=>e.feedback.WeakCount>weak,"occupied floor gives one weak pulse");
-            Check(waiting.Spoken && waiting.Conflicted && !waiting.Effective && !j.Platform.MotionOutput.HasMotion(SentenceMotion.Floor),
-                "blocked sustained sentence keeps its period and waits");
-            int attempts=state.HistoryVersion;
-            state.Unsay(owner.Id);
-            yield return WaitFor(()=>j.Platform.MotionOutput.HasMotion(SentenceMotion.Floor),"release starts waiting platform");
-            Check(waiting.Established==order && waiting.Effective && state.HistoryVersion==attempts && show.PlayCount==shots,
-                "release resumes the original utterance without another attempt or shot");
-            state.ClearWorkspace();
-            owner=VitruvianChecks.Say(b,"floor","mirror","light");yield return null;yield return null;
-            waiting=VitruvianChecks.Say(b,"floor","move");
-            Check(waiting.Conflicted && state.Detach(waiting.Id,waiting.Words[1].Id)!=null,"split while waiting");
-            state.Unsay(owner.Id);yield return null;yield return null;
-            Check(!j.Platform.MotionOutput.HasMotion(SentenceMotion.Floor),"removed utterance never resumes");
-            state.ClearWorkspace();
+            var drift=VitruvianChecks.Say(b,"light","move");
+            var peer=VitruvianChecks.Say(b,"light","move");
             var lamp=e.chamberLight;
+            yield return WaitFor(()=>lamp.MotionOutput.Owns(SentenceMotion.Light,peer.Established) && lamp.Moving,"both copies share the lamp");
+            long order=drift.Established;
+            lamp.SetOn(false);yield return WaitFor(()=>lamp.Brightness==0,"lose local lamp");
+            Check(drift.Established==order && peer.Effective && j.Stars.Moving,"remote stars keep both copies active");
+            var off=VitruvianChecks.Say(b,"negative","light");
+            yield return WaitFor(()=>state.Find(off.Id)==null && state.CanPrompt(drift) && state.CanPrompt(peer),"last light goes out and both periods return");
+            int attempts=state.HistoryVersion;
+            Check(!state.Speak(drift.Id) && state.HistoryVersion==attempts+1 && state.CanPrompt(drift),"retrying in darkness stays a draft");
+            var relight=VitruvianChecks.Say(b,"positive","light");
+            yield return WaitFor(()=>state.Find(relight.Id)==null && lamp.Brightness==1,"relight without motion");
+            Check(!drift.Spoken && !peer.Spoken && !lamp.Moving && !j.Stars.Moving,"relighting does not replay either period");
+            PeriodChecks.Click(b,drift.Id);
+            Check(drift.Spoken && drift.Established>order,"fresh period click starts a new utterance");
+            yield return WaitFor(()=>lamp.Moving && j.Stars.Moving,"retry drives both spaces");
+            var freeze=VitruvianChecks.Say(b,"negative","move");
+            yield return WaitFor(()=>state.CanPrompt(drift),"freezing interrupts motion");
+            Check(state.Unsay(freeze.Id) && !drift.Spoken && !lamp.Moving,"unfreezing keeps the motion draft");
+            state.ClearWorkspace();
+            show.enabledShots=true;
             lamp.SetOn(true);yield return WaitFor(()=>lamp.Brightness==1,"lit local target");
             e.journey.SetLights(false,Space.FirstPath|Space.SphereRoom|Space.ReturnPath|Space.FarRoom);
             yield return WaitFor(()=>!j.Lights(Space.FirstPath|Space.SphereRoom|Space.ReturnPath|Space.FarRoom).Any(l=>l.WouldChange(false)),"dark remote targets");
@@ -98,9 +99,10 @@ namespace PuzzleApple.V5.Editor
             yield return WaitFor(()=>!state.JudgementLocked && !show.Playing,"lost target releases command");
             Check(state.Find(command.Id)==command && !command.Spoken && state.CanPrompt(command) && b.Panel.IsOpen,
                 "unstarted command stays editable for manual retry");
-            Check(!state.History.Any(h=>h.Effective && h.Words.SequenceEqual(command.Words.Select(w=>w.Definition))),
-                "a lost target does not leave a false successful history entry");
-            Result="PASS: blocked sustained period, automatic takeover, split while waiting and loss of a one-shot target before dispatch";
+            var offAttempts=state.History.Where(h=>h.Words.SequenceEqual(command.Words.Select(w=>w.Definition))).ToArray();
+            Check(!offAttempts[0].Effective && offAttempts.Count(h=>h.Effective)==1,
+                "the unstarted attempt records failure and keeps the earlier successful switch-off");
+            Result="PASS: partial and complete target loss, duplicate motion, failed period, relight, manual retry, freeze and command lead";
         }
         public static void RunChapterConflicts(){
             Result="Running";
@@ -310,15 +312,16 @@ namespace PuzzleApple.V5.Editor
             var start=position();yield return new WaitForSeconds(.2f);
             Check(Vector3.Distance(start,position())>.005f,"local output drives movement: "+owner.name);
             try{
-                // Keep the controller and the global sentence alive: only its registration leaves.
                 registration.enabled=false;
                 yield return ChargeDoorChecks.Wait(()=>!output.HasMotion(requestedMotion),"release disabled endpoint");
                 Check(!output.Owns(requestedMotion,group.Established),"disabled endpoint releases sentence ownership");
-                Check(e.sentenceRuntime.HasEffect(group.Signal),"global sentence remains applied");
                 yield return new WaitForSeconds(.06f);
                 var rest=position();yield return new WaitForSeconds(.2f);
                 Check(Vector3.Distance(rest,position())<.001f,"controller holds without its output: "+owner.name);
+                bool needsClick=!group.Spoken;
                 registration.enabled=true;
+                yield return null;yield return null;
+                if(needsClick)Check(!output.HasMotion(requestedMotion) && e.board.State.Speak(group.Id),"last endpoint needs a new period");
                 yield return ChargeDoorChecks.Wait(()=>output.HasMotion(requestedMotion),"restore endpoint");
                 yield return new WaitForSeconds(.2f);
                 Check(Vector3.Distance(rest,position())>.005f,"controller resumes through its output: "+owner.name);
@@ -364,16 +367,18 @@ namespace PuzzleApple.V5.Editor
             try{
                 registration.enabled=false;
                 yield return ChargeDoorChecks.Wait(()=>!output.HasMotion(floor.Intent.Motion)&&!w.environment.WorldMoving,"release floor output");
-                Check(e.sentenceRuntime.HasEffect(floor.Signal),"floor sentence remains globally active");
+                yield return ChargeDoorChecks.Wait(()=>e.board.State.CanPrompt(floor),"no floor remains to carry this sentence");
                 var lampStart=lamp.position;var doorStart=door.position;yield return new WaitForSeconds(.2f);
                 Check(Vector3.Distance(lampStart,lamp.position)>.01f&&Vector3.Distance(doorStart,door.position)>.01f,"disabling floor output does not stop lamp or door outputs on the same object");
                 registration.enabled=true;
+                Check(e.board.State.Speak(floor.Id),"restart the reenabled floor");
                 yield return ChargeDoorChecks.Wait(()=>w.environment.WorldMoving,"reenabled floor output resumes sky");
                 SentenceEntity.Bind(e.Entities,w.world,output,()=>Space.Garden);
                 yield return ChargeDoorChecks.Wait(()=>!output.HasMotion(floor.Intent.Motion)&&!w.environment.WorldMoving,"out-of-scope callback holds sky motion");
             }finally{
                 registration.enabled=true;SentenceMotionBindings.BindPlayground(w);
             }
+            Check(e.board.State.Speak(floor.Id),"restored scope requires a fresh period");
             yield return ChargeDoorChecks.Wait(()=>w.environment.WorldMoving,"restored playground scope resumes sky");
             e.board.State.ClearWorkspace();yield return null;yield return null;
             Check(!w.environment.WorldMoving&&!w.door.GetComponent<Playground.LightMotion>().Moving&&
@@ -437,7 +442,7 @@ namespace PuzzleApple.V5.Editor
             room.puzzle.ball.SetOn(true);yield return ChargeDoorChecks.Wait(()=>room.puzzle.ball.IsOn,"orb lit");
             yield return EndpointPause(e,room,room.MotionOutput,()=>room.puzzle.ball.transform.position);
             e.player.MovementLocked=false;
-            Result="PASS: ChapterOne bindings, chamber/orb physical motion follows local output; disabling only the endpoint holds motion despite an active global sentence, reenabling resumes";
+            Result="PASS: ChapterOne bindings, chamber/orb local motion, endpoint loss and restart";
         }
         static IEnumerator Exercise(WorldEntry e)
         {
@@ -476,6 +481,8 @@ namespace PuzzleApple.V5.Editor
                 probe.SetActive(false);yield return null;yield return null;
                 Check(!output.HasMotion(SentenceMotion.Floor)&&!e.sentenceRuntime.SustainsFeedback(sentence),"disabled output releases its intent and feedback");
                 probe.SetActive(true);yield return null;yield return null;
+                Check(!output.HasMotion(SentenceMotion.Floor) && e.board.State.Speak(sentence.Id),"a returned sole endpoint waits for a fresh period");
+                yield return null;yield return null;
                 Check(output.HasMotion(SentenceMotion.Floor) && !output.HasMotion(SentenceMotion.Door) &&
                     output.Owns(SentenceMotion.Floor, sentence.Established) && e.sentenceRuntime.SustainsFeedback(sentence),
                     "reenabled output, ownership and feedback follow the parsed motion despite stale signals");

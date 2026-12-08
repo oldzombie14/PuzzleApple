@@ -420,7 +420,6 @@ namespace PuzzleApple.V5
             if ((scope & LightSpace.ReturnPath)!=0 && secondStars) yield return secondStars;
             if ((scope & LightSpace.RailRoom)!=0 && RailEntranceLamp) yield return RailEntranceLamp;
             if ((scope & LightSpace.ApproachPath)!=0 && ApproachStars) yield return ApproachStars;
-            if ((scope & LightSpace.RailRoom)!=0 && RailRoom) yield return RailRoom;
             if ((scope & LightSpace.FarRoom)!=0) yield return FarRoom;
             if ((scope & LightSpace.Ascent)!=0 && Ascent && Ascent.Stars)yield return Ascent.Stars;
         }
@@ -483,7 +482,7 @@ namespace PuzzleApple.V5
             if(target.GetComponentInParent<PassageEntranceDoor>() && distance<=doorCollectionDistance)
                 return "door";
             if(EndingDoor && target.transform.IsChildOf(EndingDoor.transform) && distance<=doorCollectionDistance && EndingDoor.Owns(target))return "door";
-            if(RailRoom && RailRoom.IsLit(target) || RailEntranceLamp && RailEntranceLamp.IsLit(target))return "light";
+            if(RailEntranceLamp && RailEntranceLamp.IsLit(target))return "light";
             if(InTutorial&&Tutorial.IsLit(target))return "light";
             if(InDarkRoom && DarkRoom.IsLit(target))return "light";
             var handled=target.GetComponentInParent<HandledDoor>();

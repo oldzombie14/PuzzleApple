@@ -237,14 +237,15 @@ namespace PuzzleApple.V5.Editor
             Check(w.ground.bounds.max.y>groundY+.1f,"floor rises toward door");
             yield return WaitForMotion(s);
             s.ClearWorkspace();yield return null;yield return null;
-            s.TryAcquireSentence("physical.dark.motion","light move");s.TryAcquireSentence("physical.dark.off","negative light");
+            s.TryAcquireSentence("physical.dark.motion","light move",out var drift);s.TryAcquireSentence("physical.dark.off","negative light");
             yield return Until(()=>w.stateSource.IsOff,"dark movement pause");
             yield return new WaitForFixedUpdate();yield return new WaitForFixedUpdate();
             var held=lamps.ToDictionary(l=>l,l=>l.transform.position);yield return new WaitForSeconds(.3f);
             Check(held.All(x=>Vector3.Distance(x.Key.transform.position,x.Value)<.005f),"playground darkness suspends movement");
             yield return Until(()=>!s.Groups.Any(g=>g.RuleId=="light.off"),"off command retires");s.TryAcquireSentence("physical.dark.on","positive light");
-            yield return Until(()=>w.stateSource.IsOn,"light restores movement");
-            Check(held.Any(x=>Vector3.Distance(x.Key.transform.position,x.Value)>.1f),"on light resumes retained motion");
+            yield return Until(()=>w.stateSource.IsOn && !s.JudgementLocked,"light returns");
+            if(s.RequirePeriod)Check(held.All(x=>Vector3.Distance(x.Key.transform.position,x.Value)<.005f) && s.Speak(drift.Id),"relit lamps wait for a fresh period");
+            yield return Until(()=>held.Any(x=>Vector3.Distance(x.Key.transform.position,x.Value)>.1f),"resumed motion moves the lamps");
             s.ClearWorkspace();yield return null;yield return null;
             // The two placement attempts need two free instance slots.
             Playground.PlayerInstance.ReclaimForTransition();

@@ -157,6 +157,9 @@ namespace PuzzleApple.V5
                 Shader.SetGlobalVector("_P5GardenPlane",new Vector4(gate.forward.x,gate.forward.y,gate.forward.z,-Vector3.Dot(gate.forward,gate.position)));
             }
             PassageJourney.LightSpace doors=0,floors=0;
+            // A solved dock still supplies the lift when the player approaches it again from outside.
+            bool holdDockLight=j && j.Platform && j.Platform.ParkedAtExit &&
+                (source.CurrentScope & PassageJourney.LightSpace.RailRoom)==0;
             for(int i=0;i<localLevels.Length;i++){
                 var space=(PassageJourney.LightSpace)(1<<i);
                 var v=localLevels[i];
@@ -166,7 +169,8 @@ namespace PuzzleApple.V5
                     && source.entry.Entities.QueryEntities(space,c.mirror).Any();
                 v.x=Mathf.MoveTowards(v.x,litMirror?1:0,stepSize);
                 v.y=Mathf.MoveTowards(v.y,source.HasIntent(SentenceAction.Illuminate,c.door,space)?1:0,stepSize);
-                v.z=Mathf.MoveTowards(v.z,source.HasIntent(SentenceAction.Illuminate,c.floor,space)?1:0,stepSize);
+                if(!holdDockLight || space!=PassageJourney.LightSpace.RailRoom)
+                    v.z=Mathf.MoveTowards(v.z,source.HasIntent(SentenceAction.Illuminate,c.floor,space)?1:0,stepSize);
                 v.w=Mathf.MoveTowards(v.w,source.HasIntent(SentenceAction.Illuminate,c.light,space)?1:0,stepSize);
                 localLevels[i]=v;
                 if(v.y>0)doors|=space;

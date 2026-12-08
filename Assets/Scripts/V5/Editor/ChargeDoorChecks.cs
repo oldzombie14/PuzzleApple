@@ -62,22 +62,25 @@ namespace PuzzleApple.V5.Editor
                 e.player.MovementLocked=true;
                 PositionAtDoor(e,j.GarageDoor,-1);
                 yield return Wait(()=>j.GarageDoor.Progress==1,"garage senses player on the connected approach");
-                PositionAtDoor(e,j.GarageExitDoor,-1);
+                PositionAtDoor(e,j.GarageExitDoor,-1,j.PathWidth*.5f+1);
             }
             finally { e.player.MovementLocked=movementLocked; }
             yield return Wait(()=>j.InRailRoom,"stand inside the garage");
             // Keep the shared pickup available to checks that first collect it in Room4.
             var temporaryDoorLight = j.GarageExitDoor.LightHeld ? null : VitruvianChecks.Say(e.board,"light","door");
-            bool chargingFromDark=j.RailRoom.Brightness==0;
-            j.RailRoom.SetOn(true);
-            if(chargingFromDark){
-                yield return Wait(()=>j.RailRoom.Brightness==1,"wall cube reaches full brightness");
-                Check(j.GarageExitDoor.Energy<1,"garage charge bar finishes after the lamp");
+            // Later-room fixtures must leave the floor pickup and rail pose available for their own tests.
+            // ConnectivityChecks drives the real floor sentence and platform through this gate.
+            var meter=j.GarageExitDoor.GetComponent<DoorChargeMeter>();
+            float basePoints=meter.basePoints;
+            try {
+                meter.basePoints=meter.fullPoints;
+                yield return Wait(()=>j.GarageExitDoor.Progress==1,"powered garage lift opens for the fixture");
+                PositionAtDoor(e,j.EntranceDoor,-1);
+                yield return Wait(()=>j.EntranceDoor.Progress==1,"approach opens room three");
+            } finally {
+                meter.basePoints=basePoints;
+                if (temporaryDoorLight!=null) e.board.State.ReturnToLibrary(temporaryDoorLight.Id,0,true);
             }
-            yield return Wait(()=>j.GarageExitDoor.Progress==1,"lit bracket supplies exit lift");
-            PositionAtDoor(e,j.EntranceDoor,-1);
-            yield return Wait(()=>j.EntranceDoor.Progress==1,"approach opens room three");
-            if (temporaryDoorLight!=null) e.board.State.ReturnToLibrary(temporaryDoorLight.Id,0,true);
         }
         public static IEnumerator UnlockEntrance(WorldEntry e){
             yield return ReachRoomThree(e);

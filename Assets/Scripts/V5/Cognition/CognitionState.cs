@@ -4,7 +4,7 @@ using System.Linq;
 
 namespace PuzzleApple.V5.Cognition
 {
-    public enum CognitionChange { Add, Layout, Join, Split, Swap, Situation, Completed }
+    public enum CognitionChange { Add, Layout, Join, Split, Swap, Situation, Completed, Interrupted }
 
     // Pure state: visual positions and persistent world facts do not belong here.
     public sealed class CognitionState
@@ -65,15 +65,14 @@ namespace PuzzleApple.V5.Cognition
         public IReadOnlyList<HistoryEntry> History => history;
         public int HistoryVersion { get; private set; }
         public event Action<CognitionChange> Changed;
-        public event Action<int> CommandBlocked;
+        public event Action<int> AttemptBlocked;
         internal Func<Group,IReadOnlyList<Group>,Group> MotionBlocker {get;set;}
-        internal Func<Group,bool> CanStartCommand {get;set;}
+        internal Func<Group,bool> CanStartEffect {get;set;}
         public bool JudgementLocked => RequirePeriod && groups.Any(g=>g.ExecutionLocked);
         public bool CanPrompt(Group group)
         {
             return RequirePeriod && group != null && !group.Spoken && group.Recognized && !JudgementLocked;
         }
-        bool CanStart(Group group) => !group.OneShot || CanStartCommand == null || CanStartCommand(group);
         public bool HasEffect(CognitionSignal signal) => groups.Any(g => g.Effective && g.Signals.Contains(signal));
         public bool Knows(string id) => learned.Contains(id);
 
@@ -99,6 +98,11 @@ namespace PuzzleApple.V5.Cognition
             .Split((char[])null, StringSplitOptions.RemoveEmptyEntries);
         static string Key(IEnumerable<Word> words) => string.Join(" ", words.Select(w => w.Meaning));
         public bool HasAcquired(string sourceId) => acquisitions.Contains(sourceId);
+        internal void ResetAcquisition(string sourceId)
+        {
+            acquisitions.Remove(sourceId);
+            acquisitionWords.Remove(sourceId);
+        }
         public bool TryAcquireWord(string sourceId, WordDefinition definition)
         {
             if (string.IsNullOrWhiteSpace(sourceId) || definition == null) throw new ArgumentException("Missing acquisition data.");
@@ -239,12 +243,23 @@ namespace PuzzleApple.V5.Cognition
             groups.Clear();
             Commit(CognitionChange.Split);
         }
+        internal void InterruptSustained(List<Group> interrupted)
+        {
+            foreach (var group in interrupted) ReturnForRetry(group);
+            Commit(CognitionChange.Interrupted);
+        }
+        static void ReturnForRetry(Group group)
+        {
+            group.Spoken=false;
+            group.Conflicted=false;
+            group.Established=0;
+            group.AwaitingRetry=true;
+        }
         internal void RejectBeforeExecution(Group group)
         {
-            if(!group.ExecutionLocked || !groups.Contains(group))return;
+            if(!group.Effective || !groups.Contains(group))return;
             group.ExecutionLocked=false;
-            group.Spoken=false;
-            group.AwaitingRetry=true;
+            ReturnForRetry(group);
             if(group.FirstSuccessfulAttempt)
                 history.RemoveAll(h=>h.Effective && h.Words.SequenceEqual(group.words.Select(w=>w.Definition)));
             else if(group.FirstPlayerSuccessPending)
@@ -254,7 +269,7 @@ namespace PuzzleApple.V5.Cognition
             }
             RecordAttempt(group);
             Commit(CognitionChange.Situation);
-            CommandBlocked?.Invoke(group.Id);
+            AttemptBlocked?.Invoke(group.Id);
         }
         internal void CompleteExecution(Group group, long established)
         {
@@ -334,7 +349,7 @@ namespace PuzzleApple.V5.Cognition
             if(RequirePeriod){
                 if(attempt!=null && !attempt.Independent)RecordAttempt(attempt,playerAttempt);
                 Changed?.Invoke(kind);
-                if (attemptBlocked) CommandBlocked?.Invoke(attempt.Id);
+                if (attemptBlocked) AttemptBlocked?.Invoke(attempt.Id);
                 return;
             }
             foreach (var id in lastEvaluations.Keys.Where(id => Find(id) == null).ToArray()) lastEvaluations.Remove(id);
@@ -359,16 +374,10 @@ namespace PuzzleApple.V5.Cognition
                 bool rejected = false;
                 foreach (var group in groups.Where(g=>g.Recognized && g.Spoken).OrderBy(g=>g.Established))
                 {
-                    if (!group.ExecutionLocked && (FindBlocker(group,owners)!=null || (group==attempt && !CanStart(group))))
+                    if (!group.ExecutionLocked && (FindBlocker(group,owners)!=null || (group==attempt && CanStartEffect?.Invoke(group)==false)))
                     {
-                        if(group.OneShot){
-                            group.Spoken=false;
-                            group.Established=0;
-                            group.AwaitingRetry=true;
-                            rejected |= group==attempt;
-                        }else{
-                            group.Conflicted=true;
-                        }
+                        ReturnForRetry(group);
+                        rejected |= group==attempt;
                         continue;
                     }
                     group.AwaitingRetry=false;
@@ -415,12 +424,12 @@ namespace PuzzleApple.V5.Cognition
         {
             var words=group.words.Select(w=>w.Definition).ToArray();
             var entry=history.Find(h=>h.Effective==group.Effective && h.Words.SequenceEqual(words));
-            group.FirstSuccessfulAttempt=group.ExecutionLocked && entry==null;
+            group.FirstSuccessfulAttempt=group.Effective && entry==null;
             if(entry==null)entry=new HistoryEntry{Words=words,Effective=group.Effective};
             else history.Remove(entry);
             bool first=playerAttempt && entry.Effective && entry.FirstPlayerSuccess==0;
             if(first)entry.FirstPlayerSuccess=HistoryVersion+1;
-            group.FirstPlayerSuccessPending=group.ExecutionLocked && first;
+            group.FirstPlayerSuccessPending=first;
             history.Insert(0,entry);
             HistoryVersion++;
         }

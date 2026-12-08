@@ -61,9 +61,22 @@ namespace PuzzleApple.V5.Editor
                 var playgroundLamp=world.field.Spawn(world.exit.position+Vector3.up,0,InstanceShape.Cube,region);
                 yield return ChapterChecks.Cross(e,world.chapterFrame);
                 yield return Until(()=>e.playground.InLesson && !e.playground.Transitioning,"first entry from playground");
+                var firstRoom=e.playground.Lesson;
+                var firstMirror=firstRoom.transform.Find("Mirror chamber/Original mirror");
+                var mirrorStart=firstMirror.localPosition;
+                Check(firstRoom.CollectMirror(),"collect mirror mirror on the first visit");
+                var shift=VitruvianChecks.Say(e.board,"mirror","move");
+                yield return Until(()=>Vector3.Distance(firstMirror.localPosition,mirrorStart)>.15f,"move the first mirror before leaving");
+                e.board.State.ReturnToLibrary(shift.Id,0,true);
                 yield return WalkThroughLessonMirror(e);
                 yield return Until(()=>e.playground.IsOutside && !e.playground.Transitioning,"first lesson mirror returns to playground");
                 yield return ChapterChecks.Cross(e,world.chapterFrame);
+                yield return Until(()=>e.playground.InLesson && !e.playground.Transitioning,"re-enter the teaching chamber");
+                var freshRoom=e.playground.Lesson;
+                Check(!firstRoom && freshRoom.transform.Find("Mirror chamber/Original mirror").localPosition==mirrorStart &&
+                    freshRoom.transform.Find("Mirror chamber/Reflected mirror").gameObject.activeSelf &&
+                    !e.board.State.HasAcquired(freshRoom.mirrorLesson.acquisitionId) && e.board.State.Knows("mirror"),
+                    "the chamber starts fresh with a collectible mirror and retained vocabulary");
                 yield return Traverse(e,true);
                 var hiddenField=e.playground.Lesson.Field;
                 Check(PlayerInstance.Remaining==PlayerInstance.Limit && hiddenField.PlayerCount==0,"gallery arrival reclaims lesson instances");
@@ -234,8 +247,9 @@ namespace PuzzleApple.V5.Editor
                 yield return Until(()=>!pass.Transitioning && player.transform.position.y>-.1f &&
                     Vector3.Distance(player.transform.position,dock)<1.1f,"recover at replacement board");
                 state.ReturnToLibrary(drift.Id,0,true);
-                yield return Until(()=>lesson.Openness==1 && e.journey.SentenceScope()==bothSides &&
-                    e.sentenceRuntime.SustainsFeedback(mirrorLights),"the same spoken mirror sentence responds again from the replacement board");
+                yield return Until(()=>lesson.Openness==1 && e.journey.SentenceScope()==bothSides,"regain the chamber from the replacement board");
+                Check(state.CanPrompt(mirrorLights) && state.Speak(mirrorLights.Id),"reconnecting requires another click for the mirror");
+                yield return Until(()=>e.sentenceRuntime.SustainsFeedback(mirrorLights),"mirroring restarts after the click");
             }
             if(exerciseFailure)lesson.Field.Spawn(lesson.transform.TransformPoint(new Vector3(-2,1,-1.5f)),0,InstanceShape.Cube,lesson.Region);
             var ascent=Say("floor","mirror","light");
@@ -243,8 +257,9 @@ namespace PuzzleApple.V5.Editor
             Check(e.journey.SentenceScope()==bothSides,"partly open door still connects the chamber to the board");
             yield return Until(()=>lesson.Openness==0 && !e.sentenceRuntime.HasEffect(CognitionSignal.MirrorLight,Space.ChapterLesson),
                 "door shuts and removes the chamber from the spoken mirror sentence");
-            Check(e.journey.SentenceScope()==Space.Starfield && mirrorLights.Effective && !e.sentenceRuntime.SustainsFeedback(mirrorLights)
-                && e.sentenceRuntime.SustainsFeedback(ascent) && lesson.DoorLit,"indoor sentence waits while the board and boundary door still respond");
+            yield return Until(()=>state.CanPrompt(mirrorLights),"isolated mirror returns to a draft");
+            Check(e.journey.SentenceScope()==Space.Starfield && !e.sentenceRuntime.SustainsFeedback(mirrorLights)
+                && e.sentenceRuntime.SustainsFeedback(ascent) && lesson.DoorLit,"the board and boundary door keep responding after the indoor mirror stops");
             yield return Until(()=>lesson.transform.Find("Mirror chamber/Reflected lamps").childCount==0,"disconnected mirror lamps fade out");
             if(exerciseFailure){
                 var ridden=lesson.GetComponentsInChildren<BoxCollider>().First(c=>lesson.lift.IsDeck(c) && player.StandingOn(c));
@@ -259,7 +274,8 @@ namespace PuzzleApple.V5.Editor
             yield return Until(()=>pass.InChapter && !pass.InLesson && !pass.Transitioning,"ride through white into gallery");
             Check(Vector3.Distance(e.player.transform.position,pass.Chapter.arrival.position)<1,"arrive at the original mirror spawn");
             Check(pass.Chapter.box.Opened && pass.Chapter.box.movingColliders.All(c=>!c.enabled),"white fade reveals the open gallery");
-            state.ClearWorkspace();
+            Check(state.Groups.Count==0 && state.Knows("mirror") && pass.Garden.GetComponent<GardenField>().GrowthTime==0,
+                "the lift clears all sentences before the gallery can grow its seed");
         }
     }
 }

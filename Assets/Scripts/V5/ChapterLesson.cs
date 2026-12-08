@@ -249,6 +249,7 @@ namespace PuzzleApple.V5
             gate.BindBoundary(this);
             SentenceSceneBindings.BindMirrors(entry,originalMirror,this,()=>LessonSpace);
             source.LightOutput=SentenceSceneBindings.BindLight(registry,source,this,()=>LessonSpace,()=>source.Brightness);
+            RoomLightBalance.TrackLightsAt(Ground.bounds.center+Vector3.up,source.LightOutput);
             Field.BindSentenceOutput(entry,()=>LessonSpace,source.LightOutput);
             SentenceEntity.Bind(registry,leaf,leaf,()=>Spaces).WithProperty(caps.door)
                 .WithProperty(caps.light,()=>doorGlow>0);

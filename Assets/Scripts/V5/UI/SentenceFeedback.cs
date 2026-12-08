@@ -82,7 +82,12 @@ namespace PuzzleApple.V5
             effective.Clear();
             foreach(var group in board.State.Groups)
             {
-                if(!group.Recognized || !group.Spoken)continue;
+                if(!group.Recognized)continue;
+                if(!group.Spoken){
+                    if(group.AwaitingRetry && previousResponses.TryGetValue(group.Id,out var last) && SentenceRuntime.Responding(last))
+                        StartCoroutine(Pulse(group.Id,runtime.UnexecutedResponse(group),true));
+                    continue;
+                }
                 effective.Add(group.Established);
                 if(group.OneShot || (!group.Conflicted && !runtime.Committed(group)))continue;
                 var response=runtime.Response(group);

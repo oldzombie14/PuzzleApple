@@ -55,6 +55,17 @@ namespace PuzzleApple.V5
             foreach (var root in roots) root.SetActive(active);
         }
 
+        // The caller has left this loaded room and waits for unloading before allowing a new visit.
+        public AsyncOperation Unload()
+        {
+            var unloading = SceneManager.UnloadSceneAsync(Scene);
+            request = null;
+            Room = null;
+            roots = null;
+            Scene = default;
+            return unloading;
+        }
+
         public void Release()
         {
             SceneManager.sceneLoaded -= Loaded;

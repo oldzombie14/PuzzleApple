@@ -90,10 +90,14 @@ namespace PuzzleApple.V5
                     yield return output;
         }
 
-        public bool OwnsVisibleMotion(CognitionState.Group group,PassageJourney.LightSpace scope)
+        public bool OwnsResponsiveMotion(CognitionState.Group group,PassageJourney.LightSpace scope,bool feedbackOwnerOnly)
         {
             foreach(var output in entry.Entities.Query<SentenceMotionOutput>(scope))
-                if(output.WouldChange(group,scope) && output.Owners(output.ResolveMotion(group)).FirstOrDefault()==group.Established)return true;
+            {
+                if(!output.WouldChange(group,scope))continue;
+                var motion=output.ResolveMotion(group);
+                if(feedbackOwnerOnly ? output.Owners(motion).FirstOrDefault()==group.Established : output.Owns(motion,group.Established))return true;
+            }
             return false;
         }
 
@@ -110,7 +114,7 @@ namespace PuzzleApple.V5
         {
             using var sample = DispatchMarker.Auto();
             ObserveKnowledge(state);
-            // A fully blocked but still spoken drift can become eligible when another light appears.
+            // An ongoing drift may gain or lose individual light sources.
             tracksDrift=state.Groups.Any(g=>g.Spoken && g.Intent?.Motion==SentenceMotion.Light);
             bool motionDemand = tracksDrift || groups.Any(Handles);
             int revision = entry.Entities.Revision;

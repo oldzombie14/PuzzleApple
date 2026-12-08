@@ -22,7 +22,7 @@ namespace PuzzleApple.V5
         public LampBody exitSphere;
         internal LampBody[] SmallSpheres { get; private set; }
         public RoomLightBalance sphereFill, farFill;
-        public LampBody garageLamp, railEntranceLamp;
+        public LampBody railEntranceLamp;
         public Collider[] garageFloors;
         public PassageEnclosure[] enclosures;
         public HandledDoor whiteDoor, darkEntrance;

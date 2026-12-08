@@ -53,6 +53,11 @@ namespace PuzzleApple.V5
         }
 
         float nearZ, travelLength;
+        [SerializeField, Min(0)] float dockingTolerance = 1.6f;
+        public float DistanceToRailEnd => travelLength - Mathf.PingPong(travel.phase, travelLength);
+        bool Moving => MotionOutput != null && MotionOutput.HasMotion(SentenceMotion.Floor);
+        bool InExitPowerRange => DistanceToRailEnd <= dockingTolerance;
+        internal bool ParkedAtExit => InExitPowerRange && !Moving;
         RailState travel;
         public RailState CaptureState() => travel;
 
@@ -90,6 +95,10 @@ namespace PuzzleApple.V5
             body=GetComponent<Rigidbody>();
             body.isKinematic=true;
             body.useGravity=false;
+            var power = GetComponent<DoorPowerSource>();
+            if (power) power.Track(
+                () => owner.entry.sentenceRuntime ? owner.entry.sentenceRuntime.FloorGlow(ControlSpaces) : 0f,
+                meter => InExitPowerRange ? 1f : 0f);
         }
 
         const float contactMargin = .01f;
@@ -106,7 +115,7 @@ namespace PuzzleApple.V5
             var entry=journey.entry;
             if(entry.portableClosure&&entry.portableClosure.Isolated)return;
             var player=entry.player;
-            if(travelLength>0 && Time.deltaTime>0 && MotionOutput!=null && MotionOutput.HasMotion(SentenceMotion.Floor))
+            if(travelLength>0 && Time.deltaTime>0 && Moving)
             {
                 float nextPhase = Mathf.Repeat(travel.phase + journey.platformSpeed * Time.deltaTime, 2 * travelLength);
                 var lift=journey.GarageDoor;

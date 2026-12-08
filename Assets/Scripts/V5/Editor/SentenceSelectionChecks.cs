@@ -50,7 +50,7 @@ namespace PuzzleApple.V5.Editor
         static IEnumerator RightClickPeriod(CognitionBoard board, SentenceSelection selection, Mouse mouse)
         {
             var state = board.State;
-            var row = PeriodChecks.Draft(board, "light", "move");
+            var row = PeriodChecks.Draft(board, "light", "world");
             var other = PeriodChecks.Draft(board, "move", "move");
             var words = row.Words.ToArray();
             Vector2 At(float x, float y) => ScreenPoint(board.Surface, new Vector2(x, -y));
@@ -285,11 +285,11 @@ namespace PuzzleApple.V5.Editor
                     yield return ChargeDoorChecks.Wait(()=>entry.journey.DoorProgress==1,"unlock the platform");
                     board.Panel.SetOpen(true);
                     yield return ChargeDoorChecks.Wait(()=>board.Panel.FullyOpen,"open sentence workspace");
-                    var active=PeriodChecks.Draft(board,"floor","mirror","light");
+                    var active=PeriodChecks.Draft(board,"light","world");
                     Check(state.Speak(active.Id),"speak the first motion sentence");
-                    var conflict=PeriodChecks.Draft(board,"floor","move");
+                    var conflict=PeriodChecks.Draft(board,"floor","mirror","light");
                     state.Speak(conflict.Id);
-                    Check(active.Effective && conflict.Conflicted,"spoken and conflicting sentences coexist");
+                    Check(active.Effective && state.CanPrompt(conflict),"spoken sentence and retryable draft coexist");
                     foreach(var sentence in new[]{active,conflict}){
                         yield return new WaitForSecondsRealtime(.35f);
                         var row=board.GroupRect(sentence.Id);
@@ -298,7 +298,7 @@ namespace PuzzleApple.V5.Editor
                         var high=ScreenPoint(row,visible.max)+new Vector2(4,2);
                         // Start inside the period's transparent pointer margin, below and to its right.
                         yield return Drag(mouse,new Vector2(high.x,low.y),new Vector2(low.x,high.y));
-                        Check(Exactly(selection,sentence) && active.Effective && conflict.Conflicted,"box the visible ink of a spoken or conflicting sentence");
+                        Check(Exactly(selection,sentence) && active.Effective && state.CanPrompt(conflict),"box the visible ink of a spoken sentence or retryable draft");
                     }
                 }
                 Result="PASS: "+margins+"; word centers, mixed selection, deferred cuts, layout, punctuation and right-click removal";

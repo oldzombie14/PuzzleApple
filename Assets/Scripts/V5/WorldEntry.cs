@@ -87,7 +87,7 @@ namespace PuzzleApple.V5
             if(!playground)playground=gameObject.AddComponent<PlaygroundPassage>();
             playground.entry=this;
             board.State.Changed+=OnSentences;
-            board.State.CommandBlocked+=OnCommandBlocked;
+            board.State.AttemptBlocked+=OnAttemptBlocked;
             gameObject.AddComponent<ChapterDrawer>();
             EnterWorld();
         }
@@ -95,9 +95,9 @@ namespace PuzzleApple.V5
         {
             if(!board || board.State==null)return;
             board.State.Changed-=OnSentences;
-            board.State.CommandBlocked-=OnCommandBlocked;
+            board.State.AttemptBlocked-=OnAttemptBlocked;
         }
-        void OnCommandBlocked(int groupId){
+        void OnAttemptBlocked(int groupId){
             feedback.Play(groupId,sentenceRuntime.UnexecutedResponse(board.State.Find(groupId)));
             board.DelayRetryPrompt(groupId,feedback.duration*1.2f);
         }

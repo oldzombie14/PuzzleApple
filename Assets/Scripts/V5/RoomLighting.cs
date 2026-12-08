@@ -6,6 +6,9 @@ namespace PuzzleApple.V5
     // Ambient fill comes from each room's RoomLightBalance, so every room follows one RoomLightStyle.
     public sealed class RoomLighting : MonoBehaviour
     {
+        // Scripted scenery starts its dark transition when the controlling lights are nearly out.
+        internal const float EnvironmentDimThreshold = .35f;
+        internal const float EnvironmentFadeFraction = .3f;
         public FoldingRoom room;
         public ChamberLight chamberLight;
         public PassageJourney journey;

@@ -41,6 +41,10 @@ namespace PuzzleApple.V5.Editor
             var observer = entry.chamberLight.observer;
             var player = entry.player;
             var sphere = journey.Tutorial.Sphere;
+            var wall = journey.Root.GetComponent<ChapterOneLayout>().tutorialExit;
+            var wallInk = new MaterialPropertyBlock();
+            wall.GetPropertyBlock(wallInk);
+            Check(wallInk.GetFloat("_ObservationOpacity")==1,"unknown move has a wall prompt");
             var start = sphere.position;
             var collider = sphere.GetComponent<Collider>();
             entry.board.Panel.SetOpen(false);
@@ -97,6 +101,8 @@ namespace PuzzleApple.V5.Editor
             Check((entry.sentenceRuntime.Scope(learned)&PassageJourney.LightSpace.SphereRoom)!=0,"opening a progress lock expands the existing sentence");
             player.Teleport(journey.Root.TransformPoint(new Vector3(0,.08f,journey.TutorialStart+3)),journey.Root.rotation);
             yield return Until(()=>journey.InTutorial);
+            wall.GetPropertyBlock(wallInk);
+            Check(wallInk.GetFloat("_ObservationOpacity")==0,"learning move from the corridor hides the wall prompt");
             var verb=state.Detach(learned.Id,learned.Words.Last().Id);state.JoinAndSpeak(verb.Id,learned.Id,false);
             yield return Until(()=>entry.sentenceRuntime.HasEffect(Cognition.CognitionSignal.LightMove,PassageJourney.LightSpace.SphereRoom));
             state.TryAcquireSentence("tutorial.check.on","positive light",out var on);
@@ -124,11 +130,14 @@ namespace PuzzleApple.V5.Editor
             player.Teleport(journey.Root.TransformPoint(new Vector3(0,.08f,journey.TutorialStart+3)),journey.Root.rotation);
             yield return Until(()=>journey.InTutorial);
             var glow=sphere.GetComponentInChildren<Light>();
+            float litWall=journey.Tutorial.Fill.Fill;
             state.TryAcquireSentence("tutorial.check.off","negative light",out var off);
             yield return Until(()=>glow.intensity<journey.LightStyle.LampIntensity(sphere.localScale.x)*.7f);
+            Check(journey.Tutorial.Fill.Fill>=litWall*.98f,"wall fill holds while the tutorial lamps are visibly fading");
             Check(state.Detach(off.Id,off.Words.Last().Id)==null,"fading light refuses splitting");
             Check(glow.intensity>0 && journey.WordAt(collider,1)=="light","half-lit sphere retains light identity");
             yield return Until(()=>!journey.Tutorial.AnyLit);
+            yield return Until(()=>journey.Tutorial.Fill.Fill<litWall*.5f);
             before=sphere.position;
             smallBefore=small.position;
             yield return new WaitForSeconds(.25f);
@@ -195,6 +204,21 @@ namespace PuzzleApple.V5.Editor
             yield return Until(()=>star.localScale!=scale);
             Check(!j.Stars.Moving && star.localPosition==before,"first passage twinkles in place");
             yield return Until(() => CanAimAtStar(entry, j.Stars));
+            var dim = VitruvianChecks.Say(b,"negative","light");
+            float dimStarted=-1;
+            bool startedBright=false, settledInTime=false;
+            yield return ChargeDoorChecks.Wait(()=>{
+                if(!j.Stars.On && dimStarted<0){
+                    dimStarted=Time.unscaledTime;
+                    startedBright=j.Stars.Brightness>.95f;
+                }
+                if(dimStarted>=0 && j.Stars.Brightness==0 && j.Stars.EmissionLevel==0 &&
+                    Time.unscaledTime-dimStarted<=j.lightFadeDuration*1.3f+Time.unscaledDeltaTime) settledInTime=true;
+                return b.State.Find(dim.Id)==null;
+            },"finish the corridor fade");
+            Check(startedBright && settledInTime,"road starts bright and finishes in the same short fade as the stars");
+            var pathOn = VitruvianChecks.Say(b,"positive","light");
+            yield return ChargeDoorChecks.Wait(()=>b.State.Find(pathOn.Id)==null && j.Stars.Brightness==1,"relight the first passage");
             var onDoor=VitruvianChecks.Say(b,"positive","door");
             yield return ChargeDoorChecks.Wait(()=>j.DarkEntrance.BoundaryProgress==1 && b.State.Find(onDoor.Id)==null,"first on door opens only dark room");
             Check(!j.DarkExitLock.Connected && j.DoorProgress==0,"first door command cannot reveal the passage");

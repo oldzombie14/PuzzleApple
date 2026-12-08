@@ -12,7 +12,7 @@ namespace PuzzleApple.V5.Editor
         static void Check(bool value,string text){if(!value){Result="FAIL: "+text;throw new Exception(Result);}}
         static IEnumerator Until(Func<bool> condition){float limit=Time.realtimeSinceStartup+25;while(!condition()&&Time.realtimeSinceStartup<limit)yield return null;Check(condition(),"timeout");}
         static readonly MethodInfo Step=typeof(FirstPersonController).GetMethod("AdvanceMovement",BindingFlags.Instance|BindingFlags.NonPublic);
-        static void Walk(FirstPersonController p,int count,bool jump=false)
+        internal static void Walk(FirstPersonController p,int count,bool jump=false)
         {for(int i=0;i<count;i++)Step.Invoke(p,new object[]{Vector2.up,true,1f/120,jump&&i==0});}
         public static void Run(){Result="Running";var e=UnityEngine.Object.FindFirstObjectByType<WorldEntry>();e.StartCoroutine(Run(e));}
         static IEnumerator Run(WorldEntry e)

@@ -31,12 +31,12 @@ namespace PuzzleApple.V5
         public bool AllowsConnection => Progress > 0;
         public event Action BoundaryChanged;
 
-        internal void Bind(PassageJourney owner,bool receivesPlatform,bool hasBracket)
+        internal void Bind(PassageJourney owner,bool receivesPlatform,bool garageExit)
         {
             journey = owner;
             width = journey.EndingDoor.width;
             height = journey.EndingDoor.height;
-            float output=receivesPlatform || hasBracket ? GarageSpill(journey.LightStyle) : journey.LightStyle.LampIntensity(.19f);
+            float output=receivesPlatform || garageExit ? GarageSpill(journey.LightStyle) : journey.LightStyle.LampIntensity(.19f);
             if (receivesPlatform) platformAtDoor = journey.Platform;
             outerRange = receivesPlatform ? Mathf.Max(journey.sensorRange,
                 journey.platformSpeed * journey.sensorLiftSeconds + journey.Platform.Deck.transform.localScale.z * .5f + ChargeDoor.LeafDepth) : journey.sensorRange;

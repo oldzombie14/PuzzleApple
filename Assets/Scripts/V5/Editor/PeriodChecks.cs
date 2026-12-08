@@ -142,7 +142,8 @@ namespace PuzzleApple.V5.Editor
             yield return new WaitForSecondsRealtime(.7f);
             Check(!board.Surface.GetComponentsInChildren<UnityEngine.UI.Image>().Any(i=>i.name=="Dissolving word"),"dissolve remnants are cleaned up");
             state.ClearWorkspace();e.sentenceRuntime.presentation.enabledShots=false;
-            var wholeSpoken=Draft(board,"mirror","move");Click(board,wholeSpoken.Id);
+            var wholeSpoken=Draft(board,"light","floor");Click(board,wholeSpoken.Id);
+            Check(wholeSpoken.Effective,"select an active sustained sentence for removal");
             RemoveByRightClick(board,wholeSpoken,true);
             var periodDraft=Draft(board,"light","move");Click(board,periodDraft.Id,true);
             Check(!periodDraft.Spoken && periodDraft.Words.Count==2 && !Glyph(board,periodDraft.Id).gameObject.activeSelf,"right-click draft period dissolves only punctuation");

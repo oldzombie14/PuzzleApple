@@ -16,6 +16,7 @@ namespace PuzzleApple.V5
     {
         public float progress;
         public bool cycleOpening;
+        public bool reverseSwing;
 
         // Both the command and the sustained sentence write progress on this same hinge.
         public bool CycleTarget()

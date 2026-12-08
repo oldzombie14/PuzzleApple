@@ -16,6 +16,23 @@ namespace PuzzleApple.V5.Playground
         public int maxPointLights=6;
         public float pointLightDistance=14;
         public RoomLightStyle indoorStyle;
+        internal static OpeningLightField CreateIndoor(Transform parent,Collider floor,WorldEntry entry)
+        {
+            var root=new GameObject("Chamber lamps").transform;
+            root.SetParent(parent,true);
+            root.localPosition=Vector3.zero;
+            var field=root.gameObject.AddComponent<OpeningLightField>();
+            var master=Instantiate(LampPrefabs.Default.cube,root,false);
+            master.Place("Lamp appearance",Vector3.zero,1,entry.journey.lampMaterial);
+            master.surface.enabled=false;
+            master.glow.enabled=false;
+            master.GetComponent<Collider>().enabled=false;
+            field.stateSource=master.gameObject.AddComponent<OpeningLight>();
+            field.ground=floor;
+            field.observer=entry.player.view;
+            field.indoorStyle=entry.journey.LightStyle;
+            return field;
+        }
         public IEnumerable<OpeningLight> ActiveLamps=>lamps;
         public int ActiveCount=>lamps.Count;
         public bool AnyEmitting=>lamps.Exists(lamp=>lamp && lamp.isActiveAndEnabled && lamp.EmitsLight);

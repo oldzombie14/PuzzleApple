@@ -54,7 +54,7 @@ namespace PuzzleApple.V5
             return true;
         }
         public bool CanMove(SentenceMotion signal)=>signal==SentenceMotion.Light && brightness>0;
-        void Update(){if(journey)brightness=SentenceStateOutput.Advance(brightness,target,Time.unscaledDeltaTime/Mathf.Max(.01f,journey.lightFadeDuration),LightOutput);}
+        void Update(){if(journey)brightness=SentenceStateOutput.Advance(brightness,target,ObservationTime.DeltaTime/Mathf.Max(.01f,journey.lightFadeDuration),LightOutput);}
 
         public void Build(MeshFilter diamond,int count,float stairWidth,float start,float top,float rise,PassageJourney owner)
         {

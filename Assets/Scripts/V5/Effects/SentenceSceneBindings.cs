@@ -14,9 +14,13 @@ namespace PuzzleApple.V5
             var j = entry.journey;
             entry.chamberLight.LightOutput=BindLight(registry, entry.chamberLight, entry.chamberLight, () => Space.Chamber, () => entry.chamberLight.Brightness, stateType:typeof(EmissionState));
             j.Stars.LightOutput=BindLight(registry, j.Stars, j.Stars, () => Space.FirstPath, () => j.Stars.Brightness, () => j.Stars.EmissionLevel > 0, stateType:typeof(CorridorStars.LightState));
-            j.Tutorial.LightOutput=BindLight(registry, j.Tutorial, j.Tutorial, () => Space.SphereRoom, () => j.Tutorial.SphereBrightness, stateType:typeof(MoveTutorialRoom.LightState));
-            j.Tutorial.RegisterSentenceSubjects(registry,j.Tutorial.LightOutput);
-            foreach(var stars in new[]{j.ReturnStars,j.ApproachStars})
+            foreach (var room in new[]{j.Tutorial,j.DarkRoom})
+            {
+                var space = room == j.Tutorial ? Space.SphereRoom : Space.DarkRoom;
+                room.LightOutput=BindLight(registry,room,room,()=>space,()=>room.SphereBrightness,stateType:typeof(MoveTutorialRoom.LightState));
+                room.RegisterSentenceSubjects(registry,room.LightOutput);
+            }
+            foreach(var stars in new[]{j.LessonStars,j.ReturnStars,j.ApproachStars})
                 stars.LightOutput=BindLight(registry,stars,stars,()=>stars.Space,()=>stars.Brightness,()=>stars.EmissionLevel>0,stateType:typeof(CorridorStars.LightState));
             j.RailEntranceLamp.LightOutput=BindLight(registry,j.RailEntranceLamp,j.RailEntranceLamp,()=>Space.ReturnPath,()=>j.RailEntranceLamp.Brightness,stateType:typeof(EmissionState));
             j.RailRoom.LightOutput=BindLight(registry,j.RailRoom,j.RailRoom,()=>Space.RailRoom,()=>j.RailRoom.Brightness,stateType:typeof(EmissionState));
@@ -25,7 +29,8 @@ namespace PuzzleApple.V5
             if (j.Ascent && j.Ascent.Stars)
                 j.Ascent.Stars.LightOutput=BindLight(registry, j.Ascent.Stars, j.Ascent.Stars, () => Space.Ascent, () => j.Ascent.Stars.Brightness, () => j.Ascent.Stars.Lit, stateType:typeof(EmissionState));
             var catalog = SentenceCapabilityCatalog.Default;
-            j.WhiteDoorOutput=BindDoor(registry, j.Door, j.WhiteDoor, () => j.WhiteDoorSpaces, catalog.hinge, () => j.DoorProgress, open => j.DoorProgress != (open ? 1 : 0), stateType:typeof(HingeState));
+            j.DarkEntrance.Register();
+            j.TutorialDoor.Register();
             foreach(var lift in new[]{j.GarageDoor,j.GarageExitDoor,j.EntranceDoor})
                 SentenceEntity.Bind(registry,lift,lift,()=>lift.ControlSpaces).WithProperty(catalog.door)
                     .WithProperty(catalog.light,()=>lift.DoorGlow>0);
@@ -35,8 +40,7 @@ namespace PuzzleApple.V5
             entry.chamberLight.LightOutput.Channel.DescribeTargets = entry.chamberLight.MotionOutput.Channel.DescribeTargets =
                 SentenceTargetFilter.Object(entry.chamberLight.GetComponent<LampBody>().subject, entry.chamberLight, entry.chamberLight.surface.gameObject);
             j.Tutorial.LightOutput.Channel.DescribeTargets = j.Tutorial.MotionOutput.Channel.DescribeTargets = j.Tutorial.DescribeTargets;
-            j.WhiteDoorOutput.Channel.DescribeTargets = j.WhiteDoorMotionOutput.Channel.DescribeTargets =
-                SentenceTargetFilter.Object(SentenceSubject.WhiteDoor, j.Door);
+            j.DarkRoom.LightOutput.Channel.DescribeTargets = j.DarkRoom.MotionOutput.Channel.DescribeTargets = j.DarkRoom.DescribeTargets;
             if (j.Platform) j.Platform.MotionOutput.Channel.DescribeTargets =
                 SentenceTargetFilter.Object(SentenceSubject.RailPlatform, j.Platform);
         }
@@ -57,6 +61,7 @@ namespace PuzzleApple.V5
                 BindLightSubject(registry, puzzle.ball, () => room.Space, () => puzzle.ball.Brightness, puzzleOutput);
                 puzzle.field.BindSentenceOutput(room.Entry, () => room.Space, puzzleOutput);
             }
+            else room.Field.BindSentenceOutput(room.Entry,()=>room.Space,room.LightOutput);
         }
 
         internal static void BindMirrors(WorldEntry entry, Component owner, IMirrorSentenceTarget mirrors, Func<Space> space)

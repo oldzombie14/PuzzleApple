@@ -173,7 +173,7 @@ namespace PuzzleApple.V5
 
         IEnumerator FadeWorld(float from, float to, float duration)
         {
-            for (float t=0; t<duration; t+=Time.unscaledDeltaTime)
+            for (float t=0; t<duration; t+=ObservationTime.DeltaTime)
             {
                 output.WorldVisibility=Mathf.SmoothStep(from,to,t/duration);
                 yield return null;

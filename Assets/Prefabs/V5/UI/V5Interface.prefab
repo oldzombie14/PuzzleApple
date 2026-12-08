@@ -558,9 +558,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.LayoutElement
   m_IgnoreLayout: 0
   m_MinWidth: -1
-  m_MinHeight: 14
+  m_MinHeight: 18
   m_PreferredWidth: -1
-  m_PreferredHeight: 14
+  m_PreferredHeight: 18
   m_FlexibleWidth: -1
   m_FlexibleHeight: -1
   m_LayoutPriority: 1
@@ -1563,6 +1563,7 @@ MonoBehaviour:
     image: {fileID: 2800000, guid: 9c64fa55a55b4fffa9e22b9678a9b086, type: 3}
   moveMemory: {fileID: 11400000, guid: 56bfd2398ba4a8a4fba3bb56593c0616, type: 2}
   sphereMoveMemory: {fileID: 11400000, guid: 9060e6d441857e843be2680d2227c55d, type: 2}
+  snapshotHistoryPrefab: {fileID: 8344813537076787467, guid: 12232c2b89e1c2c458f6501a492bbb4a, type: 3}
   scroll: {fileID: 5905967632299843001}
   column: {fileID: 3975698867436857571}
   details: {fileID: 6006807185647409149}
@@ -1571,7 +1572,6 @@ MonoBehaviour:
   snapshot: {fileID: 5731221925901235135}
   snapshotAspect: {fileID: 2529044207359508449}
   snapshotFrame: {fileID: 4481432201678524133}
-  gapBeforeSnapshot: {fileID: 2525153796436726837}
   gapBeforeNote: {fileID: 1250280079904287838}
   note: {fileID: 900268672799922041}
   saveNote: {fileID: 1107985496957121217}
@@ -1805,7 +1805,7 @@ GameObject:
   - component: {fileID: 1764817093299915652}
   - component: {fileID: 4175728368425301860}
   m_Layer: 0
-  m_Name: Gap before snapshot
+  m_Name: Gap below close
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -1844,9 +1844,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.LayoutElement
   m_IgnoreLayout: 0
   m_MinWidth: -1
-  m_MinHeight: 8
+  m_MinHeight: 18
   m_PreferredWidth: -1
-  m_PreferredHeight: 8
+  m_PreferredHeight: 18
   m_FlexibleWidth: -1
   m_FlexibleHeight: -1
   m_LayoutPriority: 1
@@ -2623,11 +2623,11 @@ MonoBehaviour:
   m_Colors:
     m_NormalColor: {r: 1, g: 1, b: 1, a: 1}
     m_HighlightedColor: {r: 0.9607843, g: 0.9607843, b: 0.9607843, a: 1}
-    m_PressedColor: {r: 0.78431374, g: 0.78431374, b: 0.78431374, a: 1}
+    m_PressedColor: {r: 0.45, g: 0.45, b: 0.45, a: 1}
     m_SelectedColor: {r: 0.9607843, g: 0.9607843, b: 0.9607843, a: 1}
-    m_DisabledColor: {r: 0.78431374, g: 0.78431374, b: 0.78431374, a: 0.5019608}
+    m_DisabledColor: {r: 1, g: 1, b: 1, a: 1}
     m_ColorMultiplier: 1
-    m_FadeDuration: 0.1
+    m_FadeDuration: 0.25
   m_SpriteState:
     m_HighlightedSprite: {fileID: 0}
     m_PressedSprite: {fileID: 0}
@@ -2639,7 +2639,7 @@ MonoBehaviour:
     m_PressedTrigger: Pressed
     m_SelectedTrigger: Selected
     m_DisabledTrigger: Disabled
-  m_Interactable: 0
+  m_Interactable: 1
   m_TargetGraphic: {fileID: 2592771492524578038}
   m_OnClick:
     m_PersistentCalls:
@@ -2791,9 +2791,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.LayoutElement
   m_IgnoreLayout: 0
   m_MinWidth: -1
-  m_MinHeight: 44
+  m_MinHeight: 40
   m_PreferredWidth: -1
-  m_PreferredHeight: 44
+  m_PreferredHeight: 40
   m_FlexibleWidth: -1
   m_FlexibleHeight: -1
   m_LayoutPriority: 1

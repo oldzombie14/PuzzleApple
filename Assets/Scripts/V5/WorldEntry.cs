@@ -36,6 +36,7 @@ namespace PuzzleApple.V5
         public bool Entered { get; private set; }
         public bool LightUnderstood { get; private set; }
         public event System.Action LightUnderstandingGained;
+        internal event System.Action WorldOpenCommandStarted;
         internal void UnderstandLight()
         {
             if(LightUnderstood)return;
@@ -122,6 +123,7 @@ namespace PuzzleApple.V5
             else
             {
                 board.Panel.SetOpen(true);
+                board.Panel.GetComponent<WordLibrary>().TeachFirstDrag();
                 StartCoroutine(RevealWorld());
             }
         }
@@ -192,6 +194,7 @@ namespace PuzzleApple.V5
         {
             if(!Entered || Busy || ConfirmingExit) return;
             if(CurrentOpeningBox.Opened) { if(groupId>=0){feedback.Play(groupId,false);} return; }
+            if(groupId>=0) WorldOpenCommandStarted?.Invoke();
             worldGroup=groupId;worldRule="world.on";worldRoutine=StartCoroutine(Open(groupId));
         }
         FoldingRoom CurrentOpeningBox=>playground&&playground.InChapter&&room.Opened?playground.Chapter.box:room;

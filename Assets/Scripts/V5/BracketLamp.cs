@@ -40,7 +40,7 @@ namespace PuzzleApple.V5
         {
             if (!journey || !journey.enabled) return;
             float next = changing ? RoomLighting.AdvanceLevel(Brightness, targetOn ? 1 : 0,
-                Time.unscaledDeltaTime / Mathf.Max(.01f, journey.lightFadeDuration), LightOutput?.FinishFraction ?? 0) : Brightness;
+                ObservationTime.DeltaTime / Mathf.Max(.01f, journey.lightFadeDuration), LightOutput?.FinishFraction ?? 0) : Brightness;
             ApplyLevel(next);
             if (!Settling(targetOn)) changing = false;
         }

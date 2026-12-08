@@ -175,13 +175,13 @@ namespace PuzzleApple.V5.Editor
                     new[]{circle,square,diamond}.Count(t=>t.Find("Hover square").GetComponent<Image>().enabled)==1,
                     "only the hovered shape is dark on an off-white square");
                 InputSystem.QueueStateEvent(mouse,new MouseState{position=start}.WithButton(MouseButton.Left));yield return null;yield return null;
-                var release=shape==tutorialShape?groundPoint:point;
+                var release=shape==tutorialShape?new Vector2(Screen.width*.76f,Screen.height*2f/3):point;
                 InputSystem.QueueStateEvent(mouse,new MouseState{position=release}.WithButton(MouseButton.Left));
                 yield return new WaitForSecondsRealtime(.23f);
                 Check(drawer.Dragging && field.PlayerCount==count,"shape drag does not spend on pickup");
                 InputSystem.QueueStateEvent(mouse,new MouseState{position=release});yield return null;yield return null;
                 Check(!drawer.Dragging && field.PlayerCount==count+1,"shape release spawns exactly once");
-                if(shape==tutorialShape)Check(!canvas.Find("Light drag prompt"),shape+" on the ground completes the square demonstration");
+                if(shape==tutorialShape)Check(!canvas.Find("Light drag prompt"),shape+" in the upper third completes the shape demonstration");
                 Check(!choice.gameObject.activeInHierarchy,"drawer retracts outside its hover range");
                 var instance=field.ActiveLamps.Select(l=>l.GetComponent<PlayerInstance>()).First(l=>l && l.Shape==shape);
                 var col=instance.GetComponent<Collider>();

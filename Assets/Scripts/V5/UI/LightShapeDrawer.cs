@@ -16,6 +16,8 @@ namespace PuzzleApple.V5
         Color ink;
         float progress;
         bool wordLesson, lessonHoldsOpen;
+        readonly RectTransform[] rows=new RectTransform[3];
+        WorldDropRegion layoutRegion;
         public bool Dragging => ghost;
         internal RectTransform SquareIcon { get; private set; }
         public bool FullyOpen => clip.gameObject.activeInHierarchy && progress>=1;
@@ -37,6 +39,7 @@ namespace PuzzleApple.V5
             strip.sizeDelta=new Vector2(DrawerWidth,shapes.Length*RowHeight+2*EndPadding);
             for(int i=0;i<shapes.Length;i++){
                 var cell=Rect(shapes[i].ToString(),strip);
+                rows[(int)shapes[i]]=cell;
                 cell.anchorMin=cell.anchorMax=Vector2.up;
                 cell.anchoredPosition=Vector2.down*(EndPadding+(i+.5f)*RowHeight);
                 cell.sizeDelta=new Vector2(DrawerWidth,RowHeight);
@@ -76,13 +79,25 @@ namespace PuzzleApple.V5
         internal void TeachWord(){wordLesson=true;lessonHoldsOpen=false;}
         internal void TeachShapes(){wordLesson=false;lessonHoldsOpen=true;}
         internal void EndLesson(){wordLesson=false;lessonHoldsOpen=false;}
-        bool Available=>passage && passage.IsOutside && !passage.Transitioning && passage.entry.LightUnderstood &&
+        bool Available=>passage && passage.CanUseLightDrawer &&
             library.board.Panel.IsOpen && !library.board.Panel.InputBlocked && !library.IsOpen;
         void LateUpdate()
         {
             if(!clip)return;
             var mouse=Mouse.current;
             if(!Available || mouse==null){Hide();return;}
+            var region=passage.DropRegion;
+            if(layoutRegion!=region){
+                CancelDrag();
+                layoutRegion=region;
+                int row=0;
+                for(int i=0;i<rows.Length;i++){
+                    bool allowed=System.Array.IndexOf(region.shapes,(InstanceShape)i)>=0;
+                    rows[i].gameObject.SetActive(allowed);
+                    if(allowed)rows[i].anchoredPosition=Vector2.down*(EndPadding+(row++ +.5f)*RowHeight);
+                }
+                strip.sizeDelta=new Vector2(DrawerWidth,row*RowHeight+2*EndPadding);
+            }
             if(Dragging && (mouse.rightButton.wasPressedThisFrame || Keyboard.current!=null && Keyboard.current.escapeKey.wasPressedThisFrame))
                 CancelDrag();
             var centre=symbol.TransformPoint(symbol.rect.center);
@@ -98,7 +113,7 @@ namespace PuzzleApple.V5
             bool over=visible && (RectTransformUtility.RectangleContainsScreenPoint(tile,pointer) || progress>0 &&
                 RectTransformUtility.ScreenPointToLocalPointInRectangle(clip,pointer,null,out var localPointer) && hoverRect.Contains(localPointer));
             if(over || library.board.IsDragging || Dragging)lessonHoldsOpen=false;
-            bool open=visible && !wordLesson && !library.board.IsDragging && !Dragging && (over || lessonHoldsOpen);
+            bool open=visible && !(wordLesson && passage.IsOutside) && !library.board.IsDragging && !Dragging && (over || (lessonHoldsOpen && passage.IsOutside));
             progress=Mathf.MoveTowards(progress,open?1:0,Time.unscaledDeltaTime/.19f);
             float width=strip.rect.width*Mathf.SmoothStep(0,1,progress);
             clip.sizeDelta=new Vector2(width,strip.rect.height);
@@ -108,7 +123,7 @@ namespace PuzzleApple.V5
         }
         public void BeginShape(Image source,Vector2 screen)
         {
-            if(!Available || wordLesson || library.board.IsDragging || Dragging)return;
+            if(!Available || (wordLesson && passage.IsOutside) || library.board.IsDragging || Dragging)return;
             lessonHoldsOpen=false;
             ghost=Rect("Dragging light shape",canvas).gameObject.AddComponent<Image>();
             ghost.rectTransform.pivot=Vector2.one*.5f;ghost.rectTransform.sizeDelta=source.rectTransform.rect.size*1.1f;

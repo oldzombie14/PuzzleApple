@@ -22,7 +22,7 @@ namespace PuzzleApple.V5
         public float WorldExposure=>exposure.postExposure.value;
         public float FloorIllumination=>Mathf.SmoothStep(0,1,levels.z);
         public float LampMultiplier => 1 + Mathf.SmoothStep(0,1,levels.w);
-        readonly Vector4[] localLevels=new Vector4[13];
+        readonly Vector4[] localLevels=new Vector4[15];
         static int Index(PassageJourney.LightSpace space){
             int index=0;
             for(int mask=(int)space;mask>1;mask>>=1)index++;
@@ -139,8 +139,8 @@ namespace PuzzleApple.V5
             var j=source.entry.journey;
             if(j && j.Root && j.Tutorial){
                 Shader.SetGlobalMatrix("_P5JourneyInverse",j.Root.worldToLocalMatrix);
-                Shader.SetGlobalVector("_P5SpaceEnds",new Vector4(0,j.pathLength,j.Tutorial.ExitZ,j.RoomStart));
-                Shader.SetGlobalVector("_P5GarageEnds",new Vector4(j.GarageStart,j.GarageExit,0,0));
+                Shader.SetGlobalVector("_P5SpaceEnds",new Vector4(0,j.TutorialStart,j.Tutorial.ExitZ,j.RoomStart));
+                Shader.SetGlobalVector("_P5GarageEnds",new Vector4(j.GarageStart,j.GarageExit,j.pathLength,j.DarkRoom.ExitZ));
                 Shader.SetGlobalFloat("_P5AscentStart",j.RoomStart+j.roomSize.z);
             }
             var passage=source.entry.playground;
@@ -156,7 +156,7 @@ namespace PuzzleApple.V5
             for(int i=0;i<localLevels.Length;i++){
                 var space=(PassageJourney.LightSpace)(1<<i);
                 var v=localLevels[i];
-                float stepSize=Time.unscaledDeltaTime/FadeSeconds;
+                float stepSize=ObservationTime.DeltaTime/FadeSeconds;
                 var c=SentenceCapabilityCatalog.Default;
                 bool litMirror=source.HasIntent(SentenceAction.Illuminate,c.mirror,space)
                     && source.entry.Entities.QueryEntities(space,c.mirror).Any();
@@ -171,14 +171,14 @@ namespace PuzzleApple.V5
             emittingDoors=doors;emittingFloors=floors;
             if(passage && passage.IsOutside && passage.World.FloorTarget && passage.World.FloorTarget.EmitsLight)
                 emittingFloors|=PassageJourney.LightSpace.Playground;
-            Shader.SetGlobalVectorArray("_P5RegionSentenceGlow",localLevels);
+            Shader.SetGlobalVectorArray("_SentenceSpaceGlow",localLevels);
             var local=j ? localLevels[Index(j.PlayerSpace)] : Vector4.zero;
             float floorBloom=Mathf.SmoothStep(0,1,local.z);
             surfaceBloom.threshold.value=Mathf.Lerp(1.2f,.92f,floorBloom);
             surfaceBloom.intensity.value=Mathf.Lerp(.5f,.72f,floorBloom);
             bloomVolume.weight=passage && passage.IsOutside ? 0 : Mathf.SmoothStep(0,1,Mathf.Max(local.x,Mathf.Max(local.y,local.z)));
             if(levels.Equals(targets))return;
-            float step=Time.unscaledDeltaTime/FadeSeconds;
+            float step=ObservationTime.DeltaTime/FadeSeconds;
             levels.x=Mathf.MoveTowards(levels.x,targets.x,step);
             levels.y=Mathf.MoveTowards(levels.y,targets.y,step);
             levels.w=Mathf.MoveTowards(levels.w,targets.w,step);
@@ -208,7 +208,7 @@ namespace PuzzleApple.V5
         void OnDestroy()
         {
             System.Array.Clear(localLevels,0,localLevels.Length);
-            Shader.SetGlobalVectorArray("_P5RegionSentenceGlow",localLevels);
+            Shader.SetGlobalVectorArray("_SentenceSpaceGlow",localLevels);
             Shader.SetGlobalFloat("_P5DoorGlow",0);
             Shader.SetGlobalFloat("_P5FloorGlowStrength",0);
             if(bloomProfile){foreach(var component in bloomProfile.components)Destroy(component);Destroy(bloomProfile);}

@@ -4,6 +4,7 @@ Shader "PuzzleApple/V5/Folding Panel"
     {
         _BaseMap("Surface",2D)="white"{}
         _BaseColor("Surface color",Color)=(1,1,1,1)
+        [HideInInspector] _AppliedFloorLight("Applied floor light",Float)=0
         [HideInInspector] _PanelOpacity("Panel opacity",Range(0,1))=1
         _Smoothness("Smoothness",Range(0,1))=0
         _Metallic("Metallic",Range(0,1))=0

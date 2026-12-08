@@ -32,7 +32,7 @@ namespace PuzzleApple.V5.Editor
             rt.presentation.enabledShots=false;b.Panel.SetOpen(false);e.player.MovementLocked=true;
             // Learn and use move before Room 3 is unlocked, as in the normal route.
             var earlier=VitruvianChecks.Say(b,"light","move");
-            yield return ChargeDoorChecks.UnlockFirstPassage(e);
+            yield return ChargeDoorChecks.UnlockLessonPath(e);
             j.SetDoor(true);yield return Wait(()=>j.DoorProgress==1,"unlock tutorial");
             yield return ChargeDoorChecks.UnlockEntrance(e);
             e.player.Teleport(j.Root.TransformPoint(new Vector3(0,.1f,j.RoomStart+3)),j.Root.rotation);yield return null;
@@ -81,7 +81,7 @@ namespace PuzzleApple.V5.Editor
             var j=e.journey;var b=e.board;var s=b.State;var p=e.player;var d=j.EndingDoor;
             e.sentenceRuntime.presentation.enabledShots=false;b.Panel.SetOpen(false);p.MovementLocked=true;
             Check(j.Brightness==0 && d.LightHeld && d.DoorGlow==1 && !d.LessonAcquired,"uncollected door starts lit in a dark room");
-            yield return ChargeDoorChecks.UnlockFirstPassage(e);
+            yield return ChargeDoorChecks.UnlockLessonPath(e);
             var first=VitruvianChecks.Say(b,"positive","door");
             yield return Wait(()=>s.Find(first.Id)==null && j.DoorProgress==1,"first on door finishes");
             Check(j.EntranceDoor.Progress==0,"first on door must not chain into the newly unlocked entrance");
@@ -120,7 +120,7 @@ namespace PuzzleApple.V5.Editor
         static IEnumerator CrowdedGather(WorldEntry e){
             yield return Wait(()=>e.Entered,"enter Chapter I");
             e.OpenWorld(-1);yield return Wait(()=>e.room.Opened&&!e.Busy,"open ChapterOne");
-            yield return ChargeDoorChecks.UnlockFirstPassage(e);
+            yield return ChargeDoorChecks.UnlockLessonPath(e);
             var j=e.journey;
             j.SetDoor(true);yield return Wait(()=>j.DoorProgress==1,"connect tutorial room");
             j.SetDoor(false);yield return Wait(()=>j.DoorProgress<=.7f,"partly close the white door");j.WhiteDoor.Hold();
@@ -147,7 +147,7 @@ namespace PuzzleApple.V5.Editor
             var crowded=source.CaptureState();
             Check(crowded.lamps.Length==offsets.Length,"Chapter I tutorial lamp layout");
             for(int i=0;i<offsets.Length;i++){
-                crowded.lamps[i].position=Vector3.forward*j.pathLength+offsets[i];
+                crowded.lamps[i].position=Vector3.forward*j.TutorialStart+offsets[i];
                 crowded.lamps[i].parked=true;
             }
             Check(j.Tutorial.TryRestoreState(crowded),"restore crowded door approach");
@@ -238,7 +238,7 @@ namespace PuzzleApple.V5.Editor
             e.OpenWorld(-1);yield return Wait(()=>e.room.Opened&&!e.Busy,"open ChapterOne");
             var j=e.journey;var p=e.player;var door=j.EndingDoor;
             e.sentenceRuntime.presentation.enabledShots=false;e.board.Panel.SetOpen(false);p.MovementLocked=true;
-            yield return ChargeDoorChecks.UnlockFirstPassage(e);
+            yield return ChargeDoorChecks.UnlockLessonPath(e);
             j.SetDoor(true);yield return Wait(()=>j.DoorProgress==1,"unlock white door");
             yield return ChargeDoorChecks.UnlockEntrance(e);
             p.Teleport(j.Root.TransformPoint(new Vector3(0,.1f,j.RoomStart+2)),j.Root.rotation);

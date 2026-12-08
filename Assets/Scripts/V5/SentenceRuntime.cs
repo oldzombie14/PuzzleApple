@@ -78,21 +78,33 @@ namespace PuzzleApple.V5
         internal float FloorGlow(Space spaces)=>illumination?illumination.FloorGlow(spaces):0;
         internal float MirrorGlow(Space space)=>illumination?illumination.MirrorGlow(space):0;
 
-        float runningTimeScale;
+        float runningTimeScale, runningFixedStep, observationSpeed=1;
         public bool MotionFrozen {get;private set;}
 
-        void SetMotionFrozen(bool freeze)
+        void SetMotionFrozen(bool freeze)=>SetTimeModifiers(freeze,observationSpeed);
+        internal void SetObservationSpeed(float speed)
         {
-            if(MotionFrozen==freeze)return;
-            if(freeze)runningTimeScale=Time.timeScale;
-            Time.timeScale=freeze?0:runningTimeScale;
+            if(isActiveAndEnabled)SetTimeModifiers(MotionFrozen,Mathf.Clamp01(speed));
+        }
+        void SetTimeModifiers(bool freeze,float speed)
+        {
+            if(MotionFrozen==freeze && observationSpeed==speed)return;
+            if(!MotionFrozen && observationSpeed==1){
+                runningTimeScale=Time.timeScale;
+                runningFixedStep=Time.fixedDeltaTime;
+            }
+            if(observationSpeed!=speed){
+                Time.fixedDeltaTime=runningFixedStep*speed;
+                ObservationTime.SetRate(speed);
+            }
             MotionFrozen=freeze;
+            observationSpeed=speed;
+            Time.timeScale=freeze?0:runningTimeScale*speed;
         }
 
         void OnDisable()
         {
-            SetMotionFrozen(false);
-
+            SetTimeModifiers(false,1);
         }
 
         public void ChangeSpace()
@@ -284,10 +296,11 @@ namespace PuzzleApple.V5
             return false;
         }
         const float CommandFinishSeconds=.5f;
+        static readonly Unity.Profiling.ProfilerMarker RetireMarker = new Unity.Profiling.ProfilerMarker("PuzzleApple.SentenceRuntime.CompleteCommand");
         readonly Dictionary<long,double> finishDeadlines=new Dictionary<long,double>();
 
         static double CommandTime(CognitionState.Group group) =>
-            Motion(group) ? Time.timeAsDouble : Time.unscaledTimeAsDouble;
+            Motion(group) ? Time.timeAsDouble : ObservationTime.Now;
 
         internal bool IsFinishing(long established)=>finishDeadlines.ContainsKey(established);
         internal float FinishFraction(CognitionState.Group group,PassageJourney.LightSpace spaces,float delta)
@@ -346,9 +359,11 @@ namespace PuzzleApple.V5
                         float remaining = Mathf.Clamp01((float)(deadline-now)/CommandFinishSeconds);
                         board.SetSentenceOpacity(group.Id,Mathf.SmoothStep(0,1,remaining));
                         if (now >= deadline) {
-                            lightState.Release(group.Id);
-                            doorState.Release(group.Id);
-                            board.State.CompleteExecution(group,established);
+                            using (RetireMarker.Auto()) {
+                                lightState.Release(group.Id);
+                                doorState.Release(group.Id);
+                                board.State.CompleteExecution(group,established);
+                            }
                             yield break;
                         }
                     }

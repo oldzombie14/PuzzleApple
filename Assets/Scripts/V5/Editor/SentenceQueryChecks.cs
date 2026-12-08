@@ -213,7 +213,8 @@ namespace PuzzleApple.V5.Editor
         {
             var j = e.journey;
             if ((scope & Space.Playground) != 0) yield return e.playground.World;
-            if ((scope & j.WhiteDoorSpaces) != 0) yield return j.WhiteDoor;
+            foreach(var door in new[]{j.DarkEntrance,j.DarkExit,j.TutorialDoor})
+                if(door.Revealed && (scope & door.Spaces)!=0)yield return door;
         }
     }
 }

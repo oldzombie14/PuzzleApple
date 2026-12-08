@@ -102,6 +102,38 @@ namespace PuzzleApple.V5.Editor
             return ScreenPoint(image.rectTransform, SymbolUI.InkRect(image).center);
         }
 
+        static IEnumerator DirectWordTransfer(CognitionBoard board, Mouse mouse)
+        {
+            var state = board.State;
+            var source = PeriodChecks.Draft(board, "door", "light", "floor");
+            var target = PeriodChecks.Draft(board, "move", "door");
+            var middle = source.Words[1];
+            var left = source.Words[0];
+            var right = source.Words[2];
+            board.PlaceGroup(source.Id, ScreenPoint(board.Surface, new Vector2(40,-100)));
+            board.PlaceGroup(target.Id, ScreenPoint(board.Surface, new Vector2(95,-245)));
+            yield return null;
+            var start = Center(board, middle);
+            var head = Center(board, target.Words[0]) - Vector2.right * 25 * board.Surface.lossyScale.x;
+            yield return Input(mouse, start, 0);
+            yield return Input(mouse, start, 1);
+            yield return Input(mouse, head, 1);
+            Check(board.IsDragging && state.Owning(middle.Id) == source && target.Words.Count == 2,
+                "single-word hover leaves both sentences intact");
+            yield return Input(mouse, head, 0);
+            Check(target.Words[0] == middle && target.Words.Count == 3 && state.Owning(left.Id).Independent &&
+                state.Owning(right.Id).Independent, "direct prepend of an unselected middle word separates its neighbors");
+
+            var on = PeriodChecks.Draft(board, "positive");
+            board.PlaceGroup(on.Id, ScreenPoint(board.Surface, new Vector2(70,-400)));
+            yield return null;
+            var tail = Center(board, on.Words[0]) + Vector2.right * 25 * board.Surface.lossyScale.x;
+            yield return Drag(mouse, Center(board, middle), tail);
+            Check(on.Words.Count == 2 && on.Words[1] == middle && on.Recognized &&
+                (!state.RequirePeriod || !on.Spoken), "direct append to a loose word forms a new sentence");
+            state.ClearWorkspace();
+        }
+
         static IEnumerator MixedSelection(CognitionBoard board, SentenceSelection selection, Mouse mouse)
         {
             var state = board.State;
@@ -243,6 +275,7 @@ namespace PuzzleApple.V5.Editor
                     Check(selection.Count==0 && state.Groups.Count==0,"right-clicking "+part+" removes the entire selection");
                 }
                 if (state.RequirePeriod) yield return RightClickPeriod(board, selection, mouse);
+                yield return DirectWordTransfer(board, mouse);
                 yield return MixedSelection(board, selection, mouse);
                 if(state.RequirePeriod){
                     entry.OpenWorld(-1);

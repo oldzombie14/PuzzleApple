@@ -16,6 +16,9 @@ namespace PuzzleApple.V5
         [Tooltip("Legacy centre point light; kept disabled. Closed Ambient provides uniform fill.")]
         public Light interiorFill;
         public UnityEngine.Rendering.Volume chamberBloom;
+        [Min(0)] public float litChamberBloomIntensity=.85f;
+        UnityEngine.Rendering.Universal.Bloom chamberBloomSettings;
+        float baseBloomIntensity;
         [Min(0)] public float closedIntensity=.4f, openIntensity=180;
         public Color closedAmbient=new Color(.003f,.003f,.003f);
         [Range(0,1)] public float unfoldedSpotContribution=.25f;
@@ -36,6 +39,12 @@ namespace PuzzleApple.V5
         public Color FoldingAmbient(Color unfolded, float blend)=>Color.Lerp(closedAmbient,unfolded,blend);
         public float FoldingIntensity(float unfolded, float blend)=>Mathf.Lerp(closedIntensity,unfolded,blend);
 
+        void Start()
+        {
+            if(chamberBloom && chamberBloom.profile.TryGet(out chamberBloomSettings))
+                baseBloomIntensity=chamberBloomSettings.intensity.value;
+        }
+
         void LateUpdate()
         {
             // Indoor lighting must not inherit the playground scene's coloured gradient.
@@ -54,6 +63,8 @@ namespace PuzzleApple.V5
             }
             float corridor=journey?journey.CorridorBlend:0;
             if(chamberBloom)chamberBloom.weight=blend*(journey?1-journey.RoomBloom:1);
+            if(chamberBloomSettings)
+                chamberBloomSettings.intensity.value=Mathf.Lerp(baseBloomIntensity,litChamberBloomIntensity,lamp*(1-corridor));
             // Each room's fill follows its own lights; doorways blend between rooms by view position.
             var style=chamberFill?chamberFill.style:null;
             Color dim=Color.white*(style?style.darkFill:.055f);
@@ -64,22 +75,22 @@ namespace PuzzleApple.V5
                 outside=Color.Lerp(dim,Color.white*fill,weight);
             // In a corridor, take the fill of the room it opens into: the sphere room through the
             // white door, and the far room through its right-hinged entrance.
-            if(journey&&journey.InCorridor&&!journey.InReturnPath)
+            if(journey&&journey.DarkRoom&&journey.InCorridor&&!journey.InReturnPath)
             {
-                var ahead=journey.InApproach?journey.FarRoomFill:journey.Tutorial?journey.Tutorial.Fill:null;
-                float open=journey.InApproach?(journey.EntranceDoor?journey.EntranceDoor.Progress:0):journey.DoorProgress;
+                var ahead=journey.InApproach ? journey.FarRoomFill : journey.InLessonPath ? journey.Tutorial.Fill : journey.DarkRoom.Fill;
+                float open=journey.InApproach?(journey.EntranceDoor?journey.EntranceDoor.Progress:0):journey.InLessonPath ? journey.DoorProgress : journey.DarkEntrance.BoundaryProgress;
                 float far=ahead?Mathf.Lerp(dim.r,ahead.Fill,openDoorFill*open):dim.r;
                 if(far>outside.r)outside=Color.white*far;
             }
             var targetAmbient=FoldingAmbient(outside,blend);
-            float smoothing=1-Mathf.Exp(-Time.unscaledDeltaTime*4/transitionSeconds);
+            float smoothing=1-Mathf.Exp(-ObservationTime.DeltaTime*4/transitionSeconds);
             currentAmbient=initialized?Color.Lerp(currentAmbient,targetAmbient,smoothing):targetAmbient;
             RenderSettings.ambientLight=currentAmbient;
             // Room surfaces (World Surface) take their own room's fill; the chamber fades in as it unfolds.
             if(chamberFill){chamberFill.closedFill=closedAmbient;chamberFill.openness=blend;}
             // Keep the fog shader variant ready from the initial menu frame.
             RenderSettings.fog=true;RenderSettings.fogColor=Color.black;RenderSettings.fogMode=FogMode.ExponentialSquared;
-            float targetFog=journey&&journey.ViewBeyondChamber&&room.Opened?
+            float targetFog=journey&&journey.ViewBeyondChamber&&!journey.InDarkRoom&&room.Opened?
                 corridor*Mathf.Lerp(journey.corridorFogDensity,journey.fogDensity*journey.Brightness,journey.DoorwayLighting):0;
             currentFog=initialized?Mathf.Lerp(currentFog,targetFog,smoothing):targetFog;
             RenderSettings.fogDensity=currentFog;initialized=true;

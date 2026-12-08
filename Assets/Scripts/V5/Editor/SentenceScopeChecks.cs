@@ -29,27 +29,29 @@ namespace PuzzleApple.V5.Editor
             var gather=VitruvianChecks.Say(b,"light","move","door");
             Check(!gather.Spoken && !b.State.JudgementLocked,"dark or occupied stars reserve no command region");
             var open=VitruvianChecks.Say(b,"positive","door");
-            yield return Wait(()=>j.DoorProgress==1 && b.State.Find(open.Id)==null,"open only the previously reachable door");
-            Check(j.EntranceDoor.Progress==0 && (j.SentenceScope()&Space.SphereRoom)!=0,"new region reachable without opening its entrance");
-            Check(rt.HasEffect(CognitionSignal.LightMove,Space.SphereRoom),"existing sustained drift expands through the gate");
+            yield return Wait(()=>j.DarkEntrance.BoundaryProgress==1 && b.State.Find(open.Id)==null,"open only the previously reachable door");
+            Check(!j.DarkExit.Revealed && (j.SentenceScope()&Space.DarkRoom)!=0,"dark room reachable with exit still hidden");
+            Check(rt.HasEffect(CognitionSignal.LightMove,Space.DarkRoom),"existing sustained drift expands through the gate");
             b.State.ReturnToLibrary(drift.Id,0,true);
-            j.SetDoor(false);yield return Wait(()=>j.DoorProgress==0,"close gate before retry");
+            j.DarkEntrance.SetOpen(false);yield return Wait(()=>j.DarkEntrance.BoundaryProgress==0,"close gate before retry");
             j.Stars.SetOn(true);
             yield return Wait(()=>b.State.CanPrompt(gather),"relighting restores the prompt");
             // Keep the stars local so their command is still running when the door finishes opening.
             e.player.Teleport(j.Root.TransformPoint(new Vector3(0,.1f,j.pathLength*.5f)),j.Root.rotation);
             yield return Wait(()=>j.PlayerSpace==Space.FirstPath,"enter corridor before retry");
             Check(!gather.Spoken && b.State.Speak(gather.Id),"retry in chamber and path");
-            j.SetDoor(true);
-            yield return Wait(()=>j.DoorProgress==1,"gate reopens during gathering");
+            j.DarkEntrance.SetOpen(true);
+            yield return Wait(()=>j.DarkEntrance.BoundaryProgress==1,"gate reopens during gathering");
             Check(rt.EffectScope(gather)==original && !j.Tutorial.MotionOutput.HasMotion(SentenceMotion.LightToDoor),"running command stays inside the region at successful judgement");
             yield return Wait(()=>b.State.Find(gather.Id)==null && !j.Stars.NeedsGather,"stars reach the door");
             var flight=j.Stars.MotionOutput.StateSource<CorridorStars.FlightState>().CaptureState();
             var centre=flight.stars.Aggregate(Vector3.zero,(sum,star)=>sum+star.position)/flight.stars.Length;
-            Check(Vector3.Distance(j.Stars.transform.TransformPoint(centre),j.Door.position)<1.4f,
+            Check(Vector3.Distance(j.Stars.transform.TransformPoint(centre),j.DarkEntrance.Leaf.position)<1.4f,
                 "star ring surrounds the open leaf instead of the doorway");
 
-            e.player.Teleport(j.Root.TransformPoint(new Vector3(j.PathWidth,.1f,j.pathLength+4)),j.Root.rotation);
+            yield return ChargeDoorChecks.UnlockLessonPath(e);
+            j.SetDoor(true); yield return Wait(()=>j.DoorProgress==1,"open tutorial entrance");
+            e.player.Teleport(j.Root.TransformPoint(new Vector3(j.PathWidth,.1f,j.TutorialStart+4)),j.Root.rotation);
             yield return Wait(()=>j.InTutorial,"enter sphere room");
             var leaf=j.Door.GetComponent<BoxCollider>();
             var litSpheres=j.Tutorial.Sphere.parent.GetComponentsInChildren<SphereCollider>()
@@ -136,6 +138,7 @@ namespace PuzzleApple.V5.Editor
             yield return Wait(()=>reveal.Unlocked && rt.HasEffect(CognitionSignal.LightMove,Space.FirstPath),"revealing first passage expands sustained motion");
             e.chamberLight.SetOn(true);yield return Wait(()=>e.chamberLight.Brightness==1,"relight chamber for return-motion feedback");
             p.Teleport(j.Root.TransformPoint(new Vector3(0,.1f,j.pathLength-3)),j.Root.rotation);yield return null;
+            yield return ChargeDoorChecks.UnlockLessonPath(e);
             j.SetDoor(true);yield return Wait(()=>white.Unlocked,"white door becomes passable");
             yield return Wait(()=>rt.HasEffect(CognitionSignal.LightMove,Space.ReturnPath),"first unlock expands existing motion to room two and return path");
             Check(!rt.HasEffect(CognitionSignal.LightMove,Space.FarRoom),"entrance keeps room three outside the scope");
@@ -144,11 +147,11 @@ namespace PuzzleApple.V5.Editor
             Check((rt.Scope(motion)&Space.FarRoom)!=0 && (rt.Scope(motion)&Space.Ascent)==0 && !charge.Unlocked,"entrance joins room three while stairs remain locked");
             p.Teleport(Vector3.up*.1f,Quaternion.identity);
             j.SetDoor(false);yield return Wait(()=>j.DoorProgress==0,"white door closes again");
-            Check(white.Unlocked && rt.Scope(motion)==(Space.Chamber|Space.FirstPath),"closing never relocks progress");
+            Check(white.Unlocked && rt.Scope(motion)==(Space.Chamber|Space.FirstPath|Space.DarkRoom|Space.LessonPath),"closing never relocks progress");
             p.Teleport(Vector3.up*.1f,Quaternion.identity);yield return null;
             Check(rt.HasEffect(CognitionSignal.LightMove,Space.Chamber) && rt.SustainsFeedback(motion),"earlier rooms remain controlled on return");
             var tail=state.Detach(motion.Id,motion.Words.Last().Id);state.JoinAndSpeak(tail.Id,motion.Id,false);
-            Check(rt.Scope(motion)==(Space.Chamber|Space.FirstPath),"reassembly respects the closed membrane");
+            Check(rt.Scope(motion)==(Space.Chamber|Space.FirstPath|Space.DarkRoom|Space.LessonPath),"reassembly respects the closed membrane");
             j.SetDoor(true);yield return Wait(()=>j.DoorProgress==1,"reconnect white door");state.ClearWorkspace();p.Teleport(j.EndingDoor.RoomLanding,j.EndingDoor.transform.rotation);yield return null;
             j.SetLights(true,Space.FarRoom);yield return Wait(()=>j.Brightness==1,"light room three before gathering");
             var boost=VitruvianChecks.Say(b,"light","light");

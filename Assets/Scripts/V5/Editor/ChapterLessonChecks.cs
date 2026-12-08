@@ -144,8 +144,7 @@ namespace PuzzleApple.V5.Editor
                 e.board.Panel.SetOpen(true);
                 yield return Until(()=>e.board.Panel.FullyOpen && !e.board.Panel.InputBlocked,"open library for a world drop");
                 var screen=new Vector2(.76f*Screen.width,.5f*Screen.height);
-                Check(pass.TryWorldDrop(e.board,"light",screen),"drop light from library into the chamber");
-                pass.Picker.Select(InstanceShape.Cube);
+                Check(pass.TryDropShape(InstanceShape.Cube,screen),"drop drawer cube into the chamber");
                 var created=field.ActiveLamps.FirstOrDefault(l=>l.GetComponent<PlayerInstance>());
                 Check(created,"shape choice created a lamp in the box");
                 e.board.Panel.SetOpen(false);

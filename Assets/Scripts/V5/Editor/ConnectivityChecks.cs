@@ -22,7 +22,7 @@ namespace PuzzleApple.V5.Editor
             Check(Mathf.Approximately(ending.TotalEnergy,settled),"the ending door is supplied before first connection");
             b.Panel.SetOpen(false); e.sentenceRuntime.presentation.enabledShots=false;
             Check(j.SentenceScope()==Space.Chamber,"start in chamber only");
-            yield return ChargeDoorChecks.UnlockFirstPassage(e);
+            yield return ChargeDoorChecks.UnlockLessonPath(e);
             var white=VitruvianChecks.Say(b,"positive","door");
             yield return Wait(()=>j.DoorProgress==1 && b.State.Find(white.Id)==null,"manual white door opens");
             Check((ProgressLock.Accessible(Space.All)&Space.RailRoom)==0,"rail room remains locked");

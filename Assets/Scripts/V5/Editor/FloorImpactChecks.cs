@@ -87,6 +87,15 @@ namespace PuzzleApple.V5.Editor
                 "closed door uses the visible slab collider down to floor level");
         }
 
+        static void ClearTutorialExit(PassageJourney journey)
+        {
+            var motion=(ISentenceOutputState<MoveTutorialRoom.MotionState>)journey.Tutorial;
+            var pose=motion.CaptureState();
+            pose.lamps[0].position.z=journey.Tutorial.ExitZ-6;
+            Check(motion.TryRestoreState(pose) && journey.Tutorial.ExitClearedOnce,"teaching sphere has cleared the exit");
+            Physics.SyncTransforms();
+        }
+
         static IEnumerator CheckPlatform(WorldEntry e)
         {
             e.OpenWorld(-1);
@@ -107,8 +116,7 @@ namespace PuzzleApple.V5.Editor
             Check(pathInk.GetFloat("_PlatformPathWeight")>.99f && lineWidth==j.roomMaterial.GetFloat("_EdgeWidth"),"the platform uses the room's shared stroke width and edge treatment");
             yield return ChargeDoorChecks.ReachRoomThree(e);
             // Leave the tutorial exit clear while exercising the rail puzzle in isolation.
-            j.Tutorial.Sphere.localPosition+=Vector3.back*6;
-            Physics.SyncTransforms();
+            ClearTutorialExit(j);
             float home=platform.transform.localPosition.z;
             CheckGarageFrame(j.GarageDoor);
             CheckGarageFrame(j.GarageExitDoor);
@@ -223,6 +231,8 @@ namespace PuzzleApple.V5.Editor
                 Cursor.lockState=CursorLockMode.Locked;Check(!e.chamberLight.TryCollect(),"ordinary floor cannot teach floor");
                 e.player.Teleport(j.Platform.Deck.bounds.center+Vector3.up*.32f,j.Root.rotation);
                 yield return null;e.player.view.LookAt(j.Platform.Deck.bounds.center);e.player.AdoptCurrentView();
+                Check(!e.chamberLight.TryCollect(),"blocked tutorial exit prevents early floor collection");
+                ClearTutorialExit(j);
                 Check(e.chamberLight.TryCollect(),"rail platform teaches floor");yield return Until(()=>!e.chamberLight.Collecting);
                 Check(e.board.State.Knows("floor"),"floor vocabulary learned");
                 e.player.Teleport(j.Root.TransformPoint(new Vector3(0,.08f,j.RoomStart+3)),j.Root.rotation);yield return null;

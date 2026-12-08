@@ -67,7 +67,7 @@ namespace PuzzleApple.V5
         }
         public void Draw(float charge,float glow,float boost,bool warm,bool warning=false,float[] hints=null,float diffuseFill=0)
         {
-            Warmth=Mathf.MoveTowards(Warmth,warm?1:0,Time.unscaledDeltaTime/style.colorFadeSeconds);
+            Warmth=Mathf.MoveTowards(Warmth,warm?1:0,ObservationTime.DeltaTime/style.colorFadeSeconds);
             if(Warmth!=lastWarmth || warning!=lastWarning){
                 var tint=Color.Lerp(Color.white,style.fullWarmColor,Warmth);
                 stripMaterial.SetColor("_BaseColor",tint);

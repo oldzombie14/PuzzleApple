@@ -11,7 +11,7 @@ namespace PuzzleApple.V5
     {
         public Transform[] roomGroups;
         public Transform entrance, entranceStairs;
-        public Renderer openingWall, entranceFinish, entranceOutline, returnOutline;
+        public Renderer openingWall, entranceFinish, entranceOutline;
         public ProgressLock revealLock;
         public Collider firstFloor, approachFloor;
         public CorridorStars approachStars;
@@ -25,7 +25,15 @@ namespace PuzzleApple.V5
         public LampBody garageLamp, railEntranceLamp;
         public Collider[] garageFloors;
         public PassageEnclosure[] enclosures;
-        public HandledDoor whiteDoor;
+        public HandledDoor whiteDoor, darkEntrance, darkExit;
+        public OuterRoomEdges darkShell;
+        public RoomLightBalance darkFill;
+        public Renderer darkEntranceWall, darkExitWall;
+        public GameObject hiddenExitWall;
+        public LampBody centerSphere;
+        public CorridorStars lessonStars;
+        public Collider lessonFloor;
+        public Renderer[] darkExitEdges;
         public PassageEntranceDoor garageEntrance, garageExit, farEntrance;
         public ChargeDoor ending;
         public Renderer farFloor, farCeiling;
@@ -97,8 +105,18 @@ namespace PuzzleApple.V5
             return copy;
         }
 
+        readonly List<Material> separateMaterials = new List<Material>();
+        internal Material AnimateSeparate(params Renderer[] surfaces)
+        {
+            var material = new Material(surfaces[0].sharedMaterial);
+            separateMaterials.Add(material);
+            foreach (var surface in surfaces) surface.sharedMaterial = material;
+            return material;
+        }
+
         void OnDestroy()
         {
+            foreach (var material in separateMaterials) Destroy(material);
             foreach (var material in instances.Values) Destroy(material);
         }
     }

@@ -36,6 +36,8 @@ namespace PuzzleApple.V5
 
         readonly HashSet<SentenceMotionOutput> appliedOutputs=new HashSet<SentenceMotionOutput>();
         bool tracksDrift;
+        bool hadMotionDemand;
+        int dispatchedEntityRevision = -1;
         public bool LightPresenceChanged(){
             if(!tracksDrift)return false;
             foreach(var output in appliedOutputs)if(output.LightPresenceChanged)return true;
@@ -102,11 +104,20 @@ namespace PuzzleApple.V5
             return entry.Entities.Query<SentenceMotionOutput>(scope).Any(output=>output.WaitingForLight(group,scope));
         }
 
+        static readonly Unity.Profiling.ProfilerMarker DispatchMarker = new Unity.Profiling.ProfilerMarker("PuzzleApple.MotionEffect.Commit");
+
         public void Commit(CognitionState state,CognitionState.Group[] groups)
         {
+            using var sample = DispatchMarker.Auto();
             ObserveKnowledge(state);
             // A fully blocked but still spoken drift can become eligible when another light appears.
             tracksDrift=state.Groups.Any(g=>g.Spoken && g.Intent?.Motion==SentenceMotion.Light);
+            bool motionDemand = tracksDrift || groups.Any(Handles);
+            int revision = entry.Entities.Revision;
+            // The last motion still needs a release, and newly bound outputs need their initial state.
+            if (!motionDemand && !hadMotionDemand && dispatchedEntityRevision == revision) return;
+            hadMotionDemand = motionDemand;
+            dispatchedEntityRevision = revision;
             var outputs=entry.Entities.QueryAll<SentenceMotionOutput>().ToArray();
             foreach(var output in appliedOutputs)if(!outputs.Contains(output))output.Hold();
             appliedOutputs.Clear();

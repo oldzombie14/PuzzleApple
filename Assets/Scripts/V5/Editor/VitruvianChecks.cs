@@ -109,7 +109,7 @@ namespace PuzzleApple.V5.Editor
             eye.rotation*=Quaternion.Inverse(Quaternion.FromToRotation(Vector3.forward,dropDirection));
             p.AdoptCurrentView();Physics.SyncTransforms();
             Vector2 hit=camera.WorldToScreenPoint(ball);
-            Check(pass.TryWorldDrop(board,"light",hit) && !pass.Picker.Open && puzzle.ball.TargetOn,"word drop hits orb without creating a lamp");
+            Check(pass.TryWorldDrop(board,"light",hit) && (!pass.Picker || !pass.Picker.Open) && puzzle.ball.TargetOn,"word drop hits orb without creating a lamp");
             yield return Until(()=>puzzle.CircleSolved,"lit orb completes a full continuous turn");
             Check(puzzle.SquareSolved && squareEvent && circleEvent && !puzzle.ball.GetComponent<Playground.PlayerInstance>(),"independent square and circle coexist");
             Capture(p,room.transform.TransformPoint(new Vector3(0,4.3f,.35f)),rig.position+Vector3.up*5.4f,"square-circle");
@@ -136,8 +136,8 @@ namespace PuzzleApple.V5.Editor
             yield return Until(()=>Physics.Raycast(camera.ScreenPointToRay(empty),out var hit,100,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore)
                 && hit.collider.transform!=puzzle.ball.transform && !hit.collider.transform.IsChildOf(puzzle.ball.transform),"clear space beside orbit");
             int count=puzzle.field.PlayerCount;
-            Check(pass.TryWorldDrop(board,"light",empty) && pass.Picker.Open,"dropping away from ball opens picker");
-            pass.Picker.Select(InstanceShape.Sphere);yield return null;
+            Check(pass.TryDropShape(InstanceShape.Sphere,empty),"drawer sphere can be placed away from the ball");
+            yield return null;
             Check(puzzle.field.PlayerCount==count+1,"creates a room lamp in the selected shape");
             var created=puzzle.field.ActiveLamps.Single().GetComponent<Playground.PlayerInstance>();
             var recovery=pass.GetComponent<InstanceRecovery>();

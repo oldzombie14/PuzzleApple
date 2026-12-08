@@ -36,7 +36,7 @@ namespace PuzzleApple.V5.Editor
             var state = entry.board.State;
             state.TryAcquireSentence("tutorial.check.world", "positive world");
             yield return Until(() => entry.room.Opened && !entry.Busy);
-            yield return ChargeDoorChecks.UnlockFirstPassage(entry);
+            yield return CheckDarkRoom(entry);
             var journey = entry.journey;
             var observer = entry.chamberLight.observer;
             var player = entry.player;
@@ -44,7 +44,7 @@ namespace PuzzleApple.V5.Editor
             var start = sphere.position;
             var collider = sphere.GetComponent<Collider>();
             entry.board.Panel.SetOpen(false);
-            player.Teleport(journey.Root.TransformPoint(new Vector3(0,.08f,journey.pathLength*.5f)),journey.Root.rotation);
+            player.Teleport(journey.Root.TransformPoint(new Vector3(0,.08f,(journey.DarkRoom.ExitZ+journey.TutorialStart)*.5f)),journey.Root.rotation);
             yield return Until(() => journey.InCorridor);
             Cursor.lockState=CursorLockMode.Locked;
             var stars=journey.ActiveStars.GetComponentsInChildren<MeshRenderer>();
@@ -75,7 +75,14 @@ namespace PuzzleApple.V5.Editor
             Check(entry.chamberLight.Collecting,"hold starts observation collection");
             yield return Until(() => !entry.chamberLight.Collecting);
             Check(state.HasEffect(Cognition.CognitionSignal.LightMove) && entry.board.Panel.IsOpen,"observing a star grants the example");
-            yield return new WaitForSeconds(.2f);
+            var chamberStart=entry.chamberLight.transform.position;
+            var darkStart=journey.DarkRoom.Sphere.position;
+            var firstStar=journey.Stars.transform.GetChild(0);
+            var firstStarStart=firstStar.position;
+            yield return new WaitForSeconds(.3f);
+            Check(entry.chamberLight.transform.position!=chamberStart && journey.DarkRoom.Sphere.position!=darkStart &&
+                firstStar.position!=firstStarStart, "learned light move drives all three lit targets across the open doors");
+            Check(journey.WordAt(journey.Platform.Deck,1)==null,"floor pickup waits for the blocked exit");
             Check(sphere.position==start && journey.DoorProgress==0,"closed first door isolates the sphere");
             state.TryAcquireSentence("tutorial.check.door","positive door",out var opening);
             yield return Until(() => journey.DoorProgress>=1 && state.Find(opening.Id)==null);
@@ -88,11 +95,13 @@ namespace PuzzleApple.V5.Editor
                 "opening the progress lock immediately controls the lit small sphere");
             var learned=state.Groups.Single(g=>g.RuleId=="light.move");
             Check((entry.sentenceRuntime.Scope(learned)&PassageJourney.LightSpace.SphereRoom)!=0,"opening a progress lock expands the existing sentence");
-            player.Teleport(journey.Root.TransformPoint(new Vector3(0,.08f,journey.pathLength+3)),journey.Root.rotation);
+            player.Teleport(journey.Root.TransformPoint(new Vector3(0,.08f,journey.TutorialStart+3)),journey.Root.rotation);
             yield return Until(()=>journey.InTutorial);
             var verb=state.Detach(learned.Id,learned.Words.Last().Id);state.JoinAndSpeak(verb.Id,learned.Id,false);
             yield return Until(()=>entry.sentenceRuntime.HasEffect(Cognition.CognitionSignal.LightMove,PassageJourney.LightSpace.SphereRoom));
             state.TryAcquireSentence("tutorial.check.on","positive light",out var on);
+            yield return Until(()=>journey.Tutorial.ExitClearedOnce);
+            Check(journey.WordAt(journey.Platform.Deck,1)=="floor","first clearance enables pickup on the platform");
             var lampLight=sphere.GetComponentInChildren<Light>();
             float fullSphere=journey.LightStyle.LampIntensity(sphere.localScale.x);
             float smallLampFill=journey.Tutorial.Fill.Fill;
@@ -112,7 +121,7 @@ namespace PuzzleApple.V5.Editor
             var smallBefore=small.position;
             yield return new WaitForSeconds(.2f);
             Check(sphere.position==before && small.position==smallBefore,"split holds lit spheres");
-            player.Teleport(journey.Root.TransformPoint(new Vector3(0,.08f,journey.pathLength+3)),journey.Root.rotation);
+            player.Teleport(journey.Root.TransformPoint(new Vector3(0,.08f,journey.TutorialStart+3)),journey.Root.rotation);
             yield return Until(()=>journey.InTutorial);
             var glow=sphere.GetComponentInChildren<Light>();
             state.TryAcquireSentence("tutorial.check.off","negative light",out var off);
@@ -152,6 +161,81 @@ namespace PuzzleApple.V5.Editor
             Check(cube.isKinematic && cube.position==before,"entering the drifting room with move learned and the sentence dismantled holds lit lamps");
             Result = "PASS: observed star motion transfers to the sentence, gates expand control, tutorial dark/lit split and relight preserve state, directed approach respects obstacles, lit room lamps stay paused";
         }
+        static bool CanAimAtStar(WorldEntry entry, CorridorStars stars)
+        {
+            var eye=entry.player.view.position;
+            foreach(var star in stars.GetComponentsInChildren<MeshRenderer>())
+                if(star.enabled && entry.chamberLight.PickStar(new Ray(eye,star.bounds.center-eye),40,out _)==star)return true;
+            return false;
+        }
+
+        static IEnumerator CheckDarkRoom(WorldEntry entry)
+        {
+            var j=entry.journey;
+            var player=entry.player;
+            entry.board.Panel.SetOpen(false);
+            Cursor.lockState=CursorLockMode.Locked;
+            player.view.LookAt(entry.chamberLight.transform);
+            player.AdoptCurrentView();
+            yield return Until(()=>entry.chamberLight.LookingAtLight());
+            Check(entry.chamberLight.GetComponent<SphereCollider>() && entry.chamberLight.TryCollect(),"collect the opening sphere");
+            yield return Until(()=>entry.board.State.Knows("light") && !entry.chamberLight.Collecting);
+            var library=entry.board.GetComponentInChildren<WordLibrary>(true);
+            library.Select("light");
+            Check(library.SnapshotImage.texture && library.SnapshotImage.texture.name=="Learning light","light memory captured from the opening sphere");
+            library.Show(false);
+            yield return ChargeDoorChecks.UnlockFirstPassage(entry);
+            var b=entry.board;
+            b.Panel.SetOpen(false);
+            player.Teleport(j.Root.TransformPoint(new Vector3(0,.08f,j.pathLength*.5f)),j.Root.rotation);
+            yield return Until(()=>j.InCorridor);
+            var star=j.Stars.transform.GetChild(0);
+            var before=star.localPosition;
+            var scale=star.localScale;
+            yield return Until(()=>star.localScale!=scale);
+            Check(!j.Stars.Moving && star.localPosition==before,"first passage twinkles in place");
+            yield return Until(() => CanAimAtStar(entry, j.Stars));
+            var onDoor=VitruvianChecks.Say(b,"positive","door");
+            yield return ChargeDoorChecks.Wait(()=>j.DarkEntrance.BoundaryProgress==1 && b.State.Find(onDoor.Id)==null,"first on door opens only dark room");
+            Check(!j.DarkExit.Revealed && j.DarkExit.MotionOutput==null && j.DoorProgress==0,"hidden exit excluded from door sentences");
+            Check(j.WordAt(j.DarkEntrance.Leaf.GetComponent<Collider>(),1)=="door","first handled door exposes the door word");
+            Check(!j.DarkRoom.AnyLit && j.DarkRoom.Fill.LightOutput==0 && j.DarkRoom.Sphere.position==j.DarkRoom.Fill.transform.position,"unlit sphere centered in room");
+            player.Teleport(j.Root.TransformPoint(new Vector3(0,.08f,j.pathLength+3)),j.Root.rotation);
+            yield return Until(()=>j.InDarkRoom);
+            var nearWall=j.Root.TransformPoint(new Vector3(0,1,j.DarkRoom.ExitZ-1));
+            Check(Physics.Raycast(nearWall,j.Root.forward,out var wall,2) && !wall.collider.GetComponentInParent<HandledDoor>(),
+                "unrevealed exit is a solid wall");
+            var close=VitruvianChecks.Say(b,"negative","door");
+            yield return ChargeDoorChecks.Wait(()=>j.DarkEntrance.BoundaryProgress==0 && b.State.Find(close.Id)==null,"isolate dark room");
+            Check(j.SentenceScope()==PassageJourney.LightSpace.DarkRoom,"closed entrance isolates interior");
+            var on=VitruvianChecks.Say(b,"positive","light");
+            var cover=j.GetComponentInChildren<ChapterOneLayout>().hiddenExitWall;
+            yield return ChargeDoorChecks.Wait(()=>j.DarkExit.Revealed,"start revealing the closed door");
+            var fadingWall=cover.GetComponent<Renderer>().sharedMaterial;
+            yield return ChargeDoorChecks.Wait(()=>cover.activeSelf && fadingWall.GetFloat("_PassageOpacity") is >0 and <1,"outgoing wall has intermediate opacity");
+            yield return ChargeDoorChecks.Wait(()=>!cover.activeSelf,"finish revealing the closed door");
+            yield return ChargeDoorChecks.Wait(()=>j.DarkExit.Revealed && b.State.Find(on.Id)==null,"lighting sphere reveals exit");
+            Check(j.DarkExit.BoundaryProgress==0 && j.DarkExit.MotionOutput!=null && j.DarkExit.Leaf.GetComponent<Collider>().enabled,"revealed closed door accepts commands");
+            var off=VitruvianChecks.Say(b,"negative","light");
+            yield return ChargeDoorChecks.Wait(()=>!j.DarkRoom.AnyLit && b.State.Find(off.Id)==null,"darken revealed room");
+            Check(j.DarkExit.Revealed && j.DarkExit.Leaf.GetComponent<Renderer>().enabled,"exit survives darkness");
+            var relight=VitruvianChecks.Say(b,"positive","light");
+            yield return ChargeDoorChecks.Wait(()=>!j.DarkRoom.WouldChange(true) && b.State.Find(relight.Id)==null,"relight isolated room");
+            var open=VitruvianChecks.Say(b,"positive","door");
+            yield return ChargeDoorChecks.Wait(()=>j.DarkExit.BoundaryProgress==1 && j.DarkEntrance.BoundaryProgress==1 && b.State.Find(open.Id)==null,"open both adjacent doors from dark room");
+            Check(j.DoorProgress==0 && (j.SentenceScope()&PassageJourney.LightSpace.SphereRoom)==0,"opening exit stops at next closed door");
+            float mid=(j.DarkRoom.ExitZ+j.TutorialStart)*.5f;
+            player.Teleport(j.Root.TransformPoint(new Vector3(0,.08f,mid)),j.Root.rotation);
+            yield return Until(()=>j.InLessonPath);
+            j.DarkExit.SetOpen(false);
+            yield return Until(()=>j.DarkExit.BoundaryProgress==0);
+            Check(j.SentenceScope()==PassageJourney.LightSpace.LessonPath,"closed exit isolates the second passage");
+            j.DarkExit.SetOpen(true);
+            yield return Until(()=>j.DarkExit.BoundaryProgress==1);
+            for (float z=j.DarkRoom.ExitZ+.2f; z<j.TutorialStart-.15f; z+=.2f)
+                Check(Physics.Raycast(j.Root.TransformPoint(new Vector3(0,.5f,z)),Vector3.down,.8f),"continuous second walkway");
+        }
+
         static IEnumerator CheckBlockedApproach(WorldEntry entry)
         {
             var j = entry.journey;
@@ -163,9 +247,9 @@ namespace PuzzleApple.V5.Editor
             {
                 var block = GameObject.CreatePrimitive(PrimitiveType.Cube);
                 block.transform.SetParent(obstacles.transform,false);
-                block.transform.localPosition = new Vector3(.8f,2.5f,j.pathLength+8);
+                block.transform.localPosition = new Vector3(.8f,2.5f,j.TutorialStart+8);
                 block.transform.localScale = new Vector3(1,6,1);
-                var start = new Vector3(0,2.23f,j.pathLength+12);
+                var start = new Vector3(0,2.23f,j.TutorialStart+12);
                 sphere.localPosition = start;
                 j.Tutorial.SetOn(true);
                 Physics.SyncTransforms();
@@ -180,13 +264,13 @@ namespace PuzzleApple.V5.Editor
                 }
                 Check(sphere.localPosition.z < beyondBarrier,"sphere gets past partial barrier");
                 sphere.localPosition = start;
-                block.transform.localPosition = new Vector3(0,2.5f,j.pathLength+8);
+                block.transform.localPosition = new Vector3(0,2.5f,j.TutorialStart+8);
                 block.transform.localScale = new Vector3(9,6,1);
                 foreach (int sign in new[]{-1,1})
                 {
                     var side = GameObject.CreatePrimitive(PrimitiveType.Cube);
                     side.transform.SetParent(obstacles.transform,false);
-                    side.transform.localPosition = new Vector3(sign*2.69f,2.5f,j.pathLength+10);
+                    side.transform.localPosition = new Vector3(sign*2.69f,2.5f,j.TutorialStart+10);
                     side.transform.localScale = new Vector3(1,6,8);
                 }
                 Physics.SyncTransforms();
@@ -257,7 +341,29 @@ namespace PuzzleApple.V5.Editor
                 Canvas.ForceUpdateCanvases();
                 Check(o.ring.gameObject.activeInHierarchy&&o.ring.canvasRenderer&&o.ring.canvasRenderer.GetMesh().vertexCount>0,"ring submits actual UI geometry");
                 Check(o.ring.material==e.chamberLight.hoverEye.material&&o.ring.material.GetTexture("_ReticleSceneColor")==p.view.GetComponent<Camera>().targetTexture,"ring shares exact symbol contrast material");
+                yield return null;
+                p.view.LookAt(body.position);p.AdoptCurrentView();
+                float normalSpeed=Time.timeScale;
+                var music=e.MusicPlayer.GetComponents<AudioSource>();
+                var musicPitches=music.Select(source=>source.pitch).ToArray();
+                var voice=e.feedback.GetComponent<AudioSource>();
+                float normalPitch=voice.pitch;
+                e.chamberLight.AdvancePointer(true,true,false,.42f);
+                yield return new WaitForEndOfFrame();
+                var wall=j.GetComponentInChildren<ChapterOneLayout>().tutorialExit;
+                var mark=new MaterialPropertyBlock();
+                wall.GetPropertyBlock(mark);
+                Check(o.Progress>0 && Mathf.Approximately(mark.GetFloat("_ObservationProgress"),o.ring.progress),"wall and reticle share hold progress");
+                Check(Mathf.Approximately(Time.timeScale,normalSpeed*o.moveObservationSpeed),"tracking move slows the world");
+                Check(Mathf.Approximately(voice.pitch,normalPitch*o.moveObservationSpeed),"sound effects follow the game clock");
+                Check(music.Length==2 && music.Select(source=>source.pitch).SequenceEqual(musicPitches),"both music voices keep their original pitch during slow motion");
+                float held=o.Progress;
+                e.chamberLight.AdvancePointer(false,true,false,.1f);
+                Check(Mathf.Approximately(o.Progress-held,.1f/o.Target.lesson.holdDuration),"move observation counts real seconds during slow motion");
+                e.chamberLight.AdvancePointer(false,false,true,0);
                 o.enabled=false;o.Advance(true,.3f);Check(o.Progress>0&&o.Progress<1&&!e.board.State.Knows("move"),"partial hold");
+                Check(Mathf.Approximately(Time.timeScale,normalSpeed),"ending observation restores normal speed");
+                Check(Mathf.Approximately(voice.pitch,normalPitch),"ending observation restores original audio pitch");
                 var other=j.Lamps[1].GetComponent<Rigidbody>();
                 other.position=p.view.position+p.view.forward*3+p.view.right*2;
                 Physics.SyncTransforms();p.view.LookAt(other.position);p.AdoptCurrentView();o.Advance(true,.05f);
@@ -268,22 +374,26 @@ namespace PuzzleApple.V5.Editor
                 o.Advance(true,.3f);e.board.Panel.SetOpen(true);o.Advance(true,.1f);Check(o.Progress==0,"panel interrupts");e.board.Panel.SetOpen(false);yield return null;
                 p.view.LookAt(body.position);p.AdoptCurrentView();
                 int pulsesBefore=e.feedback.StrongCount;
-                for(int i=0;i<47;i++)o.Advance(true,1f/60);
-                Check(!e.board.State.Knows("move"),"requires full configured duration");o.Advance(true,.03f);
-                Check(o.Progress==1&&e.chamberLight.Collecting&&e.chamberLight.collectionSymbol.gameObject.activeSelf,"full bar immediately shows vocabulary collection without release");
-                o.Advance(true,1);
+                float pickupSeconds=j.movementObservation.lesson.holdDuration;
+                o.Advance(true,pickupSeconds-.02f);
+                Check(o.Progress<1 && !e.chamberLight.Collecting,"requires full configured duration");o.Advance(true,.03f);
+                Check(o.Progress==1 && e.chamberLight.Collecting && !e.chamberLight.collectionSymbol.gameObject.activeSelf,"full bar commits before the final crest clears");
+                o.Advance(false,0);
+                Check(o.Progress==1,"releasing at full preserves the completed ring through the last crest");
+                yield return Until(()=>e.chamberLight.collectionSymbol.gameObject.activeSelf);
                 yield return Until(()=>!e.chamberLight.Collecting);
                 o.Advance(false,0);yield return null;
                 var s=e.board.State;
                 Check(s.Knows("move")&&!s.Knows("light")&&!s.Groups.Any(g=>g.RuleId=="light.move")&&!e.board.Panel.IsOpen,"dark observation grants only the verb");
                 Check(j.LampsMoving,"demonstration continues in the dark");
-                p.view.LookAt(body.position);p.AdoptCurrentView();o.Advance(false,0);o.Advance(true,1);
+                p.view.LookAt(body.position);p.AdoptCurrentView();o.Advance(false,0);o.Advance(true,.79f);
+                Check(!e.chamberLight.ShowingKnown,"known feedback waits for its shorter hold");o.Advance(true,.02f);
                 Check(e.chamberLight.KnownFeedbackWord=="move"&&!e.chamberLight.Collecting,"repeat in darkness shows the known verb");
                 yield return Until(()=>!e.chamberLight.ShowingKnown);o.Advance(false,0);
                 s.TryAcquireSentence("observe.check.on","positive light");yield return Until(()=>j.Brightness==1&&!e.sentenceRuntime.presentation.Playing);
                 Cursor.lockState=CursorLockMode.Locked;
                 body.position=p.view.position+p.view.forward*3;Physics.SyncTransforms();p.view.LookAt(body.position);p.AdoptCurrentView();
-                pulsesBefore=e.feedback.StrongCount;o.Advance(false,0);o.Advance(true,1);
+                pulsesBefore=e.feedback.StrongCount;o.Advance(false,0);o.Advance(true,pickupSeconds);
                 yield return Until(()=>!e.chamberLight.Collecting);o.Advance(false,0);
                 Check(s.Knows("light")&&s.HasEffect(Cognition.CognitionSignal.LightMove)&&e.board.Panel.IsOpen,"lit observation grants the example");
                 yield return Until(()=>e.feedback.StrongCount>pulsesBefore);

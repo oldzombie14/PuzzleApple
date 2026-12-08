@@ -5,7 +5,7 @@ using Space = PuzzleApple.V5.PassageJourney.LightSpace;
 
 namespace PuzzleApple.V5
 {
-    public enum SentenceSubject { None = -1, Lamps = 0, ChamberLamp, TutorialSphere, RailPlatform, WhiteDoor, PlaygroundDoor }
+    public enum SentenceSubject { None = -1, Lamps = 0, ChamberLamp, TutorialSphere, RailPlatform, WhiteDoor, PlaygroundDoor, DarkRoomSphere }
 
     // One sentence evaluation. A group can stand alone or accompany a specific object.
     public sealed class SentenceTargets
@@ -48,6 +48,17 @@ namespace PuzzleApple.V5
                     if (MotionEffect.MovesLamps(group)) result.Include(SentenceSubject.Lamps);
                     output.Channel.DescribeTargets?.Invoke(group, result);
                 }
+            }
+            else if (group.Intent.Is(SentenceAction.Illuminate, SentenceCapabilityCatalog.Default.light))
+            {
+                var catalog = SentenceCapabilityCatalog.Default;
+                foreach (var output in entry.Entities.QueryOutputs(localScope, catalog.light, catalog.emission))
+                    output.Channel.DescribeTargets?.Invoke(group, result);
+            }
+            else if (group.Intent.Action == SentenceAction.Freeze)
+            {
+                foreach (var output in entry.Entities.Query<SentenceMotionOutput>(localScope))
+                    output.Channel.DescribeTargets?.Invoke(group, result);
             }
             return result;
         }

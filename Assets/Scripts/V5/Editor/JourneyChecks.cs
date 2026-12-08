@@ -48,18 +48,18 @@ namespace PuzzleApple.V5.Editor
                 e.CancelExit();j.allowCorridorClosure=true;
                 p.enabled=false;p.Teleport(j.Root.TransformPoint(new Vector3(0,.02f,2)),j.Root.rotation);yield return null;
                 Walk(p,Mathf.CeilToInt((j.pathLength-7)/p.moveSpeed*120));yield return null;p.enabled=true;
-                p.view.LookAt(j.Door.position);p.AdoptCurrentView();Cursor.lockState=CursorLockMode.Locked;yield return null;
+                p.view.LookAt(j.DarkEntrance.Leaf.position);p.AdoptCurrentView();Cursor.lockState=CursorLockMode.Locked;yield return null;
                 Require(e.chamberLight.TryCollect(),"click door collection");yield return Until(()=>!e.chamberLight.Collecting);
                 Require(e.board.State.Knows("door"),"door word acquired");
                 p.enabled=false;Walk(p,220);yield return null;
                 Require(j.Root.InverseTransformPoint(p.transform.position).z<j.pathLength,"closed door blocks passage");
                 // Step back into the corridor to clear the outward swing.
                 p.Teleport(j.Root.TransformPoint(new Vector3(0,.02f,j.pathLength-j.PathWidth-1)),j.Root.rotation);
-                e.board.State.TryAcquireSentence("journey.door","positive door");yield return Until(()=>j.DoorProgress>=1);
+                e.board.State.TryAcquireSentence("journey.door","positive door");yield return Until(()=>j.DarkEntrance.BoundaryProgress>=1);
                 Require(!j.Root.Find("Move tutorial Cube"),"sphere room has no floating cube");
                 Walk(p,Mathf.CeilToInt((j.PathWidth+2)/p.moveSpeed*120));yield return null;p.enabled=true;
                 Require(j.glowVolume.weight>0,"sphere room uses its configured bloom contribution");
-                Require(j.InTutorial,"first door enters the move tutorial");yield return ChargeDoorChecks.UnlockEntrance(e);p.Teleport(j.Root.TransformPoint(new Vector3(0,.08f,j.RoomStart+3)),j.Root.rotation);yield return null;Require(j.InSecondRoom&&!j.LightsOn&&j.Brightness==0,"new room starts dark");
+                Require(j.InDarkRoom,"first door enters the dark sphere room");yield return ChargeDoorChecks.UnlockEntrance(e);p.Teleport(j.Root.TransformPoint(new Vector3(0,.08f,j.RoomStart+3)),j.Root.rotation);yield return null;Require(j.InSecondRoom&&!j.LightsOn&&j.Brightness==0,"new room starts dark");
                 j.SetLights(false,PassageJourney.LightSpace.FarRoom);yield return Until(()=>j.Brightness==0);
                 var first=j.Lamps[0];var before=first.transform.position;yield return new WaitForSecondsRealtime(.6f);
                 Require(Vector3.Distance(before,first.transform.position)>.1f,"lamps move in darkness");

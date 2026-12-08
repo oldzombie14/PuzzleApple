@@ -27,6 +27,7 @@ Shader "PuzzleApple/V5/World Surface"
         [HideInInspector] _PlatformPathLevel("Platform path brightness",Float)=1
         [HideInInspector] _PlatformFloorGlow("Whole platform illumination",Float)=0
         [HideInInspector] _PlayableFloor("Floor illumination (1 top, 2 whole platform)",Float)=0
+        [HideInInspector] _AppliedFloorLight("Applied floor light",Float)=0
         [HideInInspector] _MirrorFrameGlow("Mirror frame emission",Float)=0
         _CorridorFill("Corridor visibility fill",Range(0,1))=.35
         _CorridorLight("Corridor lighting",Range(0,1))=1
@@ -54,6 +55,8 @@ Shader "PuzzleApple/V5/World Surface"
         [HideInInspector] _RoomExitWidth("Far doorway opening",Float)=0
         [HideInInspector] _ChargeDoorEmission("Charge door emission",Float)=0
         _ChargeDoorEmissionTint("Lit charge door tint",Color)=(1,1,1,1)
+        [HideInInspector] _HandledDoorRegions("Handled door adjacent regions",Vector)=(1,2,0,0)
+        [HideInInspector] _DoorPathPlane("Closed doorway plane toward passage, in mesh space",Vector)=(0,0,0,0)
         [HideInInspector] _DoorDiffuseFill("Door diffuse fill",Range(0,1))=0
         [HideInInspector] _NicheFillAnchor("Room-side fill sample",Vector)=(0,0,0,0)
         [HideInInspector] _IsDoorLeaf("Door leaf",Float)=0
@@ -71,7 +74,9 @@ Shader "PuzzleApple/V5/World Surface"
         [HideInInspector] _BracketWhiteInk("Black bracket with white lines",Float)=0
         [HideInInspector] _BracketNotch("Bracket inside elbow",Vector)=(0,0,0,0)
         [HideInInspector] _RoomShellInward("Room interior face",Vector)=(0,0,0,0)
+        [HideInInspector] _FogFreeInterior("Exclude corridor fog on room faces",Float)=0
         [HideInInspector] _PassageCover("Fading aperture cover",Float)=0
+        [HideInInspector] _ObservationEye("Wall observation eye",2D)="white"{}
         [HideInInspector] _PassageOpacity("Aperture opacity",Range(0,1))=1
         [HideInInspector] _InteriorNormal("Local inward face",Vector)=(0,1,0,0)
         [HideInInspector] _PanelSize("Panel size",Vector)=(6,.1,6,0)
@@ -115,7 +120,7 @@ Shader "PuzzleApple/V5/World Surface"
             float4 _RoomShellInward,_InteriorNormal,_PanelSize,_InteriorTint,_InteriorEdgeMin,_InteriorEdgeMax;
             float _ClosedWeight,_DarkLevel,_SeamCore,_CoreWidthPixels;
             #include "SentenceGlow.hlsl"
-            float _LiningShade,_PlayableFloor,_MirrorFrameGlow;
+            float _LiningShade,_PlayableFloor,_MirrorFrameGlow,_FogFreeInterior;
             float _EdgeWidth,_SculptureRelief;
             float _UseInkRoomBounds,_LongitudinalAxisWidth,_UniformShellLight;
             float4 _HandledDoorFloor,_HandledDoorMouth,_HingeWallCut;
@@ -123,6 +128,35 @@ Shader "PuzzleApple/V5/World Surface"
             float _PassageCover,_PassageOpacity,_CorridorLight;
             float4 _PassageOrigin,_PassageRight,_PassageUp,_PassageSize;
             float4 _PassageFloorBlend;
+            float4 _ObservationMark,_ObservationArc,_ObservationEyeUV;
+            float _ObservationProgress,_ObservationTrackAlpha,_ObservationOpacity;
+            TEXTURE2D(_ObservationEye); SAMPLER(sampler_ObservationEye);
+
+            float ObservationArc(float2 q,float start,float sweep,float halfWidth,float pixel)
+            {
+                float angle=atan2(q.x,q.y);
+                if(angle<start)angle+=TWO_PI;
+                float end=start+sweep;
+                float distance=abs(length(q)-1);
+                if(angle>end)distance=min(length(q-float2(sin(start),cos(start))),length(q-float2(sin(end),cos(end))));
+                return saturate((halfWidth-distance)/pixel+.5);
+            }
+            half3 ObservationInk(half3 wall,float2 q)
+            {
+                float pixel=max(length(fwidth(q))*.7,.001);
+                float sweep=TWO_PI-2*_ObservationArc.x;
+                float track=ObservationArc(q,_ObservationArc.x,sweep,_ObservationArc.y,pixel);
+                float progress=_ObservationProgress;
+                float alpha=track*(progress>0?_ObservationTrackAlpha:_ObservationArc.w);
+                if(progress>0)alpha=max(alpha,ObservationArc(q,_ObservationArc.x,sweep*progress,_ObservationArc.z,pixel));
+                float2 uv=_ObservationEyeUV.xy+q*_ObservationEyeUV.zw;
+                float eye=SAMPLE_TEXTURE2D(_ObservationEye,sampler_ObservationEye,uv).a;
+                alpha=max(alpha,eye);
+                // Keep the pale ink readable in shadow, with its brightness tied to the lit wall.
+                half luminance=dot(wall,half3(.2126,.7152,.0722));
+                half3 ink=saturate(4*wall)*(1-smoothstep(.12,.24,luminance));
+                return lerp(wall,ink,alpha*(progress>0?.88:.52)*_ObservationOpacity);
+            }
             float4 _StairBlendAxis,_StairRoomSample;
             float _JoinedTread,_StairBlendLength;
             float4 _InkRoomMin,_InkRoomMax,_InkDoorway;
@@ -130,13 +164,14 @@ Shader "PuzzleApple/V5/World Surface"
             half4 _ChargeDoorEmissionTint;
             float _ChargeDoorEmission,_DoorDiffuseFill,_PlatformPathWeight,_PlatformPathLevel,_PlatformFloorGlow;
             // Per-room diffuse fill from RoomLightBalance (world AABBs, linear colour).
-            float4 _RoomFillMin[4],_RoomFillMax[4],_RoomFillColor[4];
+            float4 _HandledDoorRegions,_DoorPathPlane;
+            float4 _IndoorFillBoundsMin[5],_IndoorFillBoundsMax[5],_IndoorFillColors[5];
             float _RoomFillCount;
             void ApplyRoomFill(float3 positionWS,inout InputData lighting)
             {
-                [unroll]for(int i=0;i<4;i++)
-                    if(i<(int)_RoomFillCount&&all(positionWS>=_RoomFillMin[i].xyz)&&all(positionWS<=_RoomFillMax[i].xyz))
-                    {lighting.bakedGI=_RoomFillColor[i].rgb;return;}
+                [unroll]for(int i=0;i<5;i++)
+                    if(i<(int)_RoomFillCount&&all(positionWS>=_IndoorFillBoundsMin[i].xyz)&&all(positionWS<=_IndoorFillBoundsMax[i].xyz))
+                    {lighting.bakedGI=_IndoorFillColors[i].rgb;return;}
             }
             #include "WorldSurfaceEffects.hlsl"
             #include "BoxImmersionRipple.hlsl"
@@ -165,7 +200,7 @@ Shader "PuzzleApple/V5/World Surface"
             {
                 UNITY_SETUP_INSTANCE_ID(input);
                 UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
-                if(_PassageCover>.5)
+                if(_PassageCover>.5 && _PassageCover<1.5)
                 {
                     float3 offset=input.positionWS-_PassageOrigin.xyz;
                     float x=dot(offset,_PassageRight.xyz),y=dot(offset,_PassageUp.xyz);
@@ -185,21 +220,17 @@ Shader "PuzzleApple/V5/World Surface"
                 }
                 SurfaceData surface;
                 InitializeStandardLitSurfaceData(input.uv,surface);
-                bool roomFace=_SurfaceMode==1&&_IsDoorLeaf==1&&_TwoSidedDoor<.5&&normalOS.z>.5;
-                if(_SurfaceMode==1)
+                bool handledDoor=any(_DoorPathPlane.xyz!=0);
+                bool roomFace=handledDoor ? dot(float4(p,1),_DoorPathPlane)<0 :
+                    _SurfaceMode==1&&_IsDoorLeaf==1&&_TwoSidedDoor<.5&&normalOS.z>.5;
+                if(_SurfaceMode==1 && !roomFace)
                 {
-
-                    if(roomFace)surface.albedo=_DoorBackColor.rgb*_DoorBackBrightness;
-                    else
-                    {
-                        // A restrained visibility floor, with real lights still added by PBR.
-                        // The inward door face has no fill and matches the adjacent dark wall.
-                        float light=dot(normalize(normalOS),normalize(float3(-.35,.8,-.48)));
-                        float3 tone=lerp(_ShadowColor.rgb,_ShadeColor.rgb,step(.18,light));
-                        tone=lerp(tone,_BaseColor.rgb,max(step(.65,light),_FrontWhite*step(.45,light)));
-                        surface.emission=tone*_CorridorFill;
-                    }
+                    float light=dot(normalize(normalOS),normalize(float3(-.35,.8,-.48)));
+                    float3 tone=lerp(_ShadowColor.rgb,_ShadeColor.rgb,step(.18,light));
+                    tone=lerp(tone,_BaseColor.rgb,max(step(.65,light),_FrontWhite*step(.45,light)));
+                    surface.emission=tone*_CorridorFill;
                 }
+                else if(roomFace && !handledDoor)surface.albedo=_DoorBackColor.rgb*_DoorBackBrightness;
                 else if(_SurfaceMode==2)surface.albedo*=_FloorColor.rgb*_Brightness;
                 InputData lighting;
                 InitializeInputData(input,surface.normalTS,lighting);
@@ -275,8 +306,9 @@ Shader "PuzzleApple/V5/World Surface"
                     // The handle has exactly two tones with a hard light/shadow boundary.
                     result.rgb*=step(0,key);
                 }
+                if(handledDoor && !roomFace){result.rgb*=pathLight;pathLight=1;}
                 if(_IsDoorLeaf>1.5)result.rgb+=.60*max(DoorSentenceGlow(3), DoorSentenceGlow(4));
-                else if(_IsDoorLeaf>.5)result.rgb+=2.25*max(DoorSentenceGlow(1),DoorSentenceGlow(2));
+                else if(_IsDoorLeaf>.5)result.rgb+=2.25*max(DoorSentenceGlow((int)_HandledDoorRegions.x),DoorSentenceGlow((int)_HandledDoorRegions.y));
                 if(_PlatformPathWeight>0)result.rgb=lerp(result.rgb,_PlatformPathLevel.xxx,_PlatformPathWeight);
                 result.rgb+=_P5FloorGlowStrength*_PlatformFloorGlow;
                 float3 inward=TransformObjectToWorldNormal(_InteriorNormal.xyz);
@@ -366,8 +398,9 @@ Shader "PuzzleApple/V5/World Surface"
                     ink=SurfaceStroke(min(outer,inner),.5*_EdgeWidth);
                 }
                 if(_BracketWhiteInk>.5)result.rgb=ink.xxx;
-                else if(!roomFace)result.rgb*=lerp(float3(1,1,1),_InkColor.rgb,ink);
-                if(!whitePath)result.rgb=MixFog(result.rgb,lighting.fogCoord);
+                else if(handledDoor || !roomFace)result.rgb*=lerp(float3(1,1,1),_InkColor.rgb,ink);
+                if(!whitePath && (_FogFreeInterior<.5 || (handledDoor && !roomFace)))
+                    result.rgb=MixFog(result.rgb,lighting.fogCoord);
                 result.rgb+=_ChargeDoorEmission*_ChargeDoorEmissionTint.rgb;
                 result.rgb+=_MirrorFrameGlow;
                 float3 edges=min(p-_InteriorEdgeMin.xyz,_InteriorEdgeMax.xyz-p)*_PanelSize.xyz;
@@ -394,6 +427,10 @@ Shader "PuzzleApple/V5/World Surface"
                     }
                 }
                 result.a=saturate(1-_Dissolve);
+                if(_ObservationMark.z>0 && normalOS.z<-.5){
+                    float2 mark=(p.xy-_ObservationMark.xy)*_ObservationMark.zw;
+                    if(all(abs(mark)<1.18))result.rgb=ObservationInk(result.rgb,mark);
+                }
                 if(_PassageCover>.5)result.a*=_PassageOpacity;
             }
             ENDHLSL

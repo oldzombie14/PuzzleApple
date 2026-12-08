@@ -46,7 +46,7 @@ namespace PuzzleApple.V5
             get {
                 if(!runtime || owner==null || !runtime.IsFinishing(owner.Established))return 0;
                 var spaces=ControlSpaces?.Invoke()??SentenceSpaceCatalog.Default.ToLegacy(runtime.entry.Entities.RegionOf(this));
-                return runtime.FinishFraction(owner,spaces,Time.unscaledDeltaTime);
+                return runtime.FinishFraction(owner,spaces,ObservationTime.DeltaTime);
             }
         }
         internal static float Advance(float current,float target,float step,SentenceStateOutput output) =>

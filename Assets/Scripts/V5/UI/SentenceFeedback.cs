@@ -143,7 +143,9 @@ namespace PuzzleApple.V5
             {
                 var ring=new GameObject("Ripple "+i);ring.layer=effectLayer;ring.transform.SetParent(root.transform,false);
                 var line=ring.AddComponent<LineRenderer>();line.sharedMaterial=rippleMaterial;line.useWorldSpace=false;
-                line.loop=true;line.positionCount=4;line.widthMultiplier=strong?1.8f:1.1f;
+                line.loop=true;line.positionCount=4;
+                // The effect camera maps one world unit to one pixel. Reserve half a pixel per edge for antialiasing.
+                line.widthMultiplier=(strong?1.8f:1.1f)+1f;
                 line.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;line.receiveShadows=false;
                 lines[i]=line;
             }
@@ -182,6 +184,7 @@ namespace PuzzleApple.V5
                     float delay=i*.14f*visualDuration;
                     float u=Mathf.Clamp01((t-delay)/(visualDuration-delay));
                     float alpha=RingOpacity(response)*Mathf.Sin(Mathf.PI*Mathf.Pow(u,.55f));
+                    alpha*=Mathf.SmoothStep(0,1,u/.1f);
                     lines[i].startColor=lines[i].endColor=new Color(.89f,.94f,1,alpha);
                     // Briefly hold the expanded frame before it resumes spreading and fades.
                     const float held = CognitionBoard.HeldRippleExpansion;

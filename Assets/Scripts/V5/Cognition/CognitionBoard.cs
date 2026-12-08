@@ -228,6 +228,7 @@ namespace PuzzleApple.V5.Cognition
             public string WorldWord;
             public int GroupId, WordId;
             public bool Whole, WasIndependent;
+            public SnapRun Run;
             public Vector2 Point, GrabOffset;
             public RectTransform Ghost;
             public Image FadedWord;
@@ -235,11 +236,31 @@ namespace PuzzleApple.V5.Cognition
             public float OriginalAlpha;
             public Color OriginalColor;
         }
+        sealed class SnapRun
+        {
+            public readonly int First;
+            public readonly List<CognitionState.Word> Words;
+            public readonly float TextStart, TextEnd, InkStart, InkEnd;
+
+            public SnapRun(View source, int first, int count, bool whole)
+            {
+                First = first;
+                Words = source.Group.words.GetRange(first, count);
+                int last = first + count - 1;
+                float origin = whole ? 0 : source.Offsets[first];
+                TextStart = source.Offsets[first] - origin;
+                TextEnd = source.Offsets[last] + source.Widths[last] - origin;
+                InkStart = source.Ink[first].xMin - origin;
+                InkEnd = source.Ink[last].xMax - origin;
+            }
+        }
         readonly Dictionary<int, View> views = new Dictionary<int, View>();
         Drag drag;
         readonly List<Drag> selectionDrags = new List<Drag>();
+        Drag LeadDrag => drag ?? (DraggingSelection ? selectionDrags[0] : null);
         Vector2 selectionStart;
         int snapTargetId = -1;
+        bool snapBefore;
         [SerializeField] CognitionSnapDot snapHint;
         float wordSize => wordPrefab.rectTransform.rect.width;
         float WordHeight => wordPrefab.rectTransform.rect.height;
@@ -274,6 +295,49 @@ namespace PuzzleApple.V5.Cognition
         }
         void OnPanelChanged(bool open) { if (!open) { Selection?.Clear(); CancelDrag(); ClearRemovalEffects(); } }
         internal float PeriodScale(int id)=>views[id].FontScale;
+        internal Vector3 WordCenter(CognitionState.Group group, int index)
+        {
+            var word = views[group.Id].Words[index];
+            return word.rectTransform.TransformPoint(SymbolUI.InkRect(word).center);
+        }
+        internal void PairCenters(CognitionState.Group anchor, WordDefinition incoming, bool before,
+            CognitionState.Group moving, out Vector3 anchorCenter, out Vector3 incomingCenter)
+        {
+            var v = views[anchor.Id];
+            float anchorWidth = SymbolUI.Width(anchor.Words[0].Definition, wordSize);
+            float wordWidth = SymbolUI.Width(incoming, wordSize);
+            float total = anchorWidth + wordGap + wordWidth;
+            if (State.RequirePeriod) total += wordGap + wordSize;
+            float scale = Mathf.Min(1, (Surface.rect.width - 8) / total);
+            float anchorOffset = before ? (wordWidth + wordGap) * scale : 0;
+            var wanted = new Vector2(v.Root.anchoredPosition.x - anchorOffset, -v.Root.anchoredPosition.y);
+            var origin = FindFree(total * scale, WordHeight * scale, wanted, 8, v,
+                moving != null ? views[moving.Id] : null);
+            float y = -origin.y - WordHeight * scale * .5f;
+            anchorCenter = Surface.TransformPoint(new Vector2(origin.x + anchorOffset + anchorWidth * scale * .5f, y));
+            float incomingOffset = before ? 0 : (anchorWidth + wordGap) * scale;
+            incomingCenter = Surface.TransformPoint(new Vector2(origin.x + incomingOffset + wordWidth * scale * .5f, y));
+        }
+        internal Vector3 FreeWordPoint()
+        {
+            var size = Surface.rect.size;
+            var center = size * .5f;
+            var point = NearestFree(center, new Vector2(wordSize, WordHeight) * .5f,
+                size - new Vector2(wordSize, WordHeight) * .5f, p =>
+                {
+                    foreach (var v in views.Values)
+                    {
+                        var bounds = Bounds(v);
+                        bounds.xMin -= snapDistance + wordSize * .5f;
+                        bounds.xMax += snapDistance + wordSize * .5f;
+                        bounds.yMin -= WordHeight;
+                        bounds.yMax += WordHeight;
+                        if (bounds.Contains(p)) return false;
+                    }
+                    return true;
+                });
+            return Surface.TransformPoint(new Vector2(point.x, -point.y));
+        }
         public Vector3 PeriodEnd(int id)
         {
             var v=views[id];
@@ -315,7 +379,9 @@ namespace PuzzleApple.V5.Cognition
                 Vector2 position = old != null ? old.Position : wordPositions.TryGetValue(group.Words[0].Id, out var p) ? p : NewPosition(next.Count);
                 int scratches = State.RequirePeriod ? group.RejectedAttempts : group.Independent || group.Recognized ? 0 : (old != null ? old.Scratches : 0) + 1;
                 var view = BuildView(group, position, scratches, signature);
-                if ((kind == CognitionChange.Split || kind == CognitionChange.Completed) && wordPositions.TryGetValue(group.Words[0].Id, out var firstPosition))
+                bool leftByJoin = kind == CognitionChange.Join && (old == null || group.Words.Count < old.Words.Count);
+                if ((kind == CognitionChange.Split || kind == CognitionChange.Completed || leftByJoin) &&
+                    wordPositions.TryGetValue(group.Words[0].Id, out var firstPosition))
                 {
                     // Keep the first remaining glyph in place when its sentence indent disappears.
                     view.FloatIndependently = false;
@@ -443,7 +509,7 @@ namespace PuzzleApple.V5.Cognition
                 if (v.NewScratch) v.NewScratch.sizeDelta = new Vector2(v.ScratchWidth * Mathf.Clamp01(elapsed/.24f),4);
                 v.Mask.sizeDelta = new Vector2(v.Width / v.FontScale, WordHeight);
             }
-            if (drag != null) UpdateDragPreview();
+            if (LeadDrag is Drag moving && (drag != null || moving.Run != null)) UpdateDragPreview(moving);
         }
         float FloatOffset(View v)
         {
@@ -457,16 +523,21 @@ namespace PuzzleApple.V5.Cognition
         Rect Bounds(View v, bool displayed = false)
         { var p = displayed ? v.DisplayPosition : v.Position; return new Rect(p, new Vector2(v.Width,v.Height)); }
         Vector2 FindFree(View moving, Vector2 wanted, float minimumY = 8)
+            => FindFree(moving.Width, moving.Height, wanted, minimumY, moving, null);
+
+        Vector2 FindFree(float width, float height, Vector2 wanted, float minimumY, View ignore, View other)
         {
-            wanted = Clamp(wanted, moving.Width, moving.Height);
+            wanted = Clamp(wanted, width, height);
             wanted.y = Mathf.Max(minimumY, wanted.y);
             bool Free(Vector2 p)
             {
-                var rect = new Rect(p - new Vector2(9, 10), new Vector2(moving.Width + 18, moving.Height + 20));
-                return views.Values.All(v => v == moving || !rect.Overlaps(Bounds(v)));
+                var rect = new Rect(p - new Vector2(9, 10), new Vector2(width + 18, height + 20));
+                foreach (var v in views.Values)
+                    if (v != ignore && v != other && rect.Overlaps(Bounds(v))) return false;
+                return true;
             }
             return NearestFree(wanted, new Vector2(4, minimumY),
-                Surface.rect.size - new Vector2(moving.Width + 4, moving.Height + 8), Free);
+                Surface.rect.size - new Vector2(width + 4, height + 8), Free);
         }
         static Vector2 NearestFree(Vector2 wanted, Vector2 min, Vector2 max, System.Func<Vector2, bool> free)
         {
@@ -495,6 +566,7 @@ namespace PuzzleApple.V5.Cognition
             if (index < 0) return;
             dragLayer.SetAsLastSibling();
             drag = MakeDrag(v, index, whole, ScreenToBoard(screen), fromLibrary);
+            drag.Run = new SnapRun(v, index, whole ? v.Group.Words.Count : 1, whole);
             if(!whole || v.Group.Independent)drag.WorldWord=v.Group.Words[index].Meaning;
             drag.WordId = wordId;
             MoveDrag(screen);
@@ -520,6 +592,15 @@ namespace PuzzleApple.V5.Cognition
                             selectionDrags.Add(MakeDrag(v, i, false, selectionStart));
                 }
             }
+            if (!DraggingSelection) return;
+            var lead = selectionDrags[0];
+            var source = views[lead.GroupId];
+            int start = source.Group.words.FindIndex(w => w.Id == lead.WordId);
+            int count = Selection.Count;
+            // Count the entire selection so words in another row (even a locked one) prevent snapping.
+            if (!source.Group.ExecutionLocked && start + count <= source.Words.Count &&
+                source.Group.Words.Skip(start).Take(count).All(w => Selection.Contains(w.Id)))
+                lead.Run = new SnapRun(source, start, count, lead.Whole);
             MoveDrag(screen);
         }
         Drag MakeDrag(View v, int index, bool whole, Vector2 point, bool fromLibrary = false)
@@ -564,37 +645,27 @@ namespace PuzzleApple.V5.Cognition
         }
         public void MoveDrag(Vector2 screen)
         {
-            if (DraggingSelection)
-            {
-                var point = ScreenToBoard(screen);
-                foreach (var part in selectionDrags)
-                {
-                    Vector2 origin = point - part.GrabOffset;
-                    part.Ghost.anchoredPosition = new Vector2(origin.x, -origin.y);
-                }
-                return;
-            }
-            if (drag == null) return;
-            drag.Point = ScreenToBoard(screen);
-            UpdateDragPreview();
+            var moving = LeadDrag;
+            if (moving == null) return;
+            moving.Point = ScreenToBoard(screen);
+            UpdateDragPreview(moving);
         }
-        void UpdateDragPreview()
+        void UpdateDragPreview(Drag moving)
         {
-            var pos = drag.Point - drag.GrabOffset;
-            bool canJoin = drag.Whole || drag.WasIndependent;
-            bool prepend = false;
-            var target = canJoin ? SnapTarget(drag, out prepend) : null;
-            var source = views[drag.GroupId];
-            drag.Ghost.localScale = Vector3.one * (drag.Whole ? 1 : source.FontScale);
+            var pos = moving.Point - moving.GrabOffset;
+            var run = moving.Run;
+            var target = SnapTarget(moving, out snapBefore);
+            var source = views[moving.GroupId];
+            float scaleRatio = 1;
             if(target!=null && target.FloatIndependently){
                 target.Position=target.DisplayPosition=new Vector2(target.Root.anchoredPosition.x,-target.Root.anchoredPosition.y);
                 target.FloatIndependently=false;
             }
             snapTargetId = target != null ? target.Group.Id : -1;
             PreviewMirrorCopy=PreviewMirrorMove=false;
-            if(target!=null && target.Group.Independent && source.Group.Independent){
-                string first=(prepend?source:target).Group.Words[0].Meaning;
-                string last=(prepend?target:source).Group.Words[0].Meaning;
+            if(target!=null && target.Group.Independent && run.Words.Count == 1){
+                string first = (snapBefore ? run.Words[0] : target.Group.Words[0]).Meaning;
+                string last = (snapBefore ? target.Group.Words[0] : run.Words[0]).Meaning;
                 PreviewMirrorCopy=first=="mirror" && last=="mirror";
                 PreviewMirrorMove=first=="mirror" && last=="move";
             }
@@ -602,70 +673,78 @@ namespace PuzzleApple.V5.Cognition
             if (target != null)
             {
                 float gap = wordGap * target.FontScale;
-                float scaleRatio = target.FontScale / source.FontScale;
-                drag.Ghost.localScale = Vector3.one * (drag.Whole ? scaleRatio : target.FontScale);
+                scaleRatio = target.FontScale / source.FontScale;
                 float targetX = target.Root.anchoredPosition.x;
                 float targetY = -target.Root.anchoredPosition.y;
                 // Reserve the insertion gap before placing the dragged word. The dot never sits under its glyphs.
                 float targetStart = targetX + target.TextStart;
-                pos.x = prepend ? targetStart - source.TextEnd * scaleRatio - gap
-                    : targetX + target.TextEnd + gap - (drag.Whole ? source.TextStart * scaleRatio : 0);
+                pos.x = snapBefore ? targetStart - run.TextEnd * scaleRatio - gap
+                    : targetX + target.TextEnd + gap - run.TextStart * scaleRatio;
                 // Align visible letter centers, not padded text rectangles (I and move differ markedly).
                 pos.y = targetY + target.TextCenterY - source.TextCenterY * scaleRatio;
                 float dotSize = 6 * target.FontScale;
-                float leftInk = prepend ? pos.x + source.InkEnd * scaleRatio : targetX + target.InkEnd;
-                float rightInk = prepend ? targetX + target.InkStart : pos.x + source.InkStart * scaleRatio;
+                float leftInk = snapBefore ? pos.x + run.InkEnd * scaleRatio : targetX + target.InkEnd;
+                float rightInk = snapBefore ? targetX + target.InkStart : pos.x + run.InkStart * scaleRatio;
                 float dotX = (leftInk + rightInk) * .5f;
                 CognitionUI.Place(snapHint.rectTransform, dotX - dotSize * .5f,
                     targetY + target.TextCenterY - dotSize * .5f, dotSize, dotSize);
             }
-            drag.Ghost.anchoredPosition = new Vector2(pos.x, -pos.y);
+            void PlaceGhost(Drag part)
+            {
+                Vector2 origin = pos + (moving.GrabOffset - part.GrabOffset) * scaleRatio;
+                part.Ghost.localScale = Vector3.one * (part.Whole ? 1 : views[part.GroupId].FontScale) * scaleRatio;
+                part.Ghost.anchoredPosition = new Vector2(origin.x, -origin.y);
+            }
+            if (DraggingSelection)
+                foreach (var part in selectionDrags) PlaceGhost(part);
+            else PlaceGhost(moving);
         }
         View SnapTarget(Drag d, out bool prepend)
         {
             prepend = false;
-            if (views[d.GroupId].Group.ExecutionLocked) return null;
+            var source = views[d.GroupId];
+            if (d.Run == null || source.Group.ExecutionLocked) return null;
+            // Dropping a single word back on its own row still uses the in-row swap.
+            if (!DraggingSelection && !d.Whole && !d.WasIndependent && Bounds(source, true).Contains(d.Point)) return null;
+            Vector2 origin = d.Point - d.GrabOffset;
+            bool useEdges = d.Whole || DraggingSelection;
+            float left = useEdges ? origin.x + d.Run.TextStart : d.Point.x;
+            float right = useEdges ? origin.x + d.Run.TextEnd : d.Point.x;
+            float y = DraggingSelection ? origin.y + source.TextCenterY : d.Point.y;
             View best = null; float nearest = float.MaxValue;
             foreach (var candidate in views.Values)
             {
                 if (candidate.Group.Id == d.GroupId || candidate.Group.ExecutionLocked) continue;
                 float centerY = candidate.Position.y + candidate.Height * .5f;
-                if (Mathf.Abs(d.Point.y - centerY) > candidate.Height * .65f) continue;
-                // Whole groups snap by their edges; individual words use the pointer position.
-                float left = d.Point.x, right = left;
-                if (d.Whole)
-                {
-                    float origin = d.Point.x - d.GrabOffset.x;
-                    left = origin + views[d.GroupId].TextStart; right = origin + views[d.GroupId].TextEnd;
-                }
+                if (Mathf.Abs(y - centerY) > candidate.Height * .65f) continue;
                 float before = Mathf.Min(Mathf.Abs(right - candidate.Position.x),
                     Mathf.Abs(right - (candidate.Position.x + candidate.TextStart)));
                 float after = Mathf.Min(Mathf.Abs(left - (candidate.Position.x + candidate.TextEnd)),
                     Mathf.Abs(left - (candidate.Position.x + candidate.Width)));
-                if (d.Whole)
-                    after = Mathf.Min(after, Mathf.Abs(d.Point.x - d.GrabOffset.x - (candidate.Position.x + candidate.TextEnd)));
+                if (useEdges)
+                    after = Mathf.Min(after, Mathf.Abs(origin.x - (candidate.Position.x + candidate.TextEnd)));
                 float distance = Mathf.Min(before,after);
                 if (distance > snapDistance || distance >= nearest) continue;
-                if (!CanFit(candidate.Group.Words.Concat(views[d.GroupId].Group.Words))) continue;
+                if (!CanFit(candidate.Group.Words.Concat(d.Run.Words))) continue;
                 nearest = distance; best = candidate; prepend = before < after;
             }
             return best;
         }
         public void EndDrag(Vector2 screen)
         {
-            if (DraggingSelection)
+            var d = LeadDrag;
+            if (d == null) return;
+            var source = views[d.GroupId];
+            if (DraggingSelection && (!panel.IsOpen || panel.InputBlocked))
             {
-                if (panel.IsOpen && !panel.InputBlocked) DropSelection(screen);
-                else CancelDrag();
+                CancelDrag();
                 return;
             }
-            if (drag == null) return;
-            var d = drag; var source = views[d.GroupId];
-            if (source.Group.ExecutionLocked && !d.Whole) { CancelDrag(); return; }
-            var token=source.Group.Words.FirstOrDefault(w=>w.Id==d.WordId);
-            if((!d.Whole||source.Group.Independent)&&token!=null)
+            if (!DraggingSelection && !d.Whole && source.Group.ExecutionLocked) { CancelDrag(); return; }
+            if (!DraggingSelection && (!d.Whole || source.Group.Independent))
             {
-                if(!RectTransformUtility.RectangleContainsScreenPoint(panel.ContentRoot,screen))
+                var token = source.Group.Words.FirstOrDefault(w => w.Id == d.WordId);
+                if(token != null && !RectTransformUtility.RectangleContainsScreenPoint(panel.ContentRoot,screen))
                 {
                     var entry=FindFirstObjectByType<WorldEntry>();
                     if(entry&&entry.playground)entry.playground.TryWorldDrop(this,token.Meaning,screen);
@@ -675,8 +754,25 @@ namespace PuzzleApple.V5.Cognition
             // The drop is accepted. Queue its sound before the final preview and layout rebuild.
             DragPlaced?.Invoke();
             MoveDrag(screen);
-            bool before = false;
-            var target = (d.Whole || d.WasIndependent) ? SnapTarget(d, out before) : null;
+            if (views.TryGetValue(snapTargetId, out var target))
+            {
+                bool before = snapBefore;
+                CancelDrag();
+                int firstOldWord = target.Group.Words[0].Id;
+                Vector2 oldFirstWordPosition = target.Position + new Vector2(target.Offsets[0],0);
+                State.JoinRange(source.Group, d.Run.First, d.Run.Words.Count, target.Group, before);
+                var joined = views[target.Group.Id];
+                int oldIndex = joined.Group.words.FindIndex(w => w.Id == firstOldWord);
+                joined.Position = FindFree(joined, oldFirstWordPosition - new Vector2(joined.Offsets[oldIndex], 0));
+                joined.DisplayPosition = joined.Position;
+                Place(joined);
+                return;
+            }
+            if (DraggingSelection)
+            {
+                DropSelection(d.Point - selectionStart);
+                return;
+            }
             Vector2 position = d.Point - d.GrabOffset;
             CancelDrag();
             if (!d.Whole && !d.WasIndependent)
@@ -703,18 +799,6 @@ namespace PuzzleApple.V5.Cognition
                     Place(view);
                 }
             }
-            else if (target != null)
-            {
-                int firstOldWord = target.Group.Words[0].Id;
-                Vector2 oldFirstWordPosition = target.Position + new Vector2(target.Offsets[0],0);
-                State.Join(d.GroupId, target.Group.Id, before);
-                var joined = views[target.Group.Id];
-                int oldIndex = joined.Group.Words.ToList().FindIndex(w => w.Id == firstOldWord);
-                joined.Position = oldFirstWordPosition - new Vector2(joined.Offsets[oldIndex],0);
-                joined.Position = FindFree(joined, joined.Position);
-                joined.DisplayPosition = joined.Position;
-                Place(joined);
-            }
             else
             {
                 source.DisplayPosition = Clamp(position, source.Width, source.Height);
@@ -722,13 +806,11 @@ namespace PuzzleApple.V5.Cognition
                 Place(source);
             }
         }
-        void DropSelection(Vector2 screen)
+        void DropSelection(Vector2 delta)
         {
             var starts = selectionDrags.ToDictionary(d => d.WordId, d => selectionStart - d.GrabOffset);
             var cuts = new HashSet<int>(selectionDrags.Where(d => !d.Whole).Select(d => d.WordId));
-            var delta = ScreenToBoard(screen) - selectionStart;
             CancelDrag();
-            DragPlaced?.Invoke();
             if (cuts.Count > 0) State.EditSelectedWords(cuts, remove: false);
 
             // A cut can change the width of a row. Use its final size and one shared
@@ -774,8 +856,7 @@ namespace PuzzleApple.V5.Cognition
             PreviewMirrorCopy=PreviewMirrorMove=false;
             foreach (var part in selectionDrags) RestoreDrag(part);
             selectionDrags.Clear();
-            if (drag == null) return;
-            RestoreDrag(drag);
+            if (drag != null) RestoreDrag(drag);
             drag = null;
             snapTargetId = -1;
             if (snapHint) snapHint.gameObject.SetActive(false);

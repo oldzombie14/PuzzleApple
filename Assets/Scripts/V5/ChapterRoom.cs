@@ -42,6 +42,8 @@ namespace PuzzleApple.V5
         }
         public MirrorStructure mirrors;
         public VitruvianPuzzle puzzle;
+        public Playground.OpeningLightField Field {get;private set;}
+        public Playground.AppliedFloorLight FloorTarget {get;private set;}
         ChapterPaintingLight[] paintings;
         public WorldEntry Entry {get;private set;}
         WorldEntry entry=>Entry;
@@ -108,6 +110,8 @@ namespace PuzzleApple.V5
             var luminous=emitter?emitter:paintingLens;
             if(luminous)emission=luminous.sharedMaterial.GetColor("_EmissionColor");
             if(lamp)Physics.IgnoreCollision(lamp.GetComponent<Collider>(),entry.player.GetComponent<CharacterController>());
+            Field=puzzle?puzzle.field:Playground.OpeningLightField.CreateIndoor(transform,floor,entry);
+            FloorTarget=floor.gameObject.AddComponent<Playground.AppliedFloorLight>();
             SentenceSceneBindings.BindChapter(this);
             if (framedPainting) framedPainting.Bind(this);
         }
@@ -173,6 +177,11 @@ namespace PuzzleApple.V5
         {
             float fraction=step>0?(LightOutput?.FinishFraction??0):0;
             brightness=RoomLighting.AdvanceLevel(brightness,target,step,fraction);
+            if(!puzzle && Field){
+                var source=Field.stateSource;
+                if(source.Brightness!=brightness)source.TryRestoreState(new EmissionState(brightness));
+                source.SetLampMultiplier(entry.sentenceRuntime.LampBoost(Space));
+            }
             float unfold=box?Mathf.SmoothStep(0,1,box.Progress):1;
             foreach(var light in lights)
             {
@@ -237,6 +246,9 @@ namespace PuzzleApple.V5
         public string WordAt(Collider hit,out Renderer lightSurface)
         {
             lightSurface=null;
+            if(hit.TryGetComponent<Playground.PlayerInstance>(out _) && hit.TryGetComponent<Playground.OpeningLight>(out var created) && created.EmitsLight){
+                lightSurface=created.surface;return "light";
+            }
             if(paintingFixture&&hit.transform.IsChildOf(paintingFixture)&&paintingSpot.intensity>0){lightSurface=paintingLens;return "light";}
             var painting=hit.GetComponentInParent<ChapterPaintingLight>();
             if(painting && painting.Lit){lightSurface=painting.lens;return "light";}

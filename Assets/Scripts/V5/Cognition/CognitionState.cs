@@ -30,6 +30,7 @@ namespace PuzzleApple.V5.Cognition
             public bool Spoken { get; internal set; }
             public bool ExecutionLocked { get; internal set; }
             internal bool FirstSuccessfulAttempt { get; set; }
+            internal bool FirstPlayerSuccessPending { get; set; }
             internal bool AwaitingRetry { get; set; }
             internal bool OneShot => Intent?.Kind == SentenceKind.Command || Intent?.Kind == SentenceKind.WorldFlow;
             public bool Effective => Recognized && Spoken && !Conflicted;
@@ -57,6 +58,7 @@ namespace PuzzleApple.V5.Cognition
         {
             public WordDefinition[] Words { get; internal set; }
             public bool Effective { get; internal set; }
+            public int FirstPlayerSuccess { get; internal set; }
         }
         readonly List<HistoryEntry> history = new List<HistoryEntry>();
         readonly Dictionary<int, string> lastEvaluations = new Dictionary<int, string>();
@@ -149,7 +151,7 @@ namespace PuzzleApple.V5.Cognition
             if(!g.Recognized)g.RejectedAttempts++;
             else g.RejectedAttempts=0;
             g.Spoken=true;
-            Commit(CognitionChange.Join,g);
+            Commit(CognitionChange.Join,g,playerAttempt:true);
             return g.Spoken;
         }
         public bool Unsay(int groupId)
@@ -170,6 +172,16 @@ namespace PuzzleApple.V5.Cognition
             group.AwaitingRetry=false;
             group.RejectedAttempts=0;
         }
+        // Keep the words on either side of a cut in separate rows.
+        void CutRange(Group group, int first, int count)
+        {
+            Edit(group);
+            int end = first + count;
+            var right = group.words.GetRange(end, group.words.Count - end);
+            group.words.RemoveRange(first, group.words.Count - first);
+            if (group.words.Count == 0) groups.Remove(group);
+            if (right.Count > 0) NewGroup(right);
+        }
         public void ReturnToLibrary(int groupId, int wordId, bool whole)
         {
             var group = Find(groupId); if (group == null || group.ExecutionLocked) return;
@@ -177,11 +189,7 @@ namespace PuzzleApple.V5.Cognition
             else
             {
                 int index = group.words.FindIndex(w => w.Id == wordId); if (index < 0) return;
-                Edit(group);
-                var right = group.words.Skip(index + 1).ToArray();
-                group.words.RemoveRange(index, group.words.Count - index);
-                if (group.words.Count == 0) groups.Remove(group);
-                if (right.Length > 0) NewGroup(right);
+                CutRange(group, index, 1);
             }
             Commit(CognitionChange.Split);
         }
@@ -239,6 +247,11 @@ namespace PuzzleApple.V5.Cognition
             group.AwaitingRetry=true;
             if(group.FirstSuccessfulAttempt)
                 history.RemoveAll(h=>h.Effective && h.Words.SequenceEqual(group.words.Select(w=>w.Definition)));
+            else if(group.FirstPlayerSuccessPending)
+            {
+                var success=history.Find(h=>h.Effective && h.Words.SequenceEqual(group.words.Select(w=>w.Definition)));
+                if(success!=null)success.FirstPlayerSuccess=0;
+            }
             RecordAttempt(group);
             Commit(CognitionChange.Situation);
             CommandBlocked?.Invoke(group.Id);
@@ -269,12 +282,8 @@ namespace PuzzleApple.V5.Cognition
             if (group == null || group.ExecutionLocked) return null;
             int index = group.words.FindIndex(w => w.Id == wordId);
             if (index < 0 || group.Independent) return group;
-            Edit(group);
             var word = group.words[index];
-            var right = group.words.Skip(index + 1).ToArray();
-            group.words.RemoveRange(index, group.words.Count - index);
-            if (group.words.Count == 0) groups.Remove(group);
-            if (right.Length > 0) NewGroup(right);
+            CutRange(group, index, 1);
             var detached = NewGroup(new[] { word });
             Commit(CognitionChange.Split);
             return detached;
@@ -290,17 +299,22 @@ namespace PuzzleApple.V5.Cognition
             var word = group.words[a]; group.words[a] = group.words[b]; group.words[b] = word;
             Commit(CognitionChange.Swap);
         }
-        // Joins are whole-group operations. A word still owned by a sentence cannot cross-swap.
         public void Join(int movingGroupId, int targetGroupId, bool prepend)
         {
-            var source = Find(movingGroupId); var target = Find(targetGroupId);
-            if (source == null || target == null || source == target || source.ExecutionLocked || target.ExecutionLocked) return;
+            var source = Find(movingGroupId);
+            if (source != null) JoinRange(source, 0, source.words.Count, Find(targetGroupId), prepend);
+        }
+        internal void JoinRange(Group source, int first, int count, Group target, bool prepend)
+        {
+            if (target == null || source == target || source.ExecutionLocked || target.ExecutionLocked) return;
+            // The cut and join are one edit. Evaluate only the final sentences.
             Edit(target);
-            target.words.InsertRange(prepend ? 0 : target.words.Count, source.words);
-            groups.Remove(source);
+            target.words.InsertRange(prepend ? 0 : target.words.Count, source.words.GetRange(first, count));
+            if (count == source.words.Count) groups.Remove(source);
+            else CutRange(source, first, count);
             Commit(CognitionChange.Join);
         }
-        void Commit(CognitionChange kind,Group attempt=null)
+        void Commit(CognitionChange kind,Group attempt=null,bool playerAttempt=false)
         {
             foreach (var group in groups)
             {
@@ -318,7 +332,7 @@ namespace PuzzleApple.V5.Cognition
             }
             bool attemptBlocked=ResolveConflicts(attempt);
             if(RequirePeriod){
-                if(attempt!=null && !attempt.Independent)RecordAttempt(attempt);
+                if(attempt!=null && !attempt.Independent)RecordAttempt(attempt,playerAttempt);
                 Changed?.Invoke(kind);
                 if (attemptBlocked) CommandBlocked?.Invoke(attempt.Id);
                 return;
@@ -397,12 +411,17 @@ namespace PuzzleApple.V5.Cognition
                 Changed?.Invoke(CognitionChange.Situation);
         }
 
-        void RecordAttempt(Group group)
+        void RecordAttempt(Group group,bool playerAttempt=false)
         {
             var words=group.words.Select(w=>w.Definition).ToArray();
-            int removed=history.RemoveAll(h=>h.Effective==group.Effective && h.Words.SequenceEqual(words));
-            group.FirstSuccessfulAttempt=group.ExecutionLocked && removed==0;
-            history.Insert(0,new HistoryEntry{Words=words,Effective=group.Effective});
+            var entry=history.Find(h=>h.Effective==group.Effective && h.Words.SequenceEqual(words));
+            group.FirstSuccessfulAttempt=group.ExecutionLocked && entry==null;
+            if(entry==null)entry=new HistoryEntry{Words=words,Effective=group.Effective};
+            else history.Remove(entry);
+            bool first=playerAttempt && entry.Effective && entry.FirstPlayerSuccess==0;
+            if(first)entry.FirstPlayerSuccess=HistoryVersion+1;
+            group.FirstPlayerSuccessPending=group.ExecutionLocked && first;
+            history.Insert(0,entry);
             HistoryVersion++;
         }
         bool ConflictsWith(Group a, Group b)

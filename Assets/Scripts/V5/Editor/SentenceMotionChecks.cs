@@ -63,7 +63,7 @@ namespace PuzzleApple.V5.Editor
         }
         static IEnumerator SustainedWaiting(WorldEntry e){
             e.OpenWorld(-1);yield return WaitFor(()=>e.room.Opened&&!e.Busy,"open ChapterOne");
-            yield return ChargeDoorChecks.UnlockFirstPassage(e);
+            yield return ChargeDoorChecks.UnlockLessonPath(e);
             var j=e.journey;var b=e.board;var state=b.State;var show=e.sentenceRuntime.presentation;
             j.SetDoor(true);yield return WaitFor(()=>j.DoorProgress==1,"unlock platform");
             b.Panel.SetOpen(true);yield return WaitFor(()=>b.Panel.FullyOpen,"open editor");
@@ -139,7 +139,7 @@ namespace PuzzleApple.V5.Editor
         static IEnumerator LuminousSurfaces(WorldEntry e){
             e.sentenceRuntime.presentation.enabledShots=false;
             e.OpenWorld(-1);yield return ChargeDoorChecks.Wait(()=>e.room.Opened&&!e.Busy,"open ChapterOne");
-            yield return ChargeDoorChecks.UnlockFirstPassage(e);
+            yield return ChargeDoorChecks.UnlockLessonPath(e);
             var j=e.journey;var b=e.board;var state=b.State;
             j.SetDoor(true);yield return ChargeDoorChecks.Wait(()=>j.DoorProgress==1,"unlock rail platform");
             var lightMove=VitruvianChecks.Say(b,"light","move");
@@ -249,9 +249,9 @@ namespace PuzzleApple.V5.Editor
             var j=e.journey;var state=e.board.State;
             e.sentenceRuntime.presentation.enabledShots=false;e.player.MovementLocked=true;
             Check(!state.Knows("move"),"fixture opens the tutorial before learning move");
-            yield return ChargeDoorChecks.UnlockFirstPassage(e);
+            yield return ChargeDoorChecks.UnlockLessonPath(e);
             j.SetDoor(true);yield return ChargeDoorChecks.Wait(()=>j.DoorProgress==1,"introduce tutorial");
-            e.player.Teleport(j.Root.TransformPoint(new Vector3(0,.1f,j.pathLength+3)),j.Root.rotation);
+            e.player.Teleport(j.Root.TransformPoint(new Vector3(0,.1f,j.TutorialStart+3)),j.Root.rotation);
             var small=j.Root.Find("Move tutorial small sphere 1");var output=j.Tutorial.MotionOutput;
             Check(output.Introduced&&!output.IntroducedWithMove,"output remembers introduction before move was known");
             yield return SampleDrift(small,true,"small sphere demonstrates before learning");
@@ -331,7 +331,7 @@ namespace PuzzleApple.V5.Editor
             yield return ChargeDoorChecks.OpenEnding(e);
             var j=e.journey;var d=j.EndingDoor;
             e.player.MovementLocked=true;
-            e.player.Teleport(j.Root.TransformPoint(new Vector3(0,.1f,j.pathLength-2)),j.Root.rotation);
+            e.player.Teleport(j.Root.TransformPoint(new Vector3(0,.1f,j.TutorialStart-2)),j.Root.rotation);
             yield return null;
             yield return EndpointPause(e,j.Door,j.WhiteDoorMotionOutput,()=>Vector3.up*j.DoorProgress,"door","move");
             foreach (var lift in new Component[]{j.GarageDoor,j.GarageExitDoor,j.EntranceDoor,d})

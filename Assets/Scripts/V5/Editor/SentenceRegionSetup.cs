@@ -22,7 +22,7 @@ namespace PuzzleApple.V5.Editor
         public static void Apply(){
             if(Application.isPlaying)throw new System.InvalidOperationException("Apply in Edit mode.");
             WriteLock("PassageRevealProgressLock",Space.FirstPath,Space.Chamber,1);
-            WriteLock("WhiteDoorProgressLock",Space.SphereRoom|Space.ReturnPath,Space.FirstPath);
+            WriteLock("WhiteDoorProgressLock",Space.SphereRoom|Space.ReturnPath,Space.LessonPath);
             WriteLock("RailRoomProgressLock",Space.RailRoom,Space.ReturnPath);
             WriteLock("ApproachPathProgressLock",Space.ApproachPath,Space.RailRoom);
             WriteLock("RoomEntranceProgressLock",Space.FarRoom,Space.ApproachPath);

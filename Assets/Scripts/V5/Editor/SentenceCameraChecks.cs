@@ -54,13 +54,37 @@ namespace PuzzleApple.V5.Editor
             Check(!Resolve(entry, group, Space.Chamber, Space.FarRoom).HasValue, "effect cannot focus outside its pool");
         }
 
+        static IEnumerator DarkRoomFocus(WorldEntry e)
+        {
+            var j=e.journey;
+            var room=j.DarkRoom;
+            var p=e.player;
+            var show=e.sentenceRuntime.presentation;
+            p.Teleport(j.Root.TransformPoint(new Vector3(0,.1f,j.pathLength+4)),j.Root.rotation);
+            yield return Wait(()=>j.PlayerSpace==Space.DarkRoom,"enter dark room");
+            room.SetOn(false);
+            yield return Wait(()=>!room.AnyLit,"central lamp extinguished");
+            Check(!Resolve(e,Probe(e,"light light"),Space.DarkRoom,Space.DarkRoom).HasValue,"dark lamp cannot gain emission");
+            var target=room.Sphere.position;
+            var command=VitruvianChecks.Say(e.board,"positive","light");
+            yield return Wait(()=>show.Playing,"speak on light in dark room");
+            Point(show.FocusTarget(command),target,"local central lamp selected");
+            yield return Wait(()=>show.CanInterrupt,"camera turns to central lamp");
+            Check(Vector3.Angle(p.view.forward,target-p.view.position)<.1f,"centre dark-room sphere during shot");
+            yield return Wait(()=>!show.Playing && e.board.State.Find(command.Id)==null,"dark-room light settles");
+            foreach(var words in new[]{"negative light","light light","light move","light move door","light move floor"})
+                Point(Resolve(e,Probe(e,words),Space.DarkRoom,Space.DarkRoom),target,"central lamp changes under "+words);
+            foreach(var words in new[]{"positive light","light move light","light floor","negative door"})
+                Check(!Resolve(e,Probe(e,words),Space.DarkRoom,Space.DarkRoom).HasValue,"unchanged central lamp under "+words);
+        }
+
         static IEnumerator SphereFocus(WorldEntry e)
         {
             var room=e.journey.Tutorial;
             var p=e.player;
             var board=e.board;
             var show=e.sentenceRuntime.presentation;
-            p.Teleport(e.journey.Root.TransformPoint(new Vector3(0,.1f,e.journey.pathLength+3)),e.journey.Root.rotation);
+            p.Teleport(e.journey.Root.TransformPoint(new Vector3(0,.1f,e.journey.TutorialStart+3)),e.journey.Root.rotation);
             yield return Wait(()=>e.journey.PlayerSpace==Space.SphereRoom,"enter room with blocked exit");
             var drift=Probe(e,"light move");
             var onlySmall=e.sentenceRuntime.PresentationTargets(drift,Space.SphereRoom,Space.SphereRoom);
@@ -156,12 +180,13 @@ namespace PuzzleApple.V5.Editor
                     foreach (Space room in new[] { Space.Chamber, Space.FirstPath, Space.SphereRoom, Space.ReturnPath, Space.FarRoom, Space.Ascent, Space.Playground, Space.Gallery })
                         Check(!Resolve(e, Probe(e, words), room, all).HasValue, "current-view policy: " + words + " / " + room);
                 var onDoor = Probe(e, "positive door");
-                Point(Resolve(e, onDoor, Space.FirstPath, all), j.Door.position, "white-door hint");
+                Point(Resolve(e, onDoor, Space.FirstPath, all), j.DarkEntrance.Leaf.position, "white-door hint");
                 Check(!Resolve(e,onDoor,Space.ApproachPath,all).HasValue,"sensor lift gives no manual open hint");
                 Check(!Resolve(e, onDoor, Space.FarRoom, all).HasValue, "unpowered charge door offers no hint");
                 Point(Resolve(e, Probe(e, "floor move"), Space.ReturnPath, all), j.Platform.Deck.bounds.center, "platform hint");
-                yield return ChargeDoorChecks.UnlockFirstPassage(e);
+                yield return ChargeDoorChecks.UnlockLessonPath(e);
                 b.State.TryAcquireWord("camera.move",b.Catalog.Word("move"));
+                yield return DarkRoomFocus(e);
                 j.SetDoor(true);
                 yield return Wait(()=>j.DoorProgress==1,"unlock platform");
                 yield return SphereFocus(e);
@@ -187,10 +212,10 @@ namespace PuzzleApple.V5.Editor
                 yield return Wait(() => Mathf.Abs(doorWord.canvasRenderer.GetAlpha() - .62f) < .01f, "white door feedback on the platform uses middle opacity");
                 Check(!show.Playing && b.Panel.IsOpen && e.sentenceRuntime.SustainsFeedback(swing),
                     "unlocking the rail corridor does not make the white door local there");
-                foreach (var side in new[] { Space.SphereRoom, Space.FirstPath })
+                foreach (var side in new[] { Space.SphereRoom, Space.LessonPath })
                 {
                     float offset = side == Space.SphereRoom ? 2 : -2;
-                    p.Teleport(j.Root.TransformPoint(new Vector3(0, .1f, j.pathLength + offset)), j.Root.rotation);
+                    p.Teleport(j.Root.TransformPoint(new Vector3(0, .1f, j.TutorialStart + offset)), j.Root.rotation);
                     yield return Wait(() => j.PlayerSpace == side && doorWord.canvasRenderer.GetAlpha() > .99f,
                         "white door feedback is local on the " + side + " side");
                 }

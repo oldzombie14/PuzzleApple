@@ -731,7 +731,7 @@ Material:
     m_Floats:
     - _FlowSpeed: 0.55
     - _RepeatLength: 1.2
-    - _Visibility: 0
+    - _Visibility: 1
     m_Colors:
     - _Color: {r: 1, g: 1, b: 1, a: 1}
   m_BuildTextureStacks: []

@@ -85,6 +85,8 @@ namespace PuzzleApple.V5.Editor
             effects.rippleSound=Load<AudioClip>("Audio","SFX/SentenceRipple_E5.wav");
             effects.characterPlaceSound=Load<AudioClip>("Audio","SFX/CharacterPlace.wav");
             effects.rippleMaterial=new Material(Shader.Find("PuzzleApple/V5/SentenceParticle"));
+            effects.rippleMaterial.SetFloat("_RippleLine",1);
+            effects.rippleMaterial.EnableKeyword("_RIPPLE_LINE");
             AssetDatabase.CreateAsset(effects.rippleMaterial,"Assets/Materials/V5/SentenceRipple.mat");
             BuildMenu(controller,board,room,effects);
             var events=Node("EventSystem",null,Vector3.zero);events.AddComponent<EventSystem>();events.AddComponent<InputSystemUIInputModule>().AssignDefaultActions();

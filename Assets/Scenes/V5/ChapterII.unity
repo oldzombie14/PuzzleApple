@@ -6769,7 +6769,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 17ea2e55e5114af6949d1408c5965b63, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PuzzleApple.V5.WorldDropRegion
-  allowInstantiation: 0
+  allowInstantiation: 1
   words:
   - light
   shapes: 000000000100000002000000

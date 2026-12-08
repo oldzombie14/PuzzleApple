@@ -20,6 +20,13 @@ namespace PuzzleApple.V5.Playground
         float restoredVolume;
         public bool Muted { get; private set; }
 
+        internal bool OwnsVoice(AudioSource source)
+        {
+            foreach (var voice in voices)
+                if (voice?.source == source) return true;
+            return false;
+        }
+
         void Awake()
         {
             restoredVolume = AudioListener.volume;

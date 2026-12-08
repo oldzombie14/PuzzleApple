@@ -217,8 +217,8 @@ namespace PuzzleApple.V5
             bool hasWord=editing && board.State.Groups.Any(g=>g.Words.Any(w=>w.Meaning=="mirror"));
             bool draft=editing && (board.State.RequirePeriod?board.State.Groups.Any(g=>!g.Spoken && g.Signal==CognitionSignal.MirrorCopy):board.PreviewMirrorCopy);
             bool moveDraft=editing && (board.State.RequirePeriod?board.State.Groups.Any(g=>!g.Spoken && g.Signal==CognitionSignal.MirrorMove):board.PreviewMirrorMove);
-            float dt=Time.unscaledDeltaTime;
-            float target=draft||moveDraft?.8f+.05f*Mathf.Cos(Time.unscaledTime*2*Mathf.PI/breathPeriod):
+            float dt=ObservationTime.DeltaTime;
+            float target=draft||moveDraft?.8f+.05f*Mathf.Cos((float)ObservationTime.Now*2*Mathf.PI/breathPeriod):
                 hasWord && !copy && !runtime.HasEffect(CognitionSignal.MirrorMove,space)?.5f:.12f;
             bool appearing=copy && !CopiesActive;
             if(appearing){rippleAge=0;if(preview>.8f)reveal=.55f;}

@@ -156,13 +156,20 @@ namespace PuzzleApple.V5
             }
             finally{preparedWorld.sun.enabled=false;SceneManager.SetActiveScene(previous);}
         }
+        Playground.AppliedFloorLight previewFloor;
         void LateUpdate()
         {
-            if(IsOutside && World && World.FloorTarget){
-                var mouse=UnityEngine.InputSystem.Mouse.current;
-                bool preview=mouse!=null && entry.board.DraggedWorldWord=="light" && Playground.PlayerLightUse.Remaining>0 &&
-                    !World.FloorTarget.Region && CanDropOutdoors(mouse.position.ReadValue()) && HitsGround(mouse.position.ReadValue());
-                World.FloorTarget.Preview(preview);
+            Playground.AppliedFloorLight next=null;
+            var mouse=UnityEngine.InputSystem.Mouse.current;
+            if(mouse!=null && entry.board.DraggedWorldWord=="light" && Playground.PlayerLightUse.Remaining>0 &&
+                CanDropAt(mouse.position.ReadValue()) && HitsGround(mouse.position.ReadValue())){
+                var floor=DropFloorTarget;
+                if(floor && !floor.Region)next=floor;
+            }
+            if(next!=previewFloor){
+                if(previewFloor)previewFloor.Preview(false);
+                if(next)next.Preview(true);
+                previewFloor=next;
             }
             if(!windowCamera||!window||InChapter||InLesson||IsOutside)return;
             var j=entry.journey;
@@ -526,7 +533,8 @@ namespace PuzzleApple.V5
                 panel.InputBlocked=oldBlocked;player.SetPanelOpen(false);player.SuppressInteractionThisFrame();crossingPortal=false;
             }
         }
-        public Playground.OpeningLightField DropField=>InLesson?Lesson.Field:InChapter && CurrentRoom==Vitruvian?Vitruvian.puzzle.field:IsOutside?World.field:null;
+        public Playground.OpeningLightField DropField=>InLesson?Lesson.Field:InChapter?CurrentRoom.Field:IsOutside?World.field:null;
+        Playground.AppliedFloorLight DropFloorTarget=>InLesson?Lesson.FloorTarget:InChapter?CurrentRoom.FloorTarget:IsOutside?World.FloorTarget:null;
         public ShapePicker Picker {get;private set;}
         public WorldDropRegion DropRegion{
             get{
@@ -539,29 +547,30 @@ namespace PuzzleApple.V5
                 return null;
             }
         }
-        bool CanDropOutdoors(Vector2 screen)
+        internal bool CanUseLightDrawer=>entry.LightUnderstood && !Transitioning && !entry.Busy && !entry.ConfirmingExit &&
+            (IsOutside || InLesson || InChapter) && !(IsOutside && entry.portableClosure && entry.portableClosure.Isolated) &&
+            DropRegion && DropRegion.Accepts("light") && DropField;
+        bool CanDropAt(Vector2 screen)
         {
             var panel=entry.board.Panel;
-            return IsOutside && World && World.Active && entry.LightUnderstood && !Transitioning && !entry.Busy && !entry.ConfirmingExit &&
-                !(entry.portableClosure && entry.portableClosure.Isolated) && DropRegion && DropRegion.Accepts("light") &&
-                panel.IsOpen && !panel.InputBlocked && screen.x>=0 && screen.x<=Screen.width && screen.y>=0 && screen.y<=Screen.height &&
+            return CanUseLightDrawer && panel.IsOpen && !panel.InputBlocked &&
+                screen.x>=0 && screen.x<=Screen.width && screen.y>=0 && screen.y<=Screen.height &&
                 !RectTransformUtility.RectangleContainsScreenPoint(panel.ContentRoot,screen);
         }
-        internal event System.Action OutdoorGroundLit, OutdoorShapePlacedOnGround;
+        internal event System.Action OutdoorGroundLit, OutdoorShapePlaced;
         internal bool HitsGround(Vector2 screen)
         {
             var ray=entry.player.view.GetComponent<Camera>().ScreenPointToRay(screen);
             return Physics.Raycast(ray,out var hit,entry.chamberLight.collectionDistance,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore) &&
-                hit.collider==World.ground;
+                hit.collider==DropField.ground;
         }
         public bool TryDropShape(InstanceShape shape,Vector2 screen)
         {
-            if(!CanDropOutdoors(screen))return false;
+            if(!CanDropAt(screen))return false;
             var camera=entry.player.view.GetComponent<Camera>();
-            // Test the original target before the new lamp can intercept this ray.
-            bool onGround=OutdoorShapePlacedOnGround!=null && HitsGround(screen);
-            if(World.TrySpawnInView(camera.ScreenPointToRay(screen),GeometryUtility.CalculateFrustumPlanes(camera),shape,DropRegion)){
-                if(onGround)OutdoorShapePlacedOnGround?.Invoke();
+            var field=DropField;
+            if(World.TryPlaceLamp(camera.ScreenPointToRay(screen),GeometryUtility.CalculateFrustumPlanes(camera),shape,DropRegion,field,field.ground)){
+                if(IsOutside)OutdoorShapePlaced?.Invoke();
                 return true;
             }
             ShowDropFailure(screen);return false;
@@ -573,36 +582,16 @@ namespace PuzzleApple.V5
         }
         public bool TryWorldDrop(Cognition.CognitionBoard board,string word,Vector2 screen)
         {
-            if(IsOutside){
-                if(board!=entry.board || word!="light" || !CanDropOutdoors(screen))return false;
-                if(HitsGround(screen) && World.FloorTarget.Apply(DropRegion)){
-                    OutdoorGroundLit?.Invoke();
-                    return true;
-                }
-                ShowDropFailure(screen);return false;
+            if(board!=entry.board || word!="light" || !board.State.Knows(word) || !CanDropAt(screen))return false;
+            if(InChapter && CurrentRoom.puzzle){
+                var ray=entry.player.view.GetComponent<Camera>().ScreenPointToRay(screen);
+                if(CurrentRoom.puzzle.DropOnBall(ray))return true;
             }
-            var region=DropRegion;
-            if(!region || !region.Accepts(word) || Transitioning||board!=entry.board||!board.Panel.IsOpen||board.Panel.InputBlocked||!board.State.Knows(word))return false;
-            if(screen.x<0||screen.y<0||screen.x>Screen.width||screen.y>Screen.height)return false;
-            if(RectTransformUtility.RectangleContainsScreenPoint(board.Panel.ContentRoot,screen))return false;
-            if(!Picker)Picker=entry.board.Panel.gameObject.AddComponent<ShapePicker>();
-            var camera=entry.player.view.GetComponent<Camera>();
-            var ray=camera.ScreenPointToRay(screen);var frustum=GeometryUtility.CalculateFrustumPlanes(camera);
-            if(InChapter && CurrentRoom==Vitruvian && word=="light" && Vitruvian.puzzle.DropOnBall(ray))return true;
-            if(word=="light" && !entry.LightUnderstood)return false;
-            Picker.Show(board.Panel,screen,region.shapes,shape=>{
-                if(DropRegion!=region || !region.Accepts(word))return;
-                if(InLesson){
-                    if(!World.TryPlaceLamp(ray,frustum,shape,region,Lesson.Field,Lesson.Ground))Picker.Failed(screen);
-                    return;
-                }
-                if(InChapter && CurrentRoom==Vitruvian){
-                    if(!World.TryPlaceLamp(ray,frustum,shape,region,Vitruvian.puzzle.field,Vitruvian.floor))Picker.Failed(screen);
-                    return;
-                }
-                Debug.Log("World drop: Chapter II placement is not implemented.");
-            });
-            return true;
+            if(HitsGround(screen) && DropFloorTarget.Apply(DropRegion)){
+                if(IsOutside)OutdoorGroundLit?.Invoke();
+                return true;
+            }
+            ShowDropFailure(screen);return false;
         }
         void OnDestroy()
         {

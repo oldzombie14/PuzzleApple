@@ -20,6 +20,13 @@ MonoBehaviour:
   defaultView: {fileID: 11400000, guid: 759536b79a344964aea907336a9c7854, type: 2}
   worldLevelView: {fileID: 11400000, guid: ebc1f98e06524d5bad60c346fb5a9d4f, type: 2}
   shots:
+  - subject: 6
+    spaces:
+    - {fileID: 11400000, guid: 6a682098b4d1482dba1135cfbdb46095, type: 2}
+    sentences: []
+    profile: {fileID: 11400000, guid: 864a38a4c43b431a8a0120c9dabab504, type: 2}
+    anchor: 3
+    offset: {x: 0, y: 0, z: 0}
   - subject: 2
     spaces:
     - {fileID: 11400000, guid: 9fae9056ba0dc9645bb2076f43364c96, type: 2}
@@ -50,6 +57,7 @@ MonoBehaviour:
     offset: {x: 0, y: 0, z: 0}
   - subject: 4
     spaces:
+    - {fileID: 11400000, guid: bbb708ef7c884c45af5768c9d8c34d13, type: 2}
     - {fileID: 11400000, guid: c52d942ea54638040aeec958198c29b7, type: 2}
     - {fileID: 11400000, guid: 9fae9056ba0dc9645bb2076f43364c96, type: 2}
     sentences:

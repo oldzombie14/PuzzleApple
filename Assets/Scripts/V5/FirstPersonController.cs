@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
 
 namespace PuzzleApple.V5
 {
@@ -71,6 +72,14 @@ namespace PuzzleApple.V5
             PanelOpen=open;closedFrame=open?-1:Time.frameCount;
             panelRotation=transform.rotation;idleTime=0;panelSway=swayAngle;panelPitch=idlePitch;
             LockCursor(!open&&!PointerUIActive);
+            if (open && Mouse.current is Mouse mouse)
+            {
+                var center = new Vector2(Screen.width / 2, Screen.height / 2);
+                if (Application.isFocused) mouse.WarpCursorPosition(center);
+                // The native warp reaches the Input System on its next update.
+                // Set this frame's position before UI raycasts and the pointer dot read it.
+                InputState.Change(mouse.position, center);
+            }
         }
         public void Teleport(Vector3 position,Quaternion rotation)
         {
@@ -103,7 +112,7 @@ namespace PuzzleApple.V5
             bool controls=!PanelOpen&&!PointerUIActive&&Cursor.lockState==CursorLockMode.Locked;
             if(controls&&mouse!=null)
             {
-                var delta=mouse.delta.ReadValue()*mouseSensitivity;
+                var delta=mouse.delta.ReadValue()*(mouseSensitivity*ObservationTime.Rate);
                 transform.Rotate(0,delta.x,0);pitch=Mathf.Clamp(pitch-delta.y,-89,89);
             }
             if(PanelOpen){idleTime+=Time.deltaTime;transform.rotation=panelRotation;}

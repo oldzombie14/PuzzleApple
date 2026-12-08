@@ -28,6 +28,7 @@ namespace PuzzleApple.V5
         public OpeningLightField Field { get; private set; }
         public WorldDropRegion Region { get; private set; }
         public Collider Ground { get; private set; }
+        public AppliedFloorLight FloorTarget { get; private set; }
         public bool InStarfield {
             get {
                 if(!entry)return false;
@@ -213,17 +214,9 @@ namespace PuzzleApple.V5
         {
             Region=gameObject.AddComponent<WorldDropRegion>();
             Region.allowInstantiation=true;
-            Field=Child(room,"Chamber lamps",Vector3.zero).gameObject.AddComponent<OpeningLightField>();
-            var master=Instantiate(LampPrefabs.Default.cube,Field.transform,false);
-            master.Place("Lamp appearance",Vector3.zero,1,entry.journey.lampMaterial);
-            master.surface.enabled=false;
-            master.glow.enabled=false;
-            master.GetComponent<Collider>().enabled=false;
-            source=master.gameObject.AddComponent<OpeningLight>();
-            Field.stateSource=source;
-            Field.ground=Ground;
-            Field.observer=entry.player.view;
-            Field.indoorStyle=entry.journey.LightStyle;
+            Field=OpeningLightField.CreateIndoor(room,Ground,entry);
+            source=Field.stateSource;
+            FloorTarget=Ground.gameObject.AddComponent<AppliedFloorLight>();
             Field.Spawn(transform.TransformPoint(new Vector3(HalfSize-1.1f,DoorHeight+.45f,DoorWidth*.5f+.45f)),.42f);
         }
         void BindEffects()

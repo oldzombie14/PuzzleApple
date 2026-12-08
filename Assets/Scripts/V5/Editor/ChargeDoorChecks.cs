@@ -50,7 +50,7 @@ namespace PuzzleApple.V5.Editor
         public static IEnumerator ReachRoomThree(WorldEntry e)
         {
             var j=e.journey;
-            yield return UnlockFirstPassage(e);
+            yield return UnlockLessonPath(e);
             if(!j.Door.GetComponentInChildren<ProgressLock>().Unlocked){
                 j.SetDoor(true);
                 yield return Wait(()=>j.DoorProgress==1,"unlock the rail approach");
@@ -92,6 +92,19 @@ namespace PuzzleApple.V5.Editor
             bool restoreOn=e.chamberLight.TargetOn;
             e.chamberLight.SetOn(false);yield return Wait(()=>gate.Unlocked,"unlock first-passage reveal before testing later rooms");
             if(restoreOn){e.chamberLight.SetOn(true);yield return Wait(()=>e.chamberLight.Brightness==1,"restore chamber lighting after progress setup");}
+        }
+        public static IEnumerator UnlockLessonPath(WorldEntry e)
+        {
+            yield return UnlockFirstPassage(e);
+            var j=e.journey;
+            j.DarkEntrance.SetOpen(true);
+            yield return Wait(()=>j.DarkEntrance.BoundaryProgress==1,"open dark room entrance");
+            if(!j.DarkExit.Revealed){
+                j.DarkRoom.SetOn(true);
+                yield return Wait(()=>j.DarkExit.Revealed,"reveal dark room exit");
+            }
+            j.DarkExit.SetOpen(true);
+            yield return Wait(()=>j.DarkExit.BoundaryProgress==1,"open moving star passage");
         }
         public static IEnumerator OpenEnding(WorldEntry e){
             e.OpenWorld(-1);yield return Wait(()=>e.room.Opened&&!e.Busy,"unfold");

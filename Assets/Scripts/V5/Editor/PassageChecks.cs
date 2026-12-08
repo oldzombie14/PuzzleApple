@@ -40,7 +40,7 @@ namespace PuzzleApple.V5.Editor
                     var stairSurface=h.Entrance.Find("Entrance stairs/Tread 1").GetComponent<Renderer>().sharedMaterial;
                     Check(stairSurface.GetFloat("_StairBlendLength")>j.doorwayFloorBlendLength &&
                         h.Entrance.GetComponentsInChildren<Light>(true).Length==0,"one continuous floor transition on wall "+wall);
-                    var path=j.Root.Find("White path");var floor=j.Root.Find("Move tutorial Floor");float thickness=Mathf.Min(original.lossyScale.x,original.lossyScale.z);
+                    var path=j.Root.Find("White path");var floor=j.Root.GetComponent<ChapterOneLayout>().darkShell.surfaces[0].transform;float thickness=Mathf.Min(original.lossyScale.x,original.lossyScale.z);
                     var lintel=j.Root.Find("Door wall").GetComponent<BoxCollider>();
                     var head=j.Tutorial.EntranceWall.GetComponents<BoxCollider>().OrderByDescending(c=>c.center.y).First();
                     float doorwayWidth=head.size.x*head.transform.localScale.x;

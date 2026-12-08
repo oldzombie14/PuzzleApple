@@ -87,11 +87,11 @@ namespace PuzzleApple.V5.Editor
             yield return ChargeDoorChecks.UnlockFirstPassage(e);
             At(e,root.TransformPoint(new Vector3(0,.1f,j.pathLength*.5f)),root.rotation);yield return null;
             j.doorDuration=8;
-            yield return Probe(e,"door move","white door",()=>Vector3.up*j.DoorProgress);
+            yield return Probe(e,"door move","white door",()=>Vector3.up*j.DarkEntrance.BoundaryProgress);
             var centre=new Vector3(0,5,j.pathLength*.5f);
             var star=j.Stars.GetComponentsInChildren<MeshRenderer>().OrderBy(r=>(r.transform.localPosition-centre).sqrMagnitude).First().transform;
             yield return Probe(e,"light move","corridor star",()=>star.position);
-            j.doorDuration=1;j.SetDoor(true);yield return Wait(()=>j.DoorProgress==1,"unlock the tutorial before testing its motion");
+            j.doorDuration=1;yield return ChargeDoorChecks.UnlockLessonPath(e);j.SetDoor(true);yield return Wait(()=>j.DoorProgress==1,"unlock the tutorial before testing its motion");
             At(e,j.Tutorial.Fill.transform.position,root.rotation);yield return null;
             j.Tutorial.SetOn(true);yield return Wait(()=>!j.Tutorial.Settling(true),"tutorial lamps lit");
             var small=root.Find("Move tutorial small sphere 1");

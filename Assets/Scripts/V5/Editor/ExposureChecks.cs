@@ -106,7 +106,7 @@ namespace PuzzleApple.V5.Editor
                 yield return View(e, e.chamberLight.transform.position + new Vector3(0, .08f, -5), e.chamberLight.transform.position, "chamber" + suffix);
                 yield return View(e, j.Root.TransformPoint(new Vector3(0, .08f, j.pathLength + 1)), e.chamberLight.transform.position, "corridor-back" + suffix);
                 yield return View(e, j.Root.TransformPoint(new Vector3(0, .08f, 2)), j.Tutorial.Sphere.position, "corridor-forward" + suffix);
-                yield return View(e, j.Root.TransformPoint(new Vector3(0, .08f, j.pathLength + 4)), j.Tutorial.Sphere.position, "sphere-room" + suffix);
+                yield return View(e, j.Root.TransformPoint(new Vector3(0, .08f, j.TutorialStart + 4)), j.Tutorial.Sphere.position, "sphere-room" + suffix);
                 yield return View(e, j.Root.TransformPoint(new Vector3(0, .08f, j.RoomStart + 3)), j.EndingDoor.Leaf.position + Vector3.up * 2, "far-room" + suffix);
                 yield return View(e, j.EndingDoor.StairLanding + j.Root.forward * 3, j.Ascent.Landing.position, "black-stairs" + suffix);
                 yield return View(e, j.Ascent.Landing.position + Vector3.up * .36f - j.Ascent.transform.forward * .75f, j.Ascent.Symbol.position, "white-stairs" + suffix);

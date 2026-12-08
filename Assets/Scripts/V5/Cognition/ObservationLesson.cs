@@ -10,6 +10,8 @@ namespace PuzzleApple.V5.Cognition
         public WordDefinition verb;
         public CognitionRule example;
         [Min(.1f)] public float holdDuration=2;
+        [Min(0),Tooltip("Hold time for an already acquired lesson. Zero uses Hold Duration.")]
+        public float knownHoldDuration;
         public string Sentence=>string.Join(" ",example.Words.Select(w=>w.Id));
     }
 }

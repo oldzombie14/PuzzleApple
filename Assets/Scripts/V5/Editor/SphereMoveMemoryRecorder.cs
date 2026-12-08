@@ -63,20 +63,21 @@ namespace PuzzleApple.V5.Editor
                 var state = entry.board.State;
                 state.TryAcquireSentence("record.sphere.world", "positive world");
                 yield return Until(() => entry.room.Opened && !entry.Busy);
+                yield return ChargeDoorChecks.UnlockLessonPath(entry);
                 state.TryAcquireSentence("record.sphere.door", "positive door");
                 var journey = entry.journey;
                 yield return Until(() => journey.DoorProgress >= 1);
                 entry.board.Panel.SetOpen(false);
                 var room = journey.Tutorial;
                 var player = entry.player;
-                player.Teleport(journey.Root.TransformPoint(new Vector3(0, .08f, journey.pathLength + .5f)), journey.Root.rotation);
+                player.Teleport(journey.Root.TransformPoint(new Vector3(0, .08f, journey.TutorialStart + .5f)), journey.Root.rotation);
                 yield return Until(() => journey.InTutorial);
                 yield return new WaitForSecondsRealtime(.5f);
 
                 float height = journey.Root.Find("Move tutorial Ceiling").localPosition.y - .15f;
                 // Look across the left side of the room. The exit and its blocking sphere
                 // sit behind the right edge of this portrait view.
-                var focus = new Vector3(-room.HalfWidth * .65f, height * .5f, journey.pathLength + room.HalfWidth);
+                var focus = new Vector3(-room.HalfWidth * .65f, height * .5f, journey.TutorialStart + room.HalfWidth);
                 float halfHeight = Mathf.Min(height * .39f, room.HalfWidth * .6f);
                 float halfWidth = halfHeight * Width / Height;
                 const float fieldOfView = 42;

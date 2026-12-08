@@ -158,7 +158,7 @@ namespace PuzzleApple.V5
                 ring.transform.rotation=Quaternion.LookRotation(Symbol.position-p.view.position,p.view.up);
             }
 
-            for(float t=0;t<2.8f;t+=Time.unscaledDeltaTime){
+            for(float t=0;t<2.8f;t+=ObservationTime.DeltaTime){
                 float k=Mathf.SmoothStep(0,1,t/2.8f);
                 for(int i=0;i<symbolRipples.Length;i++){
                     float u=(t-.24f*i)/1.35f;
@@ -171,7 +171,7 @@ namespace PuzzleApple.V5
                 // Retain the stair gain through ignition; only the white flash adds exposure.
                 volume.weight=0;daylight.weight=1;
                 mark.SetColor("_Face",Color.white*(1+5*k));mark.SetColor("_Edge",Color.Lerp(Color.black,Color.white,k));
-                Symbol.rotation=Quaternion.Slerp(Symbol.rotation,facing,Time.unscaledDeltaTime*3);
+                Symbol.rotation=Quaternion.Slerp(Symbol.rotation,facing,ObservationTime.DeltaTime*3);
                 yield return null;
             }
             if(flashClip)voice.PlayOneShot(flashClip);

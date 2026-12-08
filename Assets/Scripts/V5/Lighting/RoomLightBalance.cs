@@ -35,11 +35,11 @@ namespace PuzzleApple.V5
         static readonly List<RoomLightBalance> rooms=new List<RoomLightBalance>();
         static Light[] lights=System.Array.Empty<Light>();
         static int lightsFrame=-1, publishFrame=-1;
-        const int MaxRooms=4;
+        const int MaxRooms=5;
         const float SurfaceMargin=.25f;
         static readonly Vector4[] fillMin=new Vector4[MaxRooms], fillMax=new Vector4[MaxRooms], fillColour=new Vector4[MaxRooms];
-        static readonly int FillMinId=Shader.PropertyToID("_RoomFillMin"), FillMaxId=Shader.PropertyToID("_RoomFillMax"),
-            FillColourId=Shader.PropertyToID("_RoomFillColor"), FillCountId=Shader.PropertyToID("_RoomFillCount");
+        static readonly int FillMinId=Shader.PropertyToID("_IndoorFillBoundsMin"), FillMaxId=Shader.PropertyToID("_IndoorFillBoundsMax"),
+            FillColourId=Shader.PropertyToID("_IndoorFillColors"), FillCountId=Shader.PropertyToID("_RoomFillCount");
 
         public static RoomLightBalance Create(Transform parent,string name,Vector3 centre,Vector3 size,RoomLightStyle style)
         {

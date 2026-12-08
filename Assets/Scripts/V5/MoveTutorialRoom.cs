@@ -55,10 +55,15 @@ namespace PuzzleApple.V5
         }
 
         PassageJourney journey;
+        PassageJourney.LightSpace space;
+        HandledDoor entranceDoor;
+        bool IsTeachingRoom => space == PassageJourney.LightSpace.SphereRoom;
+        float EntranceZ => EntranceWall.transform.localPosition.z;
         readonly List<Renderer> shell = new List<Renderer>();
         MaterialPropertyBlock properties;
         OuterRoomEdges edges;
         Lamp sphere;
+        bool sphereMovedLastStep;
         readonly List<Lamp> lamps = new List<Lamp>();
         float height, roomLevel;
         bool targetOn, fading;
@@ -74,7 +79,15 @@ namespace PuzzleApple.V5
         public bool ExitClearedOnce => journey && journey.entry.Progress.Has(ProgressEvent.TutorialExitCleared);
         internal void DescribeTargets(CognitionState.Group group, SentenceTargets targets)
         {
-            if (!isActiveAndEnabled || ExitClearedOnce) return;
+            if (!isActiveAndEnabled) return;
+            if (!IsTeachingRoom)
+            {
+                // This room has one lamp. The output filter has already checked the requested change.
+                if (group.Intent.Action != SentenceAction.Freeze || sphereMovedLastStep)
+                    targets.Include(sphere.body.subject, Sphere.gameObject);
+                return;
+            }
+            if (ExitClearedOnce) return;
             bool brightening = LightStateEffect.Commands(group, true) && sphere.level < 1;
             bool drifting = group.Intent?.Motion == SentenceMotion.Light && sphere.Lit;
             if (brightening || drifting) targets.Include(sphere.body.subject, Sphere.gameObject);
@@ -82,7 +95,7 @@ namespace PuzzleApple.V5
 
         void ObserveExit()
         {
-            if (sphere != null && !ExitClearedOnce && !ExitBlocked)
+            if (IsTeachingRoom && sphere != null && !ExitClearedOnce && !ExitBlocked)
                 journey.entry.Progress.Record(ProgressEvent.TutorialExitCleared);
         }
 
@@ -112,27 +125,43 @@ namespace PuzzleApple.V5
         public void RegisterSentenceSubjects(SentenceEntityRegistry registry, SentenceStateOutput output)
         {
             foreach (var lamp in lamps)
-                SentenceSceneBindings.BindLightSubject(registry, lamp.surface, () => PassageJourney.LightSpace.SphereRoom, () => lamp.level, output);
+                SentenceSceneBindings.BindLightSubject(registry, lamp.surface, () => space, () => lamp.level, output);
         }
 
-        internal void Bind(PassageJourney owner,ChapterOneLayout layout,Color lampEmission)
+        internal void Bind(PassageJourney owner,ChapterOneLayout layout,Color lampEmission,bool darkRoom=false)
         {
             journey=owner;
             properties=new MaterialPropertyBlock();
-            edges=layout.tutorialShell;
+            space=darkRoom ? PassageJourney.LightSpace.DarkRoom : PassageJourney.LightSpace.SphereRoom;
+            entranceDoor=darkRoom ? layout.darkEntrance : layout.whiteDoor;
+            edges=darkRoom ? layout.darkShell : layout.tutorialShell;
             shell.AddRange(edges.surfaces);
-            EntranceWall=layout.tutorialEntrance;
-            ExitZ=layout.tutorialExit.transform.localPosition.z;
+            EntranceWall=darkRoom ? layout.darkEntranceWall : layout.tutorialEntrance;
+            ExitZ=(darkRoom ? layout.darkExitWall : layout.tutorialExit).transform.localPosition.z;
             HalfWidth=shell[0].transform.localScale.x*.5f;
             height=EntranceWall.transform.localScale.y;
-            Fill=layout.sphereFill;
+            Fill=darkRoom ? layout.darkFill : layout.sphereFill;
             emission=lampEmission*journey.emissionStrength;
             baseColor=Color.white;
-            sphere=BindSphere(layout.exitSphere,false);
+            sphere=BindSphere(darkRoom ? layout.centerSphere : layout.exitSphere,false);
+            if (darkRoom){
+                foreach(var wall in shell)ExcludeCorridorFog(wall);
+                ExcludeCorridorFog(layout.hiddenExitWall.GetComponent<Renderer>());
+                return;
+            }
+            if(journey.entry.chamberLight.observer)
+                journey.entry.chamberLight.observer.BindWallMark(layout.tutorialExit,layout.exitSphere.surface);
             var heading=sphere.direction;
             sphere.direction=new Vector3(heading.x,Mathf.Abs(heading.y),-Mathf.Max(.35f,Mathf.Abs(heading.z))).normalized;
             foreach(var body in layout.SmallSpheres)BindSphere(body,true);
             ObserveExit();
+        }
+
+        void ExcludeCorridorFog(Renderer wall)
+        {
+            wall.GetPropertyBlock(properties);
+            properties.SetFloat("_FogFreeInterior",1);
+            wall.SetPropertyBlock(properties);
         }
 
         Lamp BindSphere(LampBody body,bool startsLit)
@@ -166,13 +195,13 @@ namespace PuzzleApple.V5
         const float DoorTolerance = .01f;
         Vector3 DoorTarget(Vector3 ext)
         {
-            var door = journey.Door;
+            var door = entranceDoor.Leaf;
             // Approach the actual leaf from the room side for either swing direction.
-            var probe = new Vector3(0, ext.y + .03f, journey.pathLength + journey.PathWidth);
-            var nearest = Physics.ClosestPoint(journey.Root.TransformPoint(probe), journey.WhiteDoorCollider,
+            var probe = new Vector3(0, ext.y + .03f, EntranceZ + journey.PathWidth);
+            var nearest = Physics.ClosestPoint(journey.Root.TransformPoint(probe), door.GetComponent<BoxCollider>(),
                 door.position, door.rotation);
             var target = journey.Root.InverseTransformPoint(nearest);
-            target.z = Mathf.Max(journey.pathLength+EntranceWall.transform.localScale.z*.5f, target.z) + ext.z + .03f;
+            target.z = Mathf.Max(EntranceZ+EntranceWall.transform.localScale.z*.5f, target.z) + ext.z + .03f;
             target.y = probe.y;
             return target;
         }
@@ -231,8 +260,9 @@ namespace PuzzleApple.V5
 
         void Render(Lamp lamp)
         {
+            if (!IsTeachingRoom && lamp.level >= 1) journey.RevealDarkExit();
             float level = Mathf.SmoothStep(0,1,lamp.level);
-            float boost = journey.entry.sentenceRuntime ? journey.entry.sentenceRuntime.LampBoost(PassageJourney.LightSpace.SphereRoom) : 1;
+            float boost = journey.entry.sentenceRuntime ? journey.entry.sentenceRuntime.LampBoost(space) : 1;
             properties.Clear();
             properties.SetColor("_BaseColor",Color.Lerp(new Color(.12f,.12f,.12f),baseColor,level));
             properties.SetColor("_EmissionColor",emission*(level*boost));
@@ -244,7 +274,7 @@ namespace PuzzleApple.V5
         {
             float finishFraction=LightOutput?.FinishFraction??0;
             if (fading) roomLevel = RoomLighting.AdvanceLevel(roomLevel, targetOn ? 1 : 0,
-                Time.unscaledDeltaTime / Mathf.Max(.01f, journey.lightFadeDuration),finishFraction);
+                ObservationTime.DeltaTime / Mathf.Max(.01f, journey.lightFadeDuration),finishFraction);
             foreach(var lamp in lamps) UpdateLamp(lamp,finishFraction);
             if (fading && !WouldChange(targetOn)) fading = false;
         }
@@ -255,7 +285,7 @@ namespace PuzzleApple.V5
             {
                 bool wasLit=lamp.Lit;
                 lamp.level = RoomLighting.AdvanceLevel(lamp.level, targetOn ? 1 : 0,
-                    Time.unscaledDeltaTime / Mathf.Max(.01f, journey.lightFadeDuration),finishFraction);
+                    ObservationTime.DeltaTime / Mathf.Max(.01f, journey.lightFadeDuration),finishFraction);
                 if (!wasLit && lamp.Lit && lamp!=sphere) MotionOutput?.RememberRelitLamp(lamp.slot,lamps.Count);
             }
             Render(lamp);
@@ -263,6 +293,7 @@ namespace PuzzleApple.V5
 
         bool Moving(Lamp lamp)
         {
+            if (!IsTeachingRoom) return lamp.Lit && MotionOutput?.HasMotion(SentenceMotion.Light)==true;
             if (lamp.parked && !(MotionOutput?.HasMotion(SentenceMotion.Light)==true))return false;
             if (lamp != sphere) return journey.DemonstrationLampMoving(MotionOutput,lamp.Lit,lamp.slot,PassageJourney.LightSpace.SphereRoom);
             return lamp.Lit && journey.DemonstrationLampMoving(MotionOutput,true,-1,PassageJourney.LightSpace.SphereRoom);
@@ -278,16 +309,18 @@ namespace PuzzleApple.V5
                 (MotionOutput?.HasMotion(SentenceMotion.LightToDoor)==true)?SentenceMotion.LightToDoor:
                 (MotionOutput?.HasMotion(SentenceMotion.LightToLight)==true)?SentenceMotion.LightToLight:default;
             bool drift = MotionOutput?.HasMotion(SentenceMotion.Light) == true;
+            var previousSpherePosition = Sphere.position;
             foreach (var lamp in lamps)
             {
-                if (lamp.lastMotion == SentenceMotion.LightToDoor && lastDoorProgress != journey.DoorProgress)
+                if (lamp.lastMotion == SentenceMotion.LightToDoor && lastDoorProgress != entranceDoor.BoundaryProgress)
                 {
                     lamp.bestDoorDistance = float.PositiveInfinity;
                     lamp.blockedTime = 0;
                 }
                 Step(lamp, motion, drift);
             }
-            lastDoorProgress = journey.DoorProgress;
+            sphereMovedLastStep = Sphere.position != previousSpherePosition;
+            lastDoorProgress = entranceDoor.BoundaryProgress;
         }
 
         void Impact(Lamp lamp, Vector3 point, Vector3 normal)
@@ -300,7 +333,7 @@ namespace PuzzleApple.V5
         {
             var t=lamp.surface.transform;
             Vector3 p=t.localPosition, ext=t.localScale*.5f;
-            Vector3 lo=new Vector3(-HalfWidth,0,journey.pathLength+EntranceWall.transform.localScale.z*.5f)+ext;
+            Vector3 lo=new Vector3(-HalfWidth,0,EntranceZ+EntranceWall.transform.localScale.z*.5f)+ext;
             Vector3 hi=new Vector3(HalfWidth,height,ExitZ-PassageJourney.RoomWallThickness*.5f)-ext;
             float step=lamp.body.driftSpeed*Time.fixedDeltaTime;
             if(lamp.lastMotion!=motion){
@@ -352,7 +385,7 @@ namespace PuzzleApple.V5
                 if (drifting && normal.sqrMagnitude>0 && Vector3.Dot(lamp.direction,normal)<0)
                 {
                     LampBody.Bounce(ref lamp.direction,normal);
-                    if (obstacle && (shell.Contains(obstacle.GetComponent<Renderer>()) || obstacle.transform==journey.Door))
+                    if (obstacle && (shell.Contains(obstacle.GetComponent<Renderer>()) || obstacle.transform==entranceDoor.Leaf))
                         Impact(lamp,obstacle.ClosestPoint(t.position),worldNormal);
                 }
                 if(!drifting)lamp.blockedTime+=Time.fixedDeltaTime;

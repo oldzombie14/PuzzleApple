@@ -1,7 +1,7 @@
 {
   "format": "puzzleapple-v5-implementation",
   "schemaVersion": 1,
-  "capturedAt": "2026-12-01T23:56:37.9228344Z",
+  "capturedAt": "2026-12-04T04:17:59.4942671Z",
   "unityVersion": "6000.3.9f1",
   "words": [
     {
@@ -919,6 +919,11 @@
       "path": "Assets/GameData/V5/Spaces/ChapterLesson.asset"
     },
     {
+      "key": "6a682098b4d1482dba1135cfbdb46095",
+      "name": "DarkRoom",
+      "path": "Assets/GameData/V5/Spaces/DarkRoom.asset"
+    },
+    {
       "key": "50e947a7c03295e4ebe6f0c1b2474261",
       "name": "FarRoom",
       "path": "Assets/GameData/V5/Spaces/FarRoom.asset"
@@ -937,6 +942,11 @@
       "key": "450dd89cf36027f42909753a0047e426",
       "name": "Garden",
       "path": "Assets/GameData/V5/Spaces/Garden.asset"
+    },
+    {
+      "key": "bbb708ef7c884c45af5768c9d8c34d13",
+      "name": "LessonPath",
+      "path": "Assets/GameData/V5/Spaces/LessonPath.asset"
     },
     {
       "key": "ff7a646cc07c44b42b97929b7d48d604",
@@ -5007,295 +5017,303 @@
   "sources": [
     {
       "path": "Assets/GameData/V5/Capabilities/Door.asset",
-      "sha256": "d45a3c05282b864454766df339c4fe2e10d828e7d864a3ce12d78e3d84777a32"
+      "sha256": "63e9478e72e22f0cd603a94cd7bf9a98ff788b4b2d48ca1d49ac6b45f60d9ca9"
     },
     {
       "path": "Assets/GameData/V5/Capabilities/Emission.asset",
-      "sha256": "07217b154f076981ec51e161fdb20ed0749c2b21373ee4fbc08147273b02a792"
+      "sha256": "97bc8b969592984fcab0e1e23c4b7fd08a4275d0b32b46f9956ad9e6edabbd32"
     },
     {
       "path": "Assets/GameData/V5/Capabilities/Floor.asset",
-      "sha256": "22e212ed43496a1c5654368d2bd7545b58a1f0ea898930d3349230338209e14f"
+      "sha256": "90ea0cc899e4f5d6bcdd8beb709bc9121e28cf72458b38c5e637dddca4c2675e"
     },
     {
       "path": "Assets/GameData/V5/Capabilities/Hinge.asset",
-      "sha256": "b7bc968c7b9a77d3598c6888d0d925282b671cd141adcab028be1b671bb95419"
+      "sha256": "907e43a5c9cebc800ad7c76db972b0b82ce3dc39f1b404ba0a01c879e559fae3"
     },
     {
       "path": "Assets/GameData/V5/Capabilities/Lift.asset",
-      "sha256": "175f373fb7054c907de71aa2ef92934fa320c7a849ad07a8cd003f480d5c0cba"
+      "sha256": "f104b1e82c1bfba07f25954804d8ce21749962f4e6eee8e66bf631cfc9b4d5c7"
     },
     {
       "path": "Assets/GameData/V5/Capabilities/Light.asset",
-      "sha256": "e29626305b17159089589d7e77fc357a0709bcd78761d8af1d27500581ae02b7"
+      "sha256": "3742561d013bfcf9b8f5afc25f24bce4463f8c0a0ffd49708157eb675e32fda5"
     },
     {
       "path": "Assets/GameData/V5/Capabilities/Mirror.asset",
-      "sha256": "b0f9e8cb4dc173db2d3246c192ccb98ea73c5739cb9351258bed2457be3fe8dc"
+      "sha256": "e28e9476fd38330bee1bcec1d57e4981348bb8afe26feb54dfc1ce2c863c34d6"
     },
     {
       "path": "Assets/GameData/V5/Capabilities/Motion.asset",
-      "sha256": "3cdbbeb50163fbead850c6dbb98a895bf9bb6382294effba0d9a07af381a9d1e"
+      "sha256": "5b1f3169c82b7d7870f1dc460f3fcaaeb2b59232030c332f8ddac21e3f1f8911"
     },
     {
       "path": "Assets/GameData/V5/Capabilities/Position.asset",
-      "sha256": "0b6bf881b401c54abe983f3e4e3001f32a66b06d0bb9d0b1d497d7e34cf29c72"
+      "sha256": "ddb053a7379334bb14f3d578260caac1c385a93a69ffa64a809f5d25b2045bdf"
     },
     {
       "path": "Assets/GameData/V5/Capabilities/PotentialLight.asset",
-      "sha256": "2fa2ed97781d82a3a072ef7e94d3b9d6c11a7702f403a833f9296bf42ec64445"
+      "sha256": "b5a3d10b06e4abf7fbf68f8116cf95422756ddeb6ccbe8e0378b4fe883c2e969"
     },
     {
       "path": "Assets/GameData/V5/Capabilities/World.asset",
-      "sha256": "17e2319f0ffa6cc242abfb536159a54decff3ac1d64c8bbbc034a945a9f55fde"
+      "sha256": "742ba519d2ef927f1642f8800394fc96c40ed2f59f9bcb46e71b9b8f02f6f090"
     },
     {
       "path": "Assets/GameData/V5/Opening/CorridorStarGlow.asset",
-      "sha256": "864e3cbb55acdbc78b3bd46a1ac641dfe82fc86ba3f738d8ddece1fff4d3b5d0"
+      "sha256": "a01d8147b1b259b4ce8c284546d7830200a2a64dac7d0299a65de4c4e4f29ba8"
     },
     {
       "path": "Assets/GameData/V5/Opening/MoveMemory.asset",
-      "sha256": "fd50cde01845accbd610d0173a5711f357a9fabf594ea003204820387c1448b2"
+      "sha256": "52f3c64291957f2d4e6f097fd3202997f587a75e068fed0c18caa8e06e3c2fa9"
     },
     {
       "path": "Assets/GameData/V5/Opening/ObserveLightMove.asset",
-      "sha256": "1b8a4e50a7257dff5a5012b78cdd71d3ba642fd8d49bfd6b2fe7984c07e6e20a"
+      "sha256": "2470c08e624963206eba6f9f05f271e2e1b9e82055a612a43d04b81e36de634e"
     },
     {
       "path": "Assets/GameData/V5/Opening/OpeningCatalog.asset",
-      "sha256": "ed5faeab0e12ec1b13296b7c762aa823777c8a81daa18ab25a453917eba65e90"
+      "sha256": "38262d52f8ececb2b880737c945a0c4dedc6ed93d6202f00a1c390d8be5f8070"
     },
     {
       "path": "Assets/GameData/V5/Opening/Rules/DoorFloorMove.asset",
-      "sha256": "b1f34e618964769c457657420bca564f4382180d26e6fc907b7055588730c61a"
+      "sha256": "9f12c897ab3d3e95adade27c01f50b64458c5363da85ca1a0f0246bee333958b"
     },
     {
       "path": "Assets/GameData/V5/Opening/Rules/DoorLightMove.asset",
-      "sha256": "7face405bdd8f2d9f4548436cf0b86cf8b6d421d2e0d0cc535797cbc061fb3cb"
+      "sha256": "f48ef3a67deb96eebbc427fcd0bdfd0cab90a1c0eddc7ff02103051f1b9564c0"
     },
     {
       "path": "Assets/GameData/V5/Opening/Rules/DoorMove.asset",
-      "sha256": "71f306e45066a29067c9a64abde273ce56f102426570b77b2f452bd9079530b1"
+      "sha256": "26f1738cd8b0894735fe11162d2dc4678fe0415aa5688ee9fca566d09ad36cae"
     },
     {
       "path": "Assets/GameData/V5/Opening/Rules/DoorOff.asset",
-      "sha256": "dbc51a6ea99c77e07c23312d8873d4b1240b921fd2e3f5cd9997a846c71105ab"
+      "sha256": "9800f5535463d0d46a994cccd8f4da997cbd02bd57db1abc512187ca6c45a1d2"
     },
     {
       "path": "Assets/GameData/V5/Opening/Rules/DoorOn.asset",
-      "sha256": "de7e6105579b58cc63a87cd28b3ea3330041f87437114e56501275d8e826a744"
+      "sha256": "11b6d8be1310c88431209d4049b4358e8b539f61aebffb0aac69ff2b2e317478"
     },
     {
       "path": "Assets/GameData/V5/Opening/Rules/FloorDoorMove.asset",
-      "sha256": "d80bb965cd89d36534975b2350f64e405c43c3d9e2c003ee8f4bc0c31c4fee51"
+      "sha256": "aa83dd70c48d52b8c0cba95f6f6aff7ac00e39cdc1031c182f4fa3f84358aec5"
     },
     {
       "path": "Assets/GameData/V5/Opening/Rules/FloorLightMove.asset",
-      "sha256": "5ab108b66a614512b4f0b1e3b16c9ed81549acf0ef19e30b2ac379c2dd2e02fd"
+      "sha256": "e6d22f80ea9747dfab85eb8f046090d89f892b3b11fcf93b36202ab053c3df8e"
     },
     {
       "path": "Assets/GameData/V5/Opening/Rules/FloorMirrorLight.asset",
-      "sha256": "c357eeb617f1c99b1a4b5c6179a85d353dcfc92b21295e1479bac79d308fd533"
+      "sha256": "6ce54aef99ee460412cc62dcde29a4aed5e6e26c1be97d59f84d490e074dc9ec"
     },
     {
       "path": "Assets/GameData/V5/Opening/Rules/FloorMove.asset",
-      "sha256": "7e3e58f1c69dc9f94b5e8a2d971930c7fa2389ca672beffbc2a0d7f22d9094fe"
+      "sha256": "35ee138e7f49cb6cc4e8531a6bf980d7e6e101d571314d4f4c28ab85b68ad56f"
     },
     {
       "path": "Assets/GameData/V5/Opening/Rules/IlluminateDoor.asset",
-      "sha256": "cb6e03e7749c55bf793ca00ce60e9e5a2be8e7c50d4793a8b8accdd92d9178e4"
+      "sha256": "e2ccf2a34c9ffee84119275ad12ff243b2f8c61b9032083e264ff637e9e303e2"
     },
     {
       "path": "Assets/GameData/V5/Opening/Rules/IlluminateFloor.asset",
-      "sha256": "e9037334cc691e2599cabaddeb42e03e9f3aaa33657f728aef78161410926454"
+      "sha256": "5c2f93b863749e266f4317f2b1fa5c9188a2c671addee7bd3e17272068897c2f"
     },
     {
       "path": "Assets/GameData/V5/Opening/Rules/IlluminateLight.asset",
-      "sha256": "bd77f528466a591494755bdb4554dba30940adba9fa6b0f7dcf63435ec137809"
+      "sha256": "981bf9438f989fcdd4f5aba82e6bfd9073ed2d1976fd4f23d42af2b6db50ee50"
     },
     {
       "path": "Assets/GameData/V5/Opening/Rules/IlluminateMirror.asset",
-      "sha256": "da5421d2738e6d5313b50d3ae9a22abbe589e82e5463f6cd5500aa65f36211d4"
+      "sha256": "5acfd5601c53859af64d840234976b4a1f13305736394f04370cddbaf1a68710"
     },
     {
       "path": "Assets/GameData/V5/Opening/Rules/IlluminateWorld.asset",
-      "sha256": "ad96b55b5d22032d15fa6a4221a74f285087b076b87d86e5a8adade162da94d2"
+      "sha256": "5aedf1f2dba067afac7533e8bb229c5935242bf71a4a1991f52f62b1a05a5d0f"
     },
     {
       "path": "Assets/GameData/V5/Opening/Rules/LightDoorMove.asset",
-      "sha256": "6c09e8bc124d57f031b268da90b12e656526c33f439aa6ba945029b7985b5315"
+      "sha256": "338499e9faaa6cadd020bdf49433c8405bb86c08091e42e1a820991026f1f525"
     },
     {
       "path": "Assets/GameData/V5/Opening/Rules/LightFloorMove.asset",
-      "sha256": "bd37d7e6a5fd716117ab0790289df14a57a9f0c54e6af5c51d62076122eaf970"
+      "sha256": "dc2394a70ae90ed7f29df96f5dfbac4ea0c179a0774da34f5c6fc613edba7885"
     },
     {
       "path": "Assets/GameData/V5/Opening/Rules/LightLightMove.asset",
-      "sha256": "99737250db2a12f45cf3bedc48b85288d0501d67d4d6ca36e5104de6a283e44f"
+      "sha256": "0ac7d58548eeeef5f9cd904d5587b15f2b661a061ee08e41265a37e27952505f"
     },
     {
       "path": "Assets/GameData/V5/Opening/Rules/LightMove.asset",
-      "sha256": "ab88f324a99858ca95ee0f173983500e5b18daa3c83f3ddf562999e2fc5a6c41"
+      "sha256": "a8b399b355b2d0a062b483586dbe704cad44be834a794683a305dbecfc5841fb"
     },
     {
       "path": "Assets/GameData/V5/Opening/Rules/LightOff.asset",
-      "sha256": "2628253b2b486dd6f559ddc3e2ee3926a7be75c111b184d6dc6d1294069a6485"
+      "sha256": "b79dba284cfc49afb73d1bb00721a04c72e3a5b3e859dd443c579f6e8cba6e99"
     },
     {
       "path": "Assets/GameData/V5/Opening/Rules/LightOn.asset",
-      "sha256": "c69a8fdd9a9d60395b0a61a4f2d9556be001660a45870f98c106feb9bdb7eac6"
+      "sha256": "55ca430562bdecaac31685aacdb6b280083c942be869f10cf0e6b2ff6705f229"
     },
     {
       "path": "Assets/GameData/V5/Opening/Rules/MirrorLight.asset",
-      "sha256": "717f3861a1cab5959961a99063c2ff9a15fbabc6ad084c6e4bc74882f28f6254"
+      "sha256": "5b206d3a10da20471c886cdb41f8070fb3eb35e97a1af27df3bcb69c8e3e147e"
     },
     {
       "path": "Assets/GameData/V5/Opening/Rules/MirrorMirror.asset",
-      "sha256": "ce63ff777af97de642f892763cb1f7dfadfa30adfa1f102b6d47778d74c28fb6"
+      "sha256": "48e7eb697f69588655b2816d21019e6b0faf3c83ea96a0a22abaa22ff023c366"
     },
     {
       "path": "Assets/GameData/V5/Opening/Rules/MirrorMove.asset",
-      "sha256": "d0319455c59e9d5f7d61ed32ff6f93554a8ae11f2e9ff557e18853abbec11752"
+      "sha256": "1f8a8bf693c9d8ce1f7cbf949857daf5ae65590d480f917cedbb66d2673cfa85"
     },
     {
       "path": "Assets/GameData/V5/Opening/Rules/MoveOn.asset",
-      "sha256": "0b901c9d8779485af4dab39358013f9d38491fa94cebdc91cd21eeebf333781e"
+      "sha256": "4ff6625713ace6ebb21a30928a172398ac2c8c229aab16c14eff3b29f15e7ecb"
     },
     {
       "path": "Assets/GameData/V5/Opening/Rules/NoMove.asset",
-      "sha256": "be7241707cf6b68e939e120772489ea8630b7d125c7093092258abe037726803"
+      "sha256": "f22e64112e665e094150c4f579a0b5b0804ee92f7af8d8ada060fa36787dbc7a"
     },
     {
       "path": "Assets/GameData/V5/Opening/Rules/WorldOff.asset",
-      "sha256": "24fd9a8c0845ca1005d02b7ebec1f5a12ce8971337ce23b3c1a50fef2cc8176d"
+      "sha256": "7c29b2fa5d5eff0c1ee5bdc4e39a9b89d83185145d7cda0df4e1a419d494804c"
     },
     {
       "path": "Assets/GameData/V5/Opening/Rules/WorldOn.asset",
-      "sha256": "4c9b2ceef4f38936f8fe054522f0570b36a0fb1465217c606ecd03f5423ce4e8"
+      "sha256": "a86f0b24d220be2dbc6d83fa1846a7aaf5f8e8df5e607044693594d5d784d1dd"
     },
     {
       "path": "Assets/GameData/V5/Opening/SentenceGrammar.asset",
-      "sha256": "109f4664e55033eb389eb256071663acd473c014ddaee6ed0453ba087fec8b19"
+      "sha256": "d56554f89394e035a33fdd98b3a815eccbae2a8232ff8f37d4d0bd86c1e0e611"
     },
     {
       "path": "Assets/GameData/V5/Opening/SphereMoveMemory.asset",
-      "sha256": "e7f7ab183b681a55e2a7a53d959ae75a1a58704e5fdf757a9db6a6fe39a0bf0d"
+      "sha256": "91f0c0b0e4308e207aede72ee86dc45051fbebb5585c5c34b247acc89247196f"
     },
     {
       "path": "Assets/GameData/V5/Opening/Words/door.asset",
-      "sha256": "f8c6863cdb6172d13279d890992a2b30209610e7c27f4e9fd17cb98c32ff1f65"
+      "sha256": "366edc2716c8915e3b98bb3cafd1f1346d776328c75ce015a218de151a0980ac"
     },
     {
       "path": "Assets/GameData/V5/Opening/Words/floor.asset",
-      "sha256": "7fdb851315ff8c129bbc93d66191b40b51e9f5088ed3e3ae28f611a2a38d3ae3"
+      "sha256": "5a94ae3675b195cf0f6b7d763f2e9b2b0c28e3c60dac4425e54cc8ebe1ce50f9"
     },
     {
       "path": "Assets/GameData/V5/Opening/Words/light.asset",
-      "sha256": "756e23c2df841ec2e3d81cf245f475c09ace14a6e627b5bfb5a7518b17ad17f5"
+      "sha256": "7ff3b71bf452278a82b9179f4f0aae68451b66eec2883d082963e4013714cff1"
     },
     {
       "path": "Assets/GameData/V5/Opening/Words/mirror.asset",
-      "sha256": "33c88e6653c73f2f4025a6ce30e6b113980405a95ae7d3471338929aee505678"
+      "sha256": "e2123513a9f6cc187f5f3c6149814000b22350d815c681f687cbc0c5aaecf033"
     },
     {
       "path": "Assets/GameData/V5/Opening/Words/move.asset",
-      "sha256": "a7ca530c214328fe10134fdc5f0663d875c0262d5870e3c6bc2735a4fa18cbfa"
+      "sha256": "3243080078930599fdf1ebfc33d00a64d2c6c729d38a9847ed1daa2463c54575"
     },
     {
       "path": "Assets/GameData/V5/Opening/Words/negative.asset",
-      "sha256": "d2f444a8bc957e71e17fc1229e38e4900a2375148a7155b8d637f8ba9d81222d"
+      "sha256": "a311d6d56f5dddd97302f14f64f5230f43eb51a6e21cae88080c887f2f1fc451"
     },
     {
       "path": "Assets/GameData/V5/Opening/Words/positive.asset",
-      "sha256": "156ecc8a1e597cd6236e468ce26d33acd7918625fd92fabd7a2b001a22d9d307"
+      "sha256": "28cb18ff8e9beb935bdcba9a4953e45038e51fa5d152bb678cd41382f3a423bf"
     },
     {
       "path": "Assets/GameData/V5/Opening/Words/world.asset",
-      "sha256": "0a4144b14a562dd2780096690b5c30c913ff4f46b5f0da9acac92679a638e7df"
+      "sha256": "72d6b4b0da4527abc7cb3d3235c32a4211c3d186273f9d3af7ba515a9adadb85"
     },
     {
       "path": "Assets/GameData/V5/Resources/V5/ChapterLayout.asset",
-      "sha256": "e8ff452cd8d6424ee1fe9a415b58bb584cc92d3c4316159ee939ad32b645a3ac"
+      "sha256": "e1a0bd752b6be63078943e83118937fc3301a4d9bd40e2a1e36bbb1719d76623"
     },
     {
       "path": "Assets/GameData/V5/Resources/V5/ChargeDoorLesson.asset",
-      "sha256": "9088d5024689caf9d5ea614da4b01f4aee7e35f722ca636d3592c9948e3daf4e"
+      "sha256": "c11933dde09eba1706d117450cf36400d0860d58ffe2bea97204cee9dd3ce938"
     },
     {
       "path": "Assets/GameData/V5/Resources/V5/LampPrefabs.asset",
-      "sha256": "8e1c026b45e573960125d58648f15abe6857e66c475ee309035c4cf8d3a27b7d"
+      "sha256": "6e8648efdc76f6218b679200cd1fafa827a1712a5273b8f8f5e6581910f9c892"
     },
     {
       "path": "Assets/GameData/V5/Resources/V5/MirrorLesson.asset",
-      "sha256": "540ce605d68a0b76d803f72032008ea4eeb137036ef7f2ea74bfda6824116a7c"
+      "sha256": "76127fa261f8491385682ab1c43664cc6f515893caec80ff553e8057846b2de1"
     },
     {
       "path": "Assets/GameData/V5/Resources/V5/RoomLightStyle.asset",
-      "sha256": "e18839f50eb99ecc97b7d0355ca1219a123da919c7ea997db412f3a93d6f6864"
+      "sha256": "f2f02ff0511d6b4a379871252b77742135c5a9f5910b9213355b77fa46571f11"
     },
     {
       "path": "Assets/GameData/V5/Resources/V5/SentenceCapabilities.asset",
-      "sha256": "7884d7e7480b8c530b3ddaf1b6aa8e9cea80372e35b25515dd47e228bc4bbf32"
+      "sha256": "e61e1f2e62fdd5975ff3dc085ab5b76495810ab69d261b9869a233c805d37187"
     },
     {
       "path": "Assets/GameData/V5/Resources/V5/SentencePresentation.asset",
-      "sha256": "fa34aee0d466b16e6fe17ecf5e22696acce2fc09591e1ea8c5974c1d41cdb02e"
+      "sha256": "cca66525b3cb348f0ff1546b3f2f2a41481b95dea7a0296e7db08617ba7f7d04"
     },
     {
       "path": "Assets/GameData/V5/Resources/V5/SentenceSpaces.asset",
-      "sha256": "eb4c8a9b86559d99e2a7220ab8bddcc7ae5a8930fad75ded6645b81726160e23"
+      "sha256": "705add2e0f45686ee6b542e7aa4f43ce812e31be85bb5ecaa0d2ac31d5c90cba"
     },
     {
       "path": "Assets/GameData/V5/Resources/V5/StarGlowStyle.asset",
-      "sha256": "5eb8641abd6083daa8108daa84f952d9242458e052e1cefc772e4d9b68d26e94"
+      "sha256": "3bfcf953c3a4f05f41627e475c321f146265d8f3eb4c6ee57cee7939ad0b855e"
     },
     {
       "path": "Assets/GameData/V5/SentenceShots/FaceTravel.asset",
-      "sha256": "c051ec0948cfaa4bcd3f91683ac93cee8662f8b07cc378083367e2da04f7e974"
+      "sha256": "90d137c05050f85c60917af5aa7d098c63383aad21195c07e8787a4741521beb"
     },
     {
       "path": "Assets/GameData/V5/SentenceShots/FocusObject.asset",
-      "sha256": "18c43056de5dd26c1af7b5828acfd329565cfffdf2fb99ad0cac8bb5ef3a3e67"
+      "sha256": "64950323e86d73f7fa0b73162abac1e0682ce66b8f996cf60fecd68891138ea7"
     },
     {
       "path": "Assets/GameData/V5/SentenceShots/KeepView.asset",
-      "sha256": "125c1ab7124d73bfd4ab3ef9d36063121adf1b86080042a17f2694417ad4b564"
+      "sha256": "56b7ce6ed75a2aa73aa08ad96d41dd483b98a728cbb95f2960f078984cf2f239"
     },
     {
       "path": "Assets/GameData/V5/SentenceShots/LevelView.asset",
-      "sha256": "c86d3c9cc3f46d79041f88c1d3ff6abe1ce31abfd80eb51d16f0a7a3fcbeb7ea"
+      "sha256": "a19340d3efeca681a81a67df8c47c5deeef63668d0c2a46916e22c55fb24ac4d"
     },
     {
       "path": "Assets/GameData/V5/Spaces/ApproachPath.asset",
-      "sha256": "2eb7ad240fcca6c5324788398e0e07bf2146e7462c6de21d58c6dec5b9d4bbcd"
+      "sha256": "16ef7d32b1c5b384bf6032a708c47c6e1a5075dbd101e1ba5b1aade53a2eba06"
     },
     {
       "path": "Assets/GameData/V5/Spaces/Ascent.asset",
-      "sha256": "2389b8b46fa461731e08e57460ea6b32fb5517bf121d3e5b3ac745157e78a2dd"
+      "sha256": "cfe11be6f342f892f1416f78227cf3bd1e1850d5d8db7f4c730e447393b31fb9"
     },
     {
       "path": "Assets/GameData/V5/Spaces/Chamber.asset",
-      "sha256": "e7c1eaef48c9eb79d3e6ca860d4a3212b9be47ec79313b341da9fc6f8c5540d6"
+      "sha256": "328bc019d8e4bfed4663a01a5093c6a01ebfa85b9c1dab20097459979facfce7"
     },
     {
       "path": "Assets/GameData/V5/Spaces/ChapterLesson.asset",
-      "sha256": "12b34163d37f6c8fb44f4e0ae62af819ae6051289e9c7f24bcfd0be52c6360b0"
+      "sha256": "a22dbc4bfd828cf0fcc321cf5b7ca0dd31545e9fc01e36bfe9c5c05d7fd0fc88"
+    },
+    {
+      "path": "Assets/GameData/V5/Spaces/DarkRoom.asset",
+      "sha256": "a3e7cccf7b2903f29a42a055b96aae0ff689bfb7fc0122463649c811943207a2"
     },
     {
       "path": "Assets/GameData/V5/Spaces/FarRoom.asset",
-      "sha256": "9e7e77d113d743245de195e8e02a7feb53e7755db3e8a1e89089dc718833c722"
+      "sha256": "e7fb0f72b7113635448c9167ac8e28984cac01b595ac38736fc6f5249ff719ef"
     },
     {
       "path": "Assets/GameData/V5/Spaces/FirstPath.asset",
-      "sha256": "f19c1d8ce6ba082a880556e98a28e05ec6c6cf3233e0bc390d7b35f5b91a08f7"
+      "sha256": "76aa674ab59952610a5a56644d9154bbbd22d6bac04fa4d8986a4ecb4fc320de"
     },
     {
       "path": "Assets/GameData/V5/Spaces/Gallery.asset",
-      "sha256": "45d8f6d3a0584f8fe9414740edf448d21ff6fab5d320b62d72ff6a82145b1031"
+      "sha256": "fdb3702c5adb325ff93d30830703d310b895d0d99c0748fc20a57f560bf1e1cb"
     },
     {
       "path": "Assets/GameData/V5/Spaces/Garden.asset",
-      "sha256": "5ad89f10c6d08417f967e34917869093c7a9b65336fcbcf429421bfe8dad3131"
+      "sha256": "2054c2f9ef3b61e8c4076ccbcfe6a15424af80727f285ee5369940631233060e"
+    },
+    {
+      "path": "Assets/GameData/V5/Spaces/LessonPath.asset",
+      "sha256": "2813fe507616a525cdef7e7843f47e421f334c70cc6ac4e26b88b097dfb7676d"
     },
     {
       "path": "Assets/GameData/V5/Spaces/Playground.asset",
@@ -5303,19 +5321,19 @@
     },
     {
       "path": "Assets/GameData/V5/Spaces/RailRoom.asset",
-      "sha256": "254f645e6d5a86a63fdc3f8752ad042afb943536f24a134c89588656d27383bc"
+      "sha256": "1ec25e99cd9b485222ffc94dde8c74fba2e82b03a4c9007f28025f4f67f537b1"
     },
     {
       "path": "Assets/GameData/V5/Spaces/ReturnPath.asset",
-      "sha256": "ed82bc896f81e587f6894c6286839629121f21e4d65a7c55302f1e3fd662ad9b"
+      "sha256": "e3b7934b13fa8440a3f235009e31678dfdafddc9d94a799fc5fad96aea026a4c"
     },
     {
       "path": "Assets/GameData/V5/Spaces/SphereRoom.asset",
-      "sha256": "7b20604260508c0caafd8e82f7d3420544f960dbbb98df5d97df72a569b0bacc"
+      "sha256": "31e7381542769138d233092154d9a49da8aa7a5b5f449945d2c7579db6b6a7da"
     },
     {
       "path": "Assets/GameData/V5/Spaces/Vitruvian.asset",
-      "sha256": "31c2610a95436fc432a3fb359524a4ac572fd3405fbd38be16c10c78413dc880"
+      "sha256": "abd038a2ef6fd2737008ff99bc48a65985db783522c091b6cff6c7806d8e5e8e"
     },
     {
       "path": "Assets/Scripts/V5/AdditiveRoom.cs",
@@ -5323,11 +5341,15 @@
     },
     {
       "path": "Assets/Scripts/V5/BehaviourObserver.cs",
-      "sha256": "84979b77e171476f583a86e515eccade1617536d34b592368a846867a5d02066"
+      "sha256": "76b0bc65765076c153f61a6f32dbd283f738b13a3f89ec9433e57670da613f98"
+    },
+    {
+      "path": "Assets/Scripts/V5/BracketLamp.cs",
+      "sha256": "9a8312e009f8f86b7e28e0c91411f875356aa9a5b169e489fa25a308fe76e7df"
     },
     {
       "path": "Assets/Scripts/V5/ChamberLight.cs",
-      "sha256": "581604d9eb9324cd4715fcd1d707d76f00e69eaf86b6fa42ea9946cf111540f8"
+      "sha256": "5c30dceca4c2a25bff6c62ce3aafd92bec45f45921737d39890ff2ac6bc50eb5"
     },
     {
       "path": "Assets/Scripts/V5/ChapterIEnding/AltarParticles.cs",
@@ -5339,11 +5361,11 @@
     },
     {
       "path": "Assets/Scripts/V5/ChapterIEnding/ChargeDoor.cs",
-      "sha256": "19bb6951ba116abb38f603a2fd6794c66fe4b0a06085f90406029535f2a6b0b8"
+      "sha256": "e5c70694a7c47b7e29f2e2be6b30a712bf9cdc1151f4bd862a4c29ff700fe513"
     },
     {
       "path": "Assets/Scripts/V5/ChapterIEnding/ChargeDoorAppearance.cs",
-      "sha256": "a328b01d2b6e5da908971f909d429792e1c6ab71d6bfd05172fa8e6927ea3c37"
+      "sha256": "5e224f888a3f8a594ed3d3cdc61bbc893b718a7bde0aa71ca8a8f11f89217925"
     },
     {
       "path": "Assets/Scripts/V5/ChapterIEnding/ChargeDoorFace.cs",
@@ -5351,23 +5373,23 @@
     },
     {
       "path": "Assets/Scripts/V5/ChapterIEnding/WhiteAscent.cs",
-      "sha256": "e421014b1200ff58d110564ad371fd407e5bf33579616f8f46765f7e62d854ed"
+      "sha256": "114404ad4c771e182a5a7f4793831add4d22539cce98aac46cf269aad7a477ca"
     },
     {
       "path": "Assets/Scripts/V5/ChapterLayoutSettings.cs",
-      "sha256": "5dedfc655b1ab2b694db7c3573fb7478f76aa188f53388c6e934446087fb6406"
+      "sha256": "b6328ea50b2ce63a72f3479d0b88ee624812b1c67d838c38e7206e4d001e1c93"
     },
     {
       "path": "Assets/Scripts/V5/ChapterLesson.cs",
-      "sha256": "82a0477d2a1940eb1d00bb392f33acae4e6c44a18cb3964a582953c3563b6ea5"
+      "sha256": "6ae9bb604be5a0e87fb01abdc0ecb8fc15555d8d49e726c438d1747b0ed01e80"
     },
     {
       "path": "Assets/Scripts/V5/ChapterOneLayout.cs",
-      "sha256": "a037f748ea23e43ed804e09f07f4fc972af48b79e5ba2599ffe5a1b6faf6c3ee"
+      "sha256": "22d9c2e88b21787f17827d47c93d4614b54c2b5f8ea13d00904268177b8f5645"
     },
     {
       "path": "Assets/Scripts/V5/ChapterPaintingLight.cs",
-      "sha256": "4e34eb7b6b9bd641e364ead51d492ad3b87a96f68b69767a4ed765ef3622cfc6"
+      "sha256": "84bf2e133996b65b69b86a7ef526b75d2ba488c40488474d02a60fc183a7ddc2"
     },
     {
       "path": "Assets/Scripts/V5/ChapterRoom.cs",
@@ -5375,11 +5397,11 @@
     },
     {
       "path": "Assets/Scripts/V5/ChargeDoorParts.cs",
-      "sha256": "6dda6d2abb49af17b31966500c95a93751771f5f5ab9ed9f8681154076c57bd7"
+      "sha256": "3114489142bac4604c811207d10e446c7c49989f49e474c3db3c8b6dd2085aad"
     },
     {
       "path": "Assets/Scripts/V5/ClosureRegion.cs",
-      "sha256": "337d6dc293832fc21f367d2e83950af007996a943b938fd6026acd403bfe0940"
+      "sha256": "5cd929ea3ca0c736326e53cf180835fd063512d4b486bf4424482fcd1769964e"
     },
     {
       "path": "Assets/Scripts/V5/Cognition/CenteredSymbolImage.cs",
@@ -5387,7 +5409,7 @@
     },
     {
       "path": "Assets/Scripts/V5/Cognition/CognitionBoard.cs",
-      "sha256": "2a4c028d139854a0804f89d8b2d18a6c42c6725b258c770d0e5e7ec76420175c"
+      "sha256": "d4fd843e94de6c52ed57c646116ec74b32636de2c68b8f0d63ab72385b569ea6"
     },
     {
       "path": "Assets/Scripts/V5/Cognition/CognitionCatalog.cs",
@@ -5403,11 +5425,11 @@
     },
     {
       "path": "Assets/Scripts/V5/Cognition/CognitionDragHandle.cs",
-      "sha256": "ade016d97cc3c109db8b98d4908467c0c912bdf19020ed0f641800f9b8bf810a"
+      "sha256": "00b8d8addc22afade742b8ab7570ba1fae512ad1857f339458cf9aba7dcf3250"
     },
     {
       "path": "Assets/Scripts/V5/Cognition/CognitionRule.cs",
-      "sha256": "48f95fe8ab01d2acc7651770dfa0c8b7c9d1334ad4c21aee6bf87ef349c6e8c9"
+      "sha256": "c591c4ea07add9da0d79ea89646e6aaafc06a8ec9ebafd41a5bdb62d51c7fb18"
     },
     {
       "path": "Assets/Scripts/V5/Cognition/CognitionSnapDot.cs",
@@ -5415,7 +5437,7 @@
     },
     {
       "path": "Assets/Scripts/V5/Cognition/CognitionState.cs",
-      "sha256": "dc74192913745c3c406f0bdd318a90af6836f04ff5e58a7d9e46efcc661bd48a"
+      "sha256": "669220ff30654ebe6122d37b49096a5968aa97ba175504b2372c6f6b90604f32"
     },
     {
       "path": "Assets/Scripts/V5/Cognition/CognitionUI.cs",
@@ -5423,31 +5445,31 @@
     },
     {
       "path": "Assets/Scripts/V5/Cognition/ObservationLesson.cs",
-      "sha256": "52d0d85ca3cf6484cc9c117af9121abebbba3de85a7806edb14588285e3952bc"
+      "sha256": "ef65df1b19d1c5810c098dc1e59af1965c3a256d507446e3d5b382b3370c5041"
     },
     {
       "path": "Assets/Scripts/V5/Cognition/PeriodTray.cs",
-      "sha256": "5f46988e45dc30cd985fca33c004a1faef959e69eca23b383d0a1c9f8e66b177"
+      "sha256": "3a0dd8aad33a01d64378d6cdaee140d9e962cfa53591b3e738475eb712669461"
     },
     {
       "path": "Assets/Scripts/V5/Cognition/SentenceGrammar.cs",
-      "sha256": "037a90dbf338923aa96093a1b9fe019c4d5d0cb91b10e8420a22833506cc24c1"
+      "sha256": "79183f43795c720c09ff8e2ccf1322e9cd97e4bb807c1cf577b3b0d2acca7593"
     },
     {
       "path": "Assets/Scripts/V5/Cognition/SentenceGrammarResolver.cs",
-      "sha256": "056eef1623c97aeabe8fc43a90ce6bbf2b0c210320655fec702e52c86d396f3c"
+      "sha256": "cec455544b5be2aec00212594f2a6db7804c85f08341370b8ebd8975c2c97195"
     },
     {
       "path": "Assets/Scripts/V5/Cognition/SentenceIntent.cs",
-      "sha256": "3cb453ffcffc1bb649dea53de6992c0fccd14f44bf036b3f1707e7854ecfe1cd"
+      "sha256": "5941771a5a1a148540bc5df6cc238dc53dee8d2fdab868ef2e2a8070d167be4d"
     },
     {
       "path": "Assets/Scripts/V5/Cognition/SentenceLegacySignalBridge.cs",
-      "sha256": "bd9928dff7061878dfb5b355c5cd398808bb1f390b2ace0a2cd5ad095330ef27"
+      "sha256": "12623769c088d82595fec00fe2a88b8e772e7459a10a31a9b3f228eaa85ad3af"
     },
     {
       "path": "Assets/Scripts/V5/Cognition/SentenceSelection.cs",
-      "sha256": "8f0e0c0790b89361702f7caf0959718b9e82d9cc957cc39a46dd9104d2107d70"
+      "sha256": "2652a96aa0c1010a1c340bf9e85640c35154ef635e11554781b490620a7c430b"
     },
     {
       "path": "Assets/Scripts/V5/Cognition/SymbolUI.cs",
@@ -5459,11 +5481,11 @@
     },
     {
       "path": "Assets/Scripts/V5/CorridorStars.cs",
-      "sha256": "33ff05cbc6d7fb80d5d5eacf399e93e7d61a85f9708788233894c871bea18e10"
+      "sha256": "eb545daaaf42ee71ff3c52cfc63ce99edceedc30adbc0be8f93bcef95f92f6d8"
     },
     {
       "path": "Assets/Scripts/V5/Diagnostics/SentenceBoundaryProbe.cs",
-      "sha256": "282d53957007c146909dd55c758c82060dfc36baee67df0961484a4e0f191fb1"
+      "sha256": "4122e8cf80f5a870fd961966e1e6fcb4d40803cc2957f4b0377d8a8c8fa2f3ff"
     },
     {
       "path": "Assets/Scripts/V5/DirectedMotion.cs",
@@ -5479,27 +5501,27 @@
     },
     {
       "path": "Assets/Scripts/V5/Effects/IBrightenableLight.cs",
-      "sha256": "7c86ce2df2cc33e4146c8b33c880f657359ca72b45dc218f37d7abd88706bf7a"
+      "sha256": "d422c24cfa2cbfa1607c9664e6d20d21c75b06021820c6d5386def2003c3e52e"
     },
     {
       "path": "Assets/Scripts/V5/Effects/IProgressBoundary.cs",
-      "sha256": "0fb0a2f30cf366b37db0fe973bfc9b897c0998e9d82318aeea50400e52f2f2ae"
+      "sha256": "d88c2d05346e3f97fae59b2c049fd39e0197ee2755bb6575a7943ce6e8e65643"
     },
     {
       "path": "Assets/Scripts/V5/Effects/ISentenceMovable.cs",
-      "sha256": "e16eeb964916924d9e1e98dea6f5f38fab538b30e58fa7cc662368bd22f89190"
+      "sha256": "5e1c0fc255d13e6c1ccc2f02b034b26927df8ae93756824ce8942f93614f9aaf"
     },
     {
       "path": "Assets/Scripts/V5/Effects/ISentenceOutputState.cs",
-      "sha256": "e10f291a382b9509d53547df968bf49be9df4b172e46ed96b5e75b659ee4463d"
+      "sha256": "c7fd87b2b9844b8b30d10c80f04e8f2862c16b38fd6404a153bed11e01923ea0"
     },
     {
       "path": "Assets/Scripts/V5/Effects/ISwitchableDoor.cs",
-      "sha256": "a5de93e656573525c93ef1f25ce6dcbb77c667a777d9bfabc43f88383f8cf9f7"
+      "sha256": "85ef1755e89aa99cfddb6e30261e9cdf33481c3e477b2a7accb7a3257236255e"
     },
     {
       "path": "Assets/Scripts/V5/Effects/ISwitchableLight.cs",
-      "sha256": "e48a42124b1b3f034373f036433c1b7886686d3a492ad300d7e0dbe8fa7cb206"
+      "sha256": "8ed2ecc2fa320d67157d567c0b7779618c1f0eb26e5266dbf03e4f9cc5c2d9c0"
     },
     {
       "path": "Assets/Scripts/V5/Effects/LightStateEffect.cs",
@@ -5511,23 +5533,23 @@
     },
     {
       "path": "Assets/Scripts/V5/Effects/SentenceCapabilityCatalog.cs",
-      "sha256": "38d8311ac243a7a281466f0c23055f70af7215a44016bc204d0dd26cf9f48fe6"
+      "sha256": "f218051148ad8858d612a6a45282bd0b436c3ab9482ab57c58ad2102fbe3283a"
     },
     {
       "path": "Assets/Scripts/V5/Effects/SentenceEntity.cs",
-      "sha256": "c290b70d266594a95321349a2b22d7bb05053b2b0fe76467a609d0e154e6b6b1"
+      "sha256": "57897b5170db62ce678c04d103d35f7559e4a10cbcdd949dbbb72bc37e26d02a"
     },
     {
       "path": "Assets/Scripts/V5/Effects/SentenceEntityRegistry.cs",
-      "sha256": "4adff1c8f7c10747e03c242224b3c2b5f8e2dd90baa1f4169f5c9c95f91a14ad"
+      "sha256": "cf481866af8bd2e03e82c2a732283bdd66f9b32c49713fcd03bace115d7fa118"
     },
     {
       "path": "Assets/Scripts/V5/Effects/SentenceMotion.cs",
-      "sha256": "ade9dfab1cf20d7e9efe775c8d470dd9b309873d16c9b7e88cea374610d1b693"
+      "sha256": "64be4a002b3c46d7877257ca9d95b221262b2d077a1504581c9cd90c228ad8b5"
     },
     {
       "path": "Assets/Scripts/V5/Effects/SentenceMotionBindings.cs",
-      "sha256": "7bafc19dfe00dba4289147e76fcd3e01ab46168e9dd6dcf008bb20dbc2a976b6"
+      "sha256": "3809a2ba7c4ec120edc27dce4ae782f3f11b4123a17998dd3af4db49f46fe990"
     },
     {
       "path": "Assets/Scripts/V5/Effects/SentenceMotionOutput.cs",
@@ -5535,35 +5557,35 @@
     },
     {
       "path": "Assets/Scripts/V5/Effects/SentenceOutputDefinition.cs",
-      "sha256": "199f4ed267a2057bd1ac24799036d022238fe369815ceb42504be16165f286ed"
+      "sha256": "b3b29be0de7fb6c03c9ef9b6d418247c06433c6ebfed160266075efe58b27b2c"
     },
     {
       "path": "Assets/Scripts/V5/Effects/SentenceProperty.cs",
-      "sha256": "1a8f5ffcb1b9c04ef997415985222e95ae22868f21af5590a5f8d48b74551013"
+      "sha256": "523b968391c3f7e04bf74fbcfedc719537b23d85a1809eab33c8d6a165251b45"
     },
     {
       "path": "Assets/Scripts/V5/Effects/SentenceSceneBindings.cs",
-      "sha256": "35689f5fd682623da06ecf01664ce9aefc6d4fc6b93ab1754ba64847c39217fe"
+      "sha256": "c77723929148adafed55c8bb45fd1acd90db75f75d1e222cfa35ef9edc975971"
     },
     {
       "path": "Assets/Scripts/V5/Effects/SentenceScopePool.cs",
-      "sha256": "44b8743d5ccec02aca2d131dba1acf684efda5391eced5308f9324486b2fffec"
+      "sha256": "96179ade6785e78a4e907cc43982cfbb41370eb05bc62cdeab186a409c9f630c"
     },
     {
       "path": "Assets/Scripts/V5/Effects/SentenceSpace.cs",
-      "sha256": "5e83eaa9e0a7606a02b895766726c3e4118df237ddf47bac54553dc811e0187b"
+      "sha256": "6321a67b354461428f228703fdac6df36af9921c3ee02d359c752e5467e303e6"
     },
     {
       "path": "Assets/Scripts/V5/Effects/SentenceSpaceCatalog.cs",
-      "sha256": "5054f8349c1e44bd84f976a1ae0099ab32a7c4451c45b7e18263177fabde9a63"
+      "sha256": "2fb45a65c3c4efbcfd4ca4977ab4a3cdceb26beda1ea7189d2809374b0236744"
     },
     {
       "path": "Assets/Scripts/V5/Effects/SentenceSpaceSet.cs",
-      "sha256": "4493c9be59e48eee2a9cb381aa57c0abf55e703ac60a014303f8a8050c395531"
+      "sha256": "53cad9101588c23c4b950fbd735a975259ede81f7370280c11681594b48c627e"
     },
     {
       "path": "Assets/Scripts/V5/Effects/SentenceStateOutput.cs",
-      "sha256": "9160785b1a36dfb72d52ea57856425b5c8a480153d136821d67f36d63a026ba9"
+      "sha256": "c0d813dc2a612a93a898a3ac01be30a88e29170f446b225c219184061cbdd9be"
     },
     {
       "path": "Assets/Scripts/V5/Effects/SentenceTargetFilter.cs",
@@ -5583,11 +5605,11 @@
     },
     {
       "path": "Assets/Scripts/V5/FoldingInterior.cs",
-      "sha256": "2c399830c6fc749128f2f1a0b0cf93bcee91a1c3921ae31a6c029fa941012b97"
+      "sha256": "7330ebf4c74774e03abc39181f93aa4eddf1a2c6b7f4203bf6ec2f3ffe12d14c"
     },
     {
       "path": "Assets/Scripts/V5/FoldingOutlineFeature.cs",
-      "sha256": "dbb4e940b08fb1d8d22a4d6c6e4426e6e48afb44cced8d9f3e78f01816020bee"
+      "sha256": "3247efd7e8c25e3e2c706ffa981bbdfbae4a8730512742fa11e46b505548df3e"
     },
     {
       "path": "Assets/Scripts/V5/FoldingRoom.cs",
@@ -5595,11 +5617,11 @@
     },
     {
       "path": "Assets/Scripts/V5/FramedPainting.cs",
-      "sha256": "23ae26e97a2954ca60ccbd9e69d6df23261b1e1cc231b6af5dcf90f3e3e84083"
+      "sha256": "a639e2d69d718e00a1c58cf208fc7cc69d6a8cb535d61e56f8f63be0c246fd54"
     },
     {
       "path": "Assets/Scripts/V5/HandledDoor.cs",
-      "sha256": "c2be5aab180c7481be295c144df0d651c3b855779e4a115ed35c5c93bbad12e3"
+      "sha256": "210314477ca104f7b8d8052d11e1341117afac4834ff149d8ec673c1f95a7baa"
     },
     {
       "path": "Assets/Scripts/V5/IlluminatedChargeDoor.cs",
@@ -5607,11 +5629,11 @@
     },
     {
       "path": "Assets/Scripts/V5/IlluminationEffects.cs",
-      "sha256": "45f362b58734e43a206f6ea3d4c5c07e0ff43bb659a4af541dc3d3f089260a90"
+      "sha256": "2674abe03b5f5526783d18ab9821ebf4d8eab59eb3041404dc47838294f42cd6"
     },
     {
       "path": "Assets/Scripts/V5/Lighting/LampBody.cs",
-      "sha256": "52be502f25af069f2069e4021a45154960497c7322ada1fd2f96aeb1dacc0ee0"
+      "sha256": "3a9aaaefe6790a6217c9dbf5d639dee3a873579225686fcacd8e6e823346be05"
     },
     {
       "path": "Assets/Scripts/V5/Lighting/LampPrefabs.cs",
@@ -5619,27 +5641,27 @@
     },
     {
       "path": "Assets/Scripts/V5/Lighting/RoomLightBalance.cs",
-      "sha256": "af248f87a16d889fae1049ae94a434fb75180e33ec013b26d550a74b03de88c5"
+      "sha256": "36ab7b4f05a9ba2693933cdd6eba77c0e442e6b839c291fc29157f77be2be551"
     },
     {
       "path": "Assets/Scripts/V5/Lighting/RoomLightStyle.cs",
-      "sha256": "21bfafc75c42f889db8bee14de7663d81b7c0d29241bd2a8f2f1c517a31b80de"
+      "sha256": "eedfa9ade3cc13eca2c0da2f9459fa0a4e093556374db1f7c33fe19d5a5e1739"
     },
     {
       "path": "Assets/Scripts/V5/Lighting/StarGlowStyle.cs",
-      "sha256": "0d10952f794db5cc8ebf90fd1a4285ff028a1a67d694ad8adbb10bb614f2051b"
+      "sha256": "706555c5ccde7621c1ba6918fe3fa61f120c1f752c877fc53b9d3cb6d1e5a4d2"
     },
     {
       "path": "Assets/Scripts/V5/MembraneDoor.cs",
-      "sha256": "15d5da4cf612c803261776458dd2ab3e9caefe3c155ba0de5949e4abce0e8ace"
+      "sha256": "d7c328804ab0c8848e51c22a4b6c7377c5a394c33b911fd811ab6c1b22658679"
     },
     {
       "path": "Assets/Scripts/V5/MirrorStructure.cs",
-      "sha256": "8a4bed3aa63c097612e6f24db648ae0854246c277b8b74073536d4652f1c8750"
+      "sha256": "699ea2aa8e1b180d229238f783e11838875741421c4431f18387f68e22bb43b6"
     },
     {
       "path": "Assets/Scripts/V5/MoveTutorialRoom.cs",
-      "sha256": "f34cb28581459467c6aad1cd093ce1cdda8b38872db1db58517137bccfd850e5"
+      "sha256": "fbe608923ed3ee83f55767d3115befeeb13fb9d4cf1f6aa0091e4175692bd79e"
     },
     {
       "path": "Assets/Scripts/V5/ObservableBehaviour.cs",
@@ -5647,15 +5669,15 @@
     },
     {
       "path": "Assets/Scripts/V5/OpeningWallMesh.cs",
-      "sha256": "10288330fbfdff353d47c09edc421d9f47f63cd7cd513eaa882c529827f48273"
+      "sha256": "86dc8a9fc8576f42aea3243a09434df9b0272649394d11d193ba2680e4fe8a69"
     },
     {
       "path": "Assets/Scripts/V5/OuterRoomEdges.cs",
-      "sha256": "a82a9efb9f164acc6e464d0ade41c1029ec46644b1e54408be805d9a8cd0686e"
+      "sha256": "8669ca1ef2d2bc11cda2e1472fbe39224b2080ee3f997fbdd5671b2c404e7028"
     },
     {
       "path": "Assets/Scripts/V5/PaintedSun.cs",
-      "sha256": "ec152d909c45739b308c3a5829c5088bede5cfb1d239842ae91762da9adf31ef"
+      "sha256": "cfacdea00532e8aec51d2d55f5ea9b93247299a43fb11badbb5d2e44430e5dfd"
     },
     {
       "path": "Assets/Scripts/V5/PassageEnclosure.cs",
@@ -5663,15 +5685,19 @@
     },
     {
       "path": "Assets/Scripts/V5/PassageEntranceDoor.cs",
-      "sha256": "ddd6afe06ad142ffa620f2acfc195fc9f2a7515596faaa3773dbcf94a69f6f26"
+      "sha256": "0bb8a4a3f2e21e8c8e5b2229f0ae871aac66dc5b38a88f6b010fa3e20f11cc39"
     },
     {
       "path": "Assets/Scripts/V5/PassageJourney.cs",
-      "sha256": "ad8bcb733c20a782146f2d594d7b71fc9face22e0c2de4847f36f1ce4411bb17"
+      "sha256": "41bffaff2ac183f30b91064bff26d8d876702dcc76d8a2b8e13aaff37e58d50b"
     },
     {
       "path": "Assets/Scripts/V5/PassagePlatform.cs",
-      "sha256": "dab9259937868749d6f2c572ffe02698edc47d15bf83c567c67c8f9cec2ed482"
+      "sha256": "6ab5a1df2f1d666ae26f1a384fdf7d57961df0af18848c0e2a1e4c6dab540b4f"
+    },
+    {
+      "path": "Assets/Scripts/V5/Playground/AppliedFloorLight.cs",
+      "sha256": "025c97a15106751094bc9a7e7542bf536f54b237234c88a05057859f06abdf2a"
     },
     {
       "path": "Assets/Scripts/V5/Playground/ChapterWordMarker.cs",
@@ -5691,7 +5717,7 @@
     },
     {
       "path": "Assets/Scripts/V5/Playground/InstanceRecovery.cs",
-      "sha256": "c002fd686f0cbe62ad5369b1bdbd0328b60e15b476d7a1cb9cb26788453abd9d"
+      "sha256": "8bd0e6a1395944e9669aef00816100480cc383535d1f09581a5e5c7e571d49eb"
     },
     {
       "path": "Assets/Scripts/V5/Playground/LightMotion.cs",
@@ -5715,15 +5741,19 @@
     },
     {
       "path": "Assets/Scripts/V5/Playground/OpeningLightField.cs",
-      "sha256": "3ca45acc3fd3153fe9bd337867e721c68c673872fe96e12976879783604f218e"
+      "sha256": "acbff486e7c7fb163bab142599b96446378565f11498c55ade3309c4441a69ae"
     },
     {
       "path": "Assets/Scripts/V5/Playground/PlayerInstance.cs",
-      "sha256": "53d014d33df60784d49068352305aa7f3f473ae28d71c9d75b8e64ee0c500ad0"
+      "sha256": "daf0db631707ad3d3bfea2decbaef3e083929b7aa9d9a1be08bebe0fcc5b9c0b"
+    },
+    {
+      "path": "Assets/Scripts/V5/Playground/PlayerLightUse.cs",
+      "sha256": "90ea9dac0c7c2371b2201e53a177b5101fd766ef7516458e6b928f5eccaa46ce"
     },
     {
       "path": "Assets/Scripts/V5/Playground/PlaygroundWorld.cs",
-      "sha256": "3962b5f51cb3feeabce48b7bb64fc20d1a26708cb13ad14d3ce58fd31d9e36c3"
+      "sha256": "1ee0504523327c7ada622e74e585709938e4402bc4f7412565ad09c2e41260d5"
     },
     {
       "path": "Assets/Scripts/V5/Playground/SessionAudio.cs",
@@ -5739,23 +5769,23 @@
     },
     {
       "path": "Assets/Scripts/V5/PlaygroundPassage.cs",
-      "sha256": "6b26ab4811187e80a19604c6b74114288c7c5b73692713cc1028f9e37a32765c"
+      "sha256": "633269fdc851afcdf99ea6c9bf9926e996aed8109b0db75f86735d7884ab3130"
     },
     {
       "path": "Assets/Scripts/V5/PortableClosure.cs",
-      "sha256": "1f0aeee0c302cea39c7ded5337d34fcba06abaff7a98646cdbf592f9abda6131"
+      "sha256": "07bab27138a2d22661417db60edbd77a2735fcf0b44514363c5c7e569e1b3366"
     },
     {
       "path": "Assets/Scripts/V5/ProgressLock.cs",
-      "sha256": "77e149b8f50fa48c00d399c2fab30159b8b77711d0cb23604cd01286cdd9d557"
+      "sha256": "196b479076c90c1e65c5609503761fb3d088646326bba0861aa59426cb0123da"
     },
     {
       "path": "Assets/Scripts/V5/RailChargeRoom.cs",
-      "sha256": "98dbba76c964145cf01e8c50d7adae811d59d9f020e5540adc4c1556b9166a6e"
+      "sha256": "229263bfdcdb6a20ad6030eddbfd5236cd01a0a61b306ecdee0a90b694a76ae7"
     },
     {
       "path": "Assets/Scripts/V5/Rendering/PlanarMirror.cs",
-      "sha256": "9ff06343825a03d2ef375cf42c6c4e0ac7c55775170a96df06d5bab94b2e60b7"
+      "sha256": "287020392ace9219f356e1d34434ed47a9453f63e53b16848a43fa9e85bec87c"
     },
     {
       "path": "Assets/Scripts/V5/RoomLightGathering.cs",
@@ -5763,7 +5793,7 @@
     },
     {
       "path": "Assets/Scripts/V5/RoomLighting.cs",
-      "sha256": "64cdb1a34a77d9aa654c1ce5746636b3d03cfee5ca6fa75f05922d4f7b7130d0"
+      "sha256": "d4b29ff3de80f87bb5c0d54dfc5854a66667269108ff3c27089440b28f34c4ee"
     },
     {
       "path": "Assets/Scripts/V5/SceneTransition.cs",
@@ -5771,11 +5801,11 @@
     },
     {
       "path": "Assets/Scripts/V5/SentenceCameraDirector.cs",
-      "sha256": "f366fa2caa1af72bd9c4c2053e0e556be9be88efda270d1d4da843c3a5a67f1f"
+      "sha256": "2b5cf332e719319c0ddcd211a5f5e0fd879d0490c005c8faea14bc0cf27d8651"
     },
     {
       "path": "Assets/Scripts/V5/SentenceOwnership.cs",
-      "sha256": "6bddb0536647c71984a636e9efb684f56fda479f6b3d609b8bbd7ce8689b2a98"
+      "sha256": "c72555068c94c57bd8b62abc8b35d416fc3e8153dc435d2db964aeaea0804572"
     },
     {
       "path": "Assets/Scripts/V5/SentencePresentation.cs",
@@ -5783,7 +5813,7 @@
     },
     {
       "path": "Assets/Scripts/V5/SentencePresentationSettings.cs",
-      "sha256": "943bc1746afd1fadd845193d38133be036a185f9db0f0ebb0ba1111a764d70b7"
+      "sha256": "a8e70aef4d2d2dfb75e7df7afa1fe8428e765c80a0683b78c67d669c8785a94e"
     },
     {
       "path": "Assets/Scripts/V5/SentenceRuntime.cs",
@@ -5791,31 +5821,31 @@
     },
     {
       "path": "Assets/Scripts/V5/SentenceShot.cs",
-      "sha256": "d34e74681d67660691d4dd1a0bb1427e4d4e9ab135bf201a78745e12dbee1aba"
+      "sha256": "da0e31d113686dfb02d02b167aea114065230c8835a06046f8f7cceb712eef5f"
     },
     {
       "path": "Assets/Scripts/V5/StarLift.cs",
-      "sha256": "76f0f735b4d931ab4ef5c6fc47d3166ade9e86f8185a2c2d32767a1462537187"
+      "sha256": "28453f0a2828deec6b1f6c7b2221ebccd0b9d7cbc9dfcda4f241a2d70a8f8d4c"
     },
     {
       "path": "Assets/Scripts/V5/Studies/ShaderStudyController.cs",
-      "sha256": "2d21389493ca23174d643da5a24e1f7da6a87d226b5a36b55311e6d1363ef79a"
+      "sha256": "9326aade03c2da36ce7f63d77808b0dd0a0ab43236bbfa19b189550d403194ab"
     },
     {
       "path": "Assets/Scripts/V5/Studies/ShaderStudyOrbit.cs",
-      "sha256": "5239e092a3f709e6592fca1545ed55c220418b8238c14298744b5f18ec61fb27"
+      "sha256": "efdd328908416d0f097b13b897fc3dff29f522ecaed7eb6a195c76a4418f5055"
     },
     {
       "path": "Assets/Scripts/V5/Studies/StudyRain.cs",
-      "sha256": "0cbf071d1d038dca152dd4c0b3b327f5e26fc087b81929ec6465da3ed03118c2"
+      "sha256": "58444efa78a3a6ccffd7cf35f5f9617ef724f8afe6f5cdac38c93e20617a08f5"
     },
     {
       "path": "Assets/Scripts/V5/Studies/StudyRainCurtain.cs",
-      "sha256": "07a596c8bcab249277d5a8817c708123b2241dde32aad9c5ed5bb92f09780b60"
+      "sha256": "426ec97dacfa30c8ffc25b70408793582871f4ed008ed4e205772475fa3cc3cf"
     },
     {
       "path": "Assets/Scripts/V5/SymbolButton.cs",
-      "sha256": "d38b835f123b21abbd90a421457fb30ad09d2077cde006f0eed65d862284f3f1"
+      "sha256": "8728cb996966609f692f730132813694e8e65eaa571218018568c4b42eb3bced"
     },
     {
       "path": "Assets/Scripts/V5/UI/ChapterDrawer.cs",
@@ -5823,7 +5853,7 @@
     },
     {
       "path": "Assets/Scripts/V5/UI/GameplayPanel.cs",
-      "sha256": "04a377abcc6f8daa032d3698969299a6f713c363bc963065603f6d3284c30f54"
+      "sha256": "c78c6c09b629507fa1d7e102545b214e1f6f989646342834a3888806e190cde2"
     },
     {
       "path": "Assets/Scripts/V5/UI/LibraryDrag.cs",
@@ -5831,11 +5861,15 @@
     },
     {
       "path": "Assets/Scripts/V5/UI/LightCapacityDots.cs",
-      "sha256": "68eaa1db8c027a0a73d6d7c6b4675608ef066a6ddc6a2a81d8b0556e3023d5ad"
+      "sha256": "4ac8752a341d876d01b739a0dd1addae2e4faf7e1771fc63fdae3ba6ce61592e"
+    },
+    {
+      "path": "Assets/Scripts/V5/UI/LightShapeDrawer.cs",
+      "sha256": "0c5a7a87c93b505503493ceddc8d3e2d52dcadc754b2835f1f450aa178070ead"
     },
     {
       "path": "Assets/Scripts/V5/UI/ObservationRing.cs",
-      "sha256": "035c05312c5fc5cab9c50fa5a83f21f122ff9f57d4dc9603c1d45ea1f02e864f"
+      "sha256": "b17622ed5eca69fdfefab00fdee5d3b7d46050f7c5367d964e641e3416cae47b"
     },
     {
       "path": "Assets/Scripts/V5/UI/ReticleBackground.cs",
@@ -5851,19 +5885,19 @@
     },
     {
       "path": "Assets/Scripts/V5/UI/SentenceHistory.cs",
-      "sha256": "edbe703bed3fb43e71945c614dfe7a58b016309a393219479520c7b594ce0a46"
+      "sha256": "cab26051008943e3dd12ad6adf0d12112fe298c15ebe2afc728ee6df341554c7"
     },
     {
       "path": "Assets/Scripts/V5/UI/ShapeOutline.cs",
-      "sha256": "7d28ef7ae4f4ca599136638b6bec9b35513e1b40b20cfa089be3fa0e36f13572"
+      "sha256": "b90bf2f760a5496dd16a3211a33fa532852bc95ca44a24f4db6322ca07f80bf8"
     },
     {
       "path": "Assets/Scripts/V5/UI/ShapePicker.cs",
-      "sha256": "8f90f263a457be4cbcb28435aa2f0ec792f0c55ced8efd69b776b5a76fc0d61e"
+      "sha256": "f515700dd35320653110bf1a7fa6cb04ba26eec2217c1fa8cd0dc9a52049f6d6"
     },
     {
       "path": "Assets/Scripts/V5/UI/SnapshotPlaceholder.cs",
-      "sha256": "c77795211f5b1347197bcbe7e26bc9236809929cf53a20cf7b7b2f43aefae017"
+      "sha256": "908d39180925bc6a5055e43e9f9cfe3e9820829c4c7a150c71645042c933f75a"
     },
     {
       "path": "Assets/Scripts/V5/UI/SnapshotSequence.cs",
@@ -5871,7 +5905,7 @@
     },
     {
       "path": "Assets/Scripts/V5/UI/SpriteContentAlignment.cs",
-      "sha256": "80075cddaf5fbbcd790fbe08253c0e59a1bc2ee20ac850ebac22f9bf1ebc45ec"
+      "sha256": "cb5169793feb588b29cd39bf72bbcc87d301707a9f7e14357a0f11666852ab1d"
     },
     {
       "path": "Assets/Scripts/V5/UI/VocabularyScrollRect.cs",
@@ -5879,7 +5913,7 @@
     },
     {
       "path": "Assets/Scripts/V5/UI/WordLibrary.cs",
-      "sha256": "54d2f097169710388f7626c7475b91b12799cf6778bf2104bf5016401991b8cf"
+      "sha256": "da6de1a9fc099f37b0bd809e2a920da20433d88b66c02185e3f1ec1864028ad2"
     },
     {
       "path": "Assets/Scripts/V5/UI/WordNoteTarget.cs",
@@ -5895,15 +5929,15 @@
     },
     {
       "path": "Assets/Scripts/V5/WorldDropRegion.cs",
-      "sha256": "6d22ad731ff804c42e0808e9c9b72b918776af20c8922da404aa953923b6a45b"
+      "sha256": "8ae6e803ec3e561910e32d237f614fb4a5b3d9e848e01b576c0f1102c112a3ae"
     },
     {
       "path": "Assets/Scripts/V5/WorldEntry.cs",
-      "sha256": "c2af5c47edb68f3b35a95f56375a24bf3d815fe0ddac3de7b47749498b492838"
+      "sha256": "3d2290b5edf7929957077da9d5893a0b094a7db5076b1484b2d2c9a065e91b01"
     },
     {
       "path": "Assets/Scripts/V5/WorldProgress.cs",
-      "sha256": "7015c1a28f0d341e4dec2d46e5b29aa36be599ce8564c148d081af9d2037aa60"
+      "sha256": "3b5ac8c3425a1d2695d230aab3cc4db04682ae6fbfaac91aed739b2c20a247df"
     },
     {
       "path": "Assets/Sprites/V5/Door.png",

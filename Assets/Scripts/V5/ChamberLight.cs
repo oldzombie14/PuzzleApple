@@ -60,7 +60,7 @@ namespace PuzzleApple.V5
         public float moveSpeed => lampBody.driftSpeed;
         Rigidbody motionBody;
         OuterRoomEdges edges;
-        ObservableBehaviour cubeMotion;
+        ObservableBehaviour lampMotion;
         Vector3 moveDirection,roomMin,roomMax;
         public bool Moving=>Brightness>0&&entry&&entry.Entered&&entry.room.Opened&&entry.sentenceRuntime&&
             (MotionOutput?.HasMotion(SentenceMotion.Light)==true)&&
@@ -77,20 +77,30 @@ namespace PuzzleApple.V5
         string pressedWord;
         bool pointerGesture,altarPressed;
         float pointerDuration;
-        void Awake(){material=surface.material;onEmission=material.GetColor("_EmissionColor");onColor=material.GetColor("_BaseColor");material.EnableKeyword("_EMISSION");hoverEye.gameObject.SetActive(false);collectionSymbol.gameObject.SetActive(false);if(reticle)reticle.SetActive(false);}
+        void Awake()
+        {
+            material=surface.material;
+            if(GetComponent<SphereCollider>()) material.SetFloat("_SphereShading",1);
+            onEmission=material.GetColor("_EmissionColor");
+            onColor=material.GetColor("_BaseColor");
+            material.EnableKeyword("_EMISSION");
+            hoverEye.gameObject.SetActive(false);
+            collectionSymbol.gameObject.SetActive(false);
+            if(reticle)reticle.SetActive(false);
+        }
         void Start()
         {
             InitializeMotion();
             var example=entry.journey?entry.journey.movementObservation:null;
             if(observer&&example&&example.lesson)
             {
-                cubeMotion=gameObject.AddComponent<ObservableBehaviour>();
-                cubeMotion.lesson=example.lesson;
-                cubeMotion.aimToleranceDegrees=example.aimToleranceDegrees;
-                cubeMotion.members=new[]{GetComponent<Collider>()};
-                cubeMotion.Available=false;
+                lampMotion=gameObject.AddComponent<ObservableBehaviour>();
+                lampMotion.lesson=example.lesson;
+                lampMotion.aimToleranceDegrees=example.aimToleranceDegrees;
+                lampMotion.members=new[]{GetComponent<Collider>()};
+                lampMotion.Available=false;
                 System.Array.Resize(ref observer.targets,observer.targets.Length+1);
-                observer.targets[observer.targets.Length-1]=cubeMotion;
+                observer.targets[observer.targets.Length-1]=lampMotion;
             }
             eyeColor=hoverEye.color;
             collectionSymbol.material=hoverEye.material;
@@ -224,9 +234,9 @@ namespace PuzzleApple.V5
 
         void Update()
         {
-            if(TransitionEnabled)Brightness=RoomLighting.AdvanceLevel(Brightness,TargetOn?1:0,Time.unscaledDeltaTime/Mathf.Max(.01f,fadeDuration),LightOutput?.FinishFraction??0);
+            if(TransitionEnabled)Brightness=RoomLighting.AdvanceLevel(Brightness,TargetOn?1:0,ObservationTime.DeltaTime/Mathf.Max(.01f,fadeDuration),LightOutput?.FinishFraction??0);
             ApplyEmission();
-            if(cubeMotion)cubeMotion.Available=Moving&&Brightness>0;
+            if(lampMotion)lampMotion.Available=Moving&&Brightness>0;
             var mouse=Mouse.current;
             AdvancePointer(mouse!=null&&mouse.leftButton.wasPressedThisFrame,
                 mouse!=null&&mouse.leftButton.isPressed,mouse!=null&&mouse.leftButton.wasReleasedThisFrame,Time.unscaledDeltaTime);
@@ -245,6 +255,7 @@ namespace PuzzleApple.V5
         public void AdvancePointer(bool pressed,bool held,bool released,float deltaTime)
         {
             if(!entry.Busy && entry.journey && entry.journey.Ascent && entry.journey.Ascent.LookingAtSymbol()){
+                if(observer&&observer.isActiveAndEnabled)observer.Advance(false,0);
                 if(pressed){altarPressed=true;pointerGesture=false;pressedWord=null;pointerDuration=0;}
                 if(altarPressed && (held||released))pointerDuration+=deltaTime;
                 if(released && altarPressed){altarPressed=false;if(pointerDuration<clickDuration)entry.journey.Ascent.Ignite();}
@@ -300,7 +311,7 @@ namespace PuzzleApple.V5
                         var sensor=target.GetComponentInParent<PassageEntranceDoor>();
                         litDoor=sensor ? sensor.DoorGlow>0 : j.EndingDoor.DoorGlow>0;
                     }else{
-                        litDoor=j.WhiteDoorMotionOutput?.EmitsLight==true;
+                        litDoor=target.GetComponentInParent<HandledDoor>()?.MotionOutput?.EmitsLight==true;
                     }
                 }
             }
@@ -312,7 +323,8 @@ namespace PuzzleApple.V5
                         space=entry.journey.FloorSpace(target);
                         if(space==0)space=PassageJourney.LightSpace.Chamber;
                     }
-                    litFloor=entry.sentenceRuntime.Emits(SentenceCapabilityCatalog.Default.floor,space);
+                    litFloor=entry.sentenceRuntime.Emits(SentenceCapabilityCatalog.Default.floor,space) ||
+                        (target && target.TryGetComponent<Playground.AppliedFloorLight>(out var applied) && applied.EmitsLight);
                 }
                 bool litMirror = word=="mirror" && entry.sentenceRuntime.MirrorGlow(entry.journey.PlayerSpace)>0;
                 if(litMirror && entry.playground.InChapter){
@@ -378,7 +390,7 @@ namespace PuzzleApple.V5
             hoverEye.gameObject.SetActive(false);reticle.SetActive(false);knownSymbol.gameObject.SetActive(true);
             float stride=pair?rect.rect.width:0;
             knownPrefix.rectTransform.anchoredPosition=Vector2.left*stride;
-            for(float t=0;t<knownSymbolDuration;t+=Time.unscaledDeltaTime)
+            for(float t=0;t<knownSymbolDuration;t+=ObservationTime.DeltaTime)
             {
                 float progress=t/knownSymbolDuration;
                 rect.localScale=Vector3.one*Mathf.Lerp(knownSymbolScale.x,knownSymbolScale.y,Mathf.SmoothStep(0,1,progress));
@@ -395,12 +407,16 @@ namespace PuzzleApple.V5
         {if(!Collecting&&lesson)StartCoroutine(Collect(lesson.verb.Id,lesson,wordOnly,showWord));}
         IEnumerator Collect(string id,Cognition.ObservationLesson lesson=null,bool wordOnly=false,bool showWord=true)
         {
-            Collecting=true;hoverEye.gameObject.SetActive(false);if(reticle)reticle.SetActive(false);
+            Collecting=true;
             entry.board.Panel.InputBlocked=true;
+            bool movePickup=observer && observer.FinishingMove;
+            if(movePickup)
+                while(observer && observer.FinishingMove)yield return null;
+            hoverEye.gameObject.SetActive(false);if(reticle)reticle.SetActive(false);
             var word=entry.board.Catalog.Word(id);
             var rect=collectionSymbol.rectTransform;collectionSymbol.sprite=word.Symbol;collectionSymbol.gameObject.SetActive(showWord);
             float duration=showWord?wordDisplayDuration:0;
-            for(float t=0;t<duration;t+=Time.unscaledDeltaTime)
+            for(float t=0;t<duration;t+=movePickup?Time.unscaledDeltaTime:ObservationTime.DeltaTime)
             {
                 float fly=Mathf.SmoothStep(0,1,Mathf.InverseLerp(duration-wordFlyDuration,duration,t));
                 float reveal=Mathf.SmoothStep(0,1,t/Mathf.Max(.01f,wordFadeInDuration));

@@ -60,7 +60,7 @@ namespace PuzzleApple.V5
             previousBlocked=Entry.board.Panel.InputBlocked;previousLock=Entry.player.CinematicLocked;
             Entry.board.CancelDrag();Entry.board.Panel.InputBlocked=true;Entry.player.CinematicLocked=true;
             float lead=Entry.feedback?Entry.feedback.duration+.2f:1;
-            for(float t=0;t<lead&&token==revision;t+=Time.unscaledDeltaTime)
+            for(float t=0;t<lead&&token==revision;t+=ObservationTime.DeltaTime)
                 yield return null;
             if(token!=revision)yield break;
             var group=affected??sentence;
@@ -74,7 +74,7 @@ namespace PuzzleApple.V5
             var shot = ResolveShot(group);
             Vector3 goal = shot.Angles(view);
             bool turns = goal != start;
-            for(float t=0;t<current.enter&&token==revision;t+=Time.unscaledDeltaTime)
+            for(float t=0;t<current.enter&&token==revision;t+=ObservationTime.DeltaTime)
             {
                 float u=Mathf.SmoothStep(0,1,t/Mathf.Max(.001f,current.enter));
                 if (turns) view.rotation = Quaternion.Euler(Mathf.LerpAngle(start.x,goal.x,u),
@@ -87,14 +87,14 @@ namespace PuzzleApple.V5
             apply();
             if(token!=revision)yield break;
             CanInterrupt=true;
-            for(float t=0;t<current.hold&&token==revision;t+=Time.unscaledDeltaTime)
+            for(float t=0;t<current.hold&&token==revision;t+=ObservationTime.DeltaTime)
             {
                 FadeCaption(t);
                 yield return null;
             }
             if(token!=revision)yield break;
             RetractBars();
-            for(float t=0;t<current.exit&&token==revision;t+=Time.unscaledDeltaTime)
+            for(float t=0;t<current.exit&&token==revision;t+=ObservationTime.DeltaTime)
             {
                 FadeCaption(current.hold+t);
                 yield return null;
@@ -124,7 +124,7 @@ namespace PuzzleApple.V5
         }
         IEnumerator SlideBarsOut(float height,float duration)
         {
-            for(float t=0;t<duration;t+=Time.unscaledDeltaTime)
+            for(float t=0;t<duration;t+=ObservationTime.DeltaTime)
             {
                 DrawBars(Mathf.SmoothStep(height,0,t/duration));
                 yield return null;

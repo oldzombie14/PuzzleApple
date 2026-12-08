@@ -48,6 +48,6 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 9fae9056ba0dc9645bb2076f43364c96, type: 2}
   - {fileID: 11400000, guid: 01f66dca456a6ab4e83a93d36b531a5e, type: 2}
   prerequisiteRegion:
-  - {fileID: 11400000, guid: c52d942ea54638040aeec958198c29b7, type: 2}
+  - {fileID: 11400000, guid: bbb708ef7c884c45af5768c9d8c34d13, type: 2}
   boundarySource: {fileID: 0}
   passableProgress: 0.5

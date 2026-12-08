@@ -20,19 +20,22 @@ namespace PuzzleApple.V5
             j.Stars.MotionOutput=SentenceMotionOutput.Bind(r,j.Stars,()=>Space.FirstPath,c.position,m=>Drift(m)||m==SentenceMotion.LightToDoor,
                 (m,g)=>m==SentenceMotion.LightToDoor&&j.Stars.NeedsGather || m==SentenceMotion.Light&&j.Stars.EmissionLevel>0,
                 (g,s)=>g.Intent.Moves(c.light,c.door)&&!j.Stars.On,stateType:typeof(CorridorStars.FlightState),emits:()=>j.Stars.EmissionLevel>0);
-            foreach(var stars in new[]{j.ReturnStars,j.ApproachStars})
+            foreach(var stars in new[]{j.LessonStars,j.ReturnStars,j.ApproachStars})
                 stars.MotionOutput=SentenceMotionOutput.Bind(r,stars,()=>stars.Space,c.position,Drift,
                     (m,g)=>m==SentenceMotion.Light&&stars.EmissionLevel>0,stateType:typeof(CorridorStars.FlightState),emits:()=>stars.EmissionLevel>0);
-            j.Tutorial.MotionOutput=SentenceMotionOutput.Bind(r,j.Tutorial,()=>Space.SphereRoom,c.position,MoveLamps,
-                (m,g)=>j.Tutorial.CanMove(m),(g,s)=>!g.Intent.Moves(c.floor,c.light)&&!j.Tutorial.AnyLit,stateType:typeof(MoveTutorialRoom.MotionState),emits:()=>j.Tutorial.AnyLit);
+            foreach (var room in new[]{j.Tutorial,j.DarkRoom})
+            {
+                var space = room == j.Tutorial ? Space.SphereRoom : Space.DarkRoom;
+                room.MotionOutput=SentenceMotionOutput.Bind(r,room,()=>space,c.position,MoveLamps,
+                    (m,g)=>room.CanMove(m),(g,s)=>!g.Intent.Moves(c.floor,c.light)&&!room.AnyLit,
+                    stateType:typeof(MoveTutorialRoom.MotionState),emits:()=>room.AnyLit);
+            }
             j.FarRoomMotionOutput=SentenceMotionOutput.Bind(r,j.Root,()=>Space.FarRoom,c.position,MoveLamps,
                 (m,g)=>j.FarRoomMotion.CanMove(m),(g,s)=>!g.Intent.Moves(c.floor,c.light)&&j.Lamps.Count>0&&j.Brightness==0,
                 canTakeLampControl:()=>j.LampsLit,stateSource:j,stateType:typeof(PassageJourney.LampMotionState),emits:()=>j.LampsLit);
             if(j.Ascent&&j.Ascent.Stars)j.Ascent.Stars.MotionOutput=SentenceMotionOutput.Bind(r,j.Ascent.Stars,()=>Space.Ascent,c.position,Drift,(m,g)=>j.Ascent.Stars.CanMove(m),stateType:typeof(AscentStars.MotionState),emits:()=>j.Ascent.Stars.Lit);
             if(j.Platform)j.Platform.MotionOutput=SentenceMotionOutput.Bind(r,j.Platform,()=>PassagePlatform.ControlSpaces,c.position,m=>m==SentenceMotion.Floor,(m,g)=>true,stateType:typeof(PassagePlatform.RailState));
-            j.WhiteDoorMotionOutput=SentenceMotionOutput.Bind(r,j.Door,()=>j.WhiteDoorSpaces,c.hinge,Swing,(m,g)=>m==SentenceMotion.Door&&j.CanCycleDoor,stateSource:j.WhiteDoor,stateType:typeof(HingeState));
             j.Platform?.MotionOutput?.BindIllumination(SentenceMotion.Floor,()=>e.sentenceRuntime.Emits(c.floor,PassagePlatform.ControlSpaces));
-            j.WhiteDoorMotionOutput.BindIllumination(SentenceMotion.Door,()=>e.sentenceRuntime.Emits(c.door,j.WhiteDoorSpaces));
         }
         public static void BindChapter(ChapterRoom room)
         {
@@ -40,13 +43,13 @@ namespace PuzzleApple.V5
             room.MotionOutput=SentenceMotionOutput.Bind(room.Entry.Entities,room,()=>room.Space,c.position,room.SupportsNativeMotion,
                 (m,g)=>room.NativeMotionWouldChange(m),(g,s)=>g.Intent.Moves(c.light,c.floor)&&room.lamp&&room.Brightness==0,
                 stateType:typeof(ChapterRoom.MotionState),emits:()=>room.NativeMotionWouldChange(SentenceMotion.Light));
-            if(!room.puzzle)return;
-            var puzzle=room.puzzle;
-            var created=puzzle.CreatedLightMotion();
+            var field=room.Field;
+            var created=room.puzzle?room.puzzle.CreatedLightMotion():field.gameObject.AddComponent<Playground.LightSentenceEffects>();
+            created.field=field;created.ground=room.floor;created.stateSource=field.stateSource;created.observer=room.Entry.player.view;
             created.MotionOutput=SentenceMotionOutput.Bind(room.Entry.Entities,created,()=>room.Space,c.position,
-                m=>puzzle.field.ActiveCount>0 && (Drift(m) || m==SentenceMotion.LightToFloor || m==SentenceMotion.LightToLight && puzzle.field.ActiveCount>1),
-                (m,g)=>created.CanMove(m),(g,s)=>puzzle.source.IsOff && g.Intent.TargetProperty!=null,
-                output=>{if(created)created.Apply(output.HasMotion);},stateType:typeof(Playground.LightSentenceEffects.MotionState),emits:()=>puzzle.field.AnyEmitting);
+                m=>field.ActiveCount>0 && (Drift(m) || m==SentenceMotion.LightToFloor || m==SentenceMotion.LightToLight && field.ActiveCount>1),
+                (m,g)=>created.CanMove(m),(g,s)=>field.stateSource.IsOff && g.Intent.TargetProperty!=null,
+                output=>{if(created)created.Apply(output.HasMotion);},stateType:typeof(Playground.LightSentenceEffects.MotionState),emits:()=>field.AnyEmitting);
         }
         public static void BindPlayground(Playground.PlaygroundWorld world)
         {

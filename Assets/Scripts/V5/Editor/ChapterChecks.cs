@@ -316,7 +316,7 @@ namespace PuzzleApple.V5.Editor
         static IEnumerator CheckDropRegion(WorldEntry e)
         {
             var pass=e.playground;var region=pass.DropRegion;var panel=e.board.Panel;
-            Check(region && !region.allowInstantiation,"chapter placement disabled by default");
+            Check(region && region.allowInstantiation,"chapter room has drawer placement");
             yield return Until(()=>!e.Busy && !e.chamberLight.Collecting && !e.sentenceRuntime.presentation.Playing,
                 "finish presentation before dragging in "+region.gameObject.scene.name);
             panel.SetOpen(true);
@@ -325,13 +325,14 @@ namespace PuzzleApple.V5.Editor
             Check(!panel.InputBlocked,"panel input available in "+region.gameObject.scene.name);
             Check(!RectTransformUtility.RectangleContainsScreenPoint(panel.ContentRoot,point),"drop point lies in the world");
             Check(e.board.State.Knows("light"),"light is available for placement");
-            Check(!pass.TryWorldDrop(e.board,"light",point),"disabled region ignores drop");
             try{
+                region.allowInstantiation=false;
+                Check(!pass.TryDropShape(InstanceShape.Sphere,point),"disabled region ignores shape drops");
                 region.allowInstantiation=true;
-                Check(pass.TryWorldDrop(e.board,"light",point) && pass.Picker.Open,"chapter region can opt in");
-                pass.Picker.Select(InstanceShape.Sphere);
-                Check(!pass.Picker.Open,"chapter choice handled");
-            }finally{region.allowInstantiation=false;panel.SetOpen(false);}
+                Check(pass.TryDropShape(InstanceShape.Sphere,point),"chapter drawer creates a sphere");
+                var lamp=pass.DropField.ActiveLamps.Select(l=>l.GetComponent<Playground.PlayerInstance>()).First(l=>l && l.Region==region);
+                lamp.Recover(0);
+            }finally{region.allowInstantiation=true;panel.SetOpen(false);}
         }
         internal static IEnumerator WalkToMirror(WorldEntry e,ChapterRoom chapter)
         {

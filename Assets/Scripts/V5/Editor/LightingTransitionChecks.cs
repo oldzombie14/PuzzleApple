@@ -128,7 +128,7 @@ namespace PuzzleApple.V5.Editor
             // Leave a capsule-width margin before pausing at the newly cleared exit.
             yield return new WaitForSeconds(2);
             e.board.State.ReturnToLibrary(motion.Id,0,true);
-            foreach(float z in new[]{0,j.pathLength,j.Tutorial.ExitZ,j.RoomStart})
+            foreach(float z in new[]{0,j.pathLength,j.DarkRoom.ExitZ,j.TutorialStart,j.Tutorial.ExitZ,j.RoomStart})
                 yield return Traverse(e,j.Root,new Vector3(0,.1f,z-2),new Vector3(0,.1f,z+2),"ChapterOne threshold "+z);
             // The tutorial motion test released the docked lamps. Restore the actual walkable route.
             p.Teleport(j.EndingDoor.RoomLanding,j.EndingDoor.transform.rotation);yield return null;

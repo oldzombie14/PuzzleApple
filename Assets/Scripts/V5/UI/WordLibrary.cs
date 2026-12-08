@@ -20,22 +20,28 @@ namespace PuzzleApple.V5
         [Tooltip("Shown when the verb was first learned from the move tutorial room's spheres.")]
         public SnapshotSequence sphereMoveMemory;
         public MoveOrigin MoveSource {get;private set;}
+        [Tooltip("Optional history drawer on each vocabulary snapshot. Clear to disable it.")]
+        [SerializeField] SnapshotHistory snapshotHistoryPrefab;
         Material memoryPrint;
         Material movePrint,sphereMovePrint;
         SnapshotSequence MoveClip=>MoveSource==MoveOrigin.Spheres&&sphereMoveMemory&&sphereMoveMemory.atlas?sphereMoveMemory:moveMemory;
         Material MovePrint=>MoveClip==sphereMoveMemory&&sphereMoveMemory?sphereMovePrint:movePrint;
         WorldEntry worldEntry;
+        OpeningDragLesson openingLesson;
         float playbackStart;
-        Vector2? dismissPress;
         [Header("Prefab references — edit appearance on the UI components")]
         [SerializeField] ScrollRect scroll;
         [SerializeField] RectTransform column,details,sidebarDivider;
         [SerializeField] Image entryPrefab;
         [SerializeField] RawImage snapshot;
         [SerializeField] AspectRatioFitter snapshotAspect;
-        [SerializeField] GameObject snapshotFrame, gapBeforeSnapshot, gapBeforeNote;
+        [SerializeField] GameObject snapshotFrame, gapBeforeNote;
         [SerializeField] InputField note;
         [SerializeField] Button saveNote,closeMemory;
+        PeriodGlyph saveRipple;
+        ColorBlock saveButtonColors;
+        float savePromptStart=float.PositiveInfinity;
+        float saveColorReturnAt=float.PositiveInfinity;
         [SerializeField] RectTransform tooltip;
         [SerializeField] Text tooltipText;
         [SerializeField] LayoutElement tooltipTextLayout;
@@ -61,16 +67,32 @@ namespace PuzzleApple.V5
             worldEntry.LightUnderstandingGained+=ShowLightCapacity;
             movePrint=CreateMovePrint(moveMemory);
             sphereMovePrint=CreateMovePrint(sphereMoveMemory);
+            InitializeNoteControls();
+            if(snapshotHistoryPrefab)
+                Instantiate(snapshotHistoryPrefab, note.transform.parent).Bind(this);
+            board.State.Changed+=Refresh;
+            board.Panel.OpenChanged.AddListener(OnPanel);
+            Refresh(CognitionChange.Add);Show(false);
+        }
+        void InitializeNoteControls()
+        {
+            saveButtonColors=saveNote.colors;
             note.lineType=InputField.LineType.SingleLine;
             note.caretBlinkRate=.85f;
             note.caretWidth=2;
             note.onValueChanged.AddListener(EditNote);
             note.onSubmit.AddListener(SubmitNote);
+            var ring=new GameObject("Save reminder ripple",typeof(RectTransform),typeof(PeriodGlyph));
+            ring.transform.SetParent(saveNote.transform,false);
+            ring.transform.SetAsFirstSibling();
+            saveRipple=ring.GetComponent<PeriodGlyph>();
+            saveRipple.ring=true;
+            saveRipple.raycastTarget=false;
+            saveRipple.diameter=((RectTransform)saveNote.transform).rect.width;
+            saveRipple.rectTransform.sizeDelta=Vector2.one*saveRipple.diameter;
+            ring.SetActive(false);
             saveNote.onClick.AddListener(SaveNote);
             closeMemory.onClick.AddListener(CloseMemory);
-            board.State.Changed+=Refresh;
-            board.Panel.OpenChanged.AddListener(OnPanel);
-            Refresh(CognitionChange.Add);Show(false);
         }
         Material CreateMovePrint(SnapshotSequence clip)
         {
@@ -87,13 +109,12 @@ namespace PuzzleApple.V5
             MoveSource=origin;
         }
         void EditNote(string value){if(selected!=null)drafts[selected]=value;UpdateSaveButton();}
-        void SubmitNote(string value){if(IsOpen&&!board.Panel.InputBlocked)SaveNote();}
+        void SubmitNote(string value){if(IsOpen&&!board.Panel.InputBlocked)saveNote.OnSubmit(null);}
         void CloseMemory()=>Show(false);
         void OnPanel(bool open){if(!open){CancelLibraryDrag();Show(false);}}
         public void Show(bool value)
         {
             tooltip.gameObject.SetActive(false);
-            dismissPress=null;
             IsOpen=value;details.gameObject.SetActive(value);
             board.Surface.gameObject.SetActive(!value);
             if(value)
@@ -126,6 +147,13 @@ namespace PuzzleApple.V5
                 entries.Add(word.Id,button);
                 if(word.Id=="light" && worldEntry.LightUnderstood)ShowLightCapacity();
             }
+        }
+        internal void TeachFirstDrag()
+        {
+            openingLesson = gameObject.AddComponent<OpeningDragLesson>();
+            openingLesson.Initialize(this, worldEntry,
+                (RectTransform)entries["positive"].transform.Find("Library symbol"),
+                (RectTransform)entries["world"].transform.Find("Library symbol"));
         }
         void ShowLightCapacity()
         {
@@ -219,14 +247,7 @@ namespace PuzzleApple.V5
             }
             snapshot.material=selected=="move"?MovePrint:selected=="light"?null:memoryPrint;
             snapshot.enabled=snapshot.texture;
-            if(snapshotFrame.activeSelf!=snapshot.enabled)
-            {
-                // The save row and its gap occupy 58 units below the note; the close row occupies 40 above.
-                var stack=(RectTransform)snapshotFrame.transform.parent;
-                stack.anchoredPosition=new Vector2(stack.anchoredPosition.x,snapshot.enabled?0f:-9f);
-                snapshotFrame.SetActive(snapshot.enabled);
-            }
-            gapBeforeSnapshot.SetActive(snapshot.enabled);
+            snapshotFrame.SetActive(snapshot.enabled);
             gapBeforeNote.SetActive(snapshot.enabled);
             float exposure=selected=="door"?.76f:1f;
             if(selected=="floor"||selected=="move")
@@ -251,6 +272,7 @@ namespace PuzzleApple.V5
             if(playground&&playground.IsOutside)return playground.World.stateSource.Brightness;
             var journey=worldEntry.journey;
             if(journey&&journey.InCorridor)return journey.CorridorBrightness;
+            if(journey&&journey.InDarkRoom)return journey.DarkRoom.SphereBrightness;
             if(journey&&journey.InTutorial)return journey.Tutorial.SphereBrightness;
             return journey&&journey.BeyondChamber?journey.Brightness:worldEntry.chamberLight.Brightness;
         }
@@ -258,7 +280,7 @@ namespace PuzzleApple.V5
         // the far room starts dark, which used to show the star memory dimmed in the corridor.
         float StarLighting()
         {
-            var stars=worldEntry&&worldEntry.journey?worldEntry.journey.Stars:null;
+            var stars=worldEntry&&worldEntry.journey?worldEntry.journey.LessonStars:null;
             return stars?stars.Brightness:1;
         }
         float SphereLighting()
@@ -266,64 +288,50 @@ namespace PuzzleApple.V5
             var tutorial=worldEntry&&worldEntry.journey?worldEntry.journey.Tutorial:null;
             return tutorial?tutorial.SphereBrightness:1;
         }
-        void UpdateSaveButton(){saveNote.interactable=selected!=null&&note.text.Trim()!=SavedNote(selected);}
+        void UpdateSaveButton(bool justSaved=false)
+        {
+            var colors=saveButtonColors;
+            if(justSaved)
+                colors.normalColor=colors.highlightedColor=colors.selectedColor=colors.pressedColor;
+            saveNote.colors=colors;
+            bool changed=selected!=null && note.text.Trim()!=SavedNote(selected);
+            savePromptStart=changed?Time.unscaledTime+.65f:float.PositiveInfinity;
+            saveColorReturnAt=justSaved?Time.unscaledTime+colors.fadeDuration+.5f:float.PositiveInfinity;
+            saveRipple.gameObject.SetActive(false);
+        }
+        void AnimateSaveButton()
+        {
+            float now=Time.unscaledTime;
+            if(now>=saveColorReturnAt)
+            {
+                saveNote.colors=saveButtonColors;
+                saveColorReturnAt=float.PositiveInfinity;
+            }
+            if(now<savePromptStart)return;
+            if(!saveRipple.gameObject.activeSelf)saveRipple.gameObject.SetActive(true);
+            var style=board.punctuation;
+            float elapsed=Mathf.Repeat(now-savePromptStart,style.rippleSeconds*1.6f);
+            float phase=Mathf.Clamp01(elapsed/style.rippleSeconds);
+            saveRipple.rectTransform.localScale=Vector3.one*Mathf.Lerp(1.8f,.8f,phase);
+            float appear=Mathf.SmoothStep(0,1,phase/.14f);
+            float disappear=Mathf.SmoothStep(0,1,Mathf.InverseLerp(.22f,.9f,phase));
+            saveRipple.canvasRenderer.SetAlpha(style.rippleOpacity*appear*(1f-disappear));
+        }
         public void SaveNote()
         {
             if(selected==null)return;
             string value=note.text.Trim();
+            bool modified=value!=SavedNote(selected);
             if(value.Length==0)savedNotes.Remove(selected);else savedNotes[selected]=value;
-            drafts.Remove(selected);note.SetTextWithoutNotify(value);UpdateSaveButton();
+            drafts.Remove(selected);note.SetTextWithoutNotify(value);
+            UpdateSaveButton(justSaved:modified);
         }
         void LateUpdate()
         {
             UpdateTooltip();
             if(!IsOpen)return;
-            CheckPanelClick();
-            if(IsOpen&&(selected=="move"||selected=="floor"))UpdatePhoto();
-        }
-
-        void CheckPanelClick()
-        {
-            var mouse=Mouse.current;
-            if(board.Panel.InputBlocked||mouse==null||!EventSystem.current)
-            {
-                dismissPress=null;
-                return;
-            }
-            var position=mouse.position.ReadValue();
-            if(mouse.leftButton.wasPressedThisFrame)
-                dismissPress=IsDismissArea(position)?position:(Vector2?)null;
-            if(!dismissPress.HasValue)return;
-            float threshold=EventSystem.current.pixelDragThreshold;
-            if((position-dismissPress.Value).sqrMagnitude>threshold*threshold)
-                dismissPress=null;
-            if(mouse.leftButton.wasReleasedThisFrame)
-            {
-                if(dismissPress.HasValue&&IsDismissArea(position))CloseMemory();
-                dismissPress=null;
-            }
-        }
-
-        bool IsDismissArea(Vector2 screen)
-        {
-            var panel=(RectTransform)board.Panel.ContentRoot.parent;
-            if(!RectTransformUtility.RectangleContainsScreenPoint(panel,screen))return false;
-            RectTransformUtility.ScreenPointToLocalPointInRectangle(sidebarDivider,screen,null,out var side);
-            if(side.x<=sidebarDivider.rect.xMax)return false;
-
-            // Protect the continuous photo-to-note rectangle, including its gutter and a small outer margin.
-            var field=(RectTransform)note.transform;
-            var bounds=field.rect;
-            if(snapshotFrame.activeSelf)
-            {
-                var frame=(RectTransform)snapshotFrame.transform;
-                bounds.max=Vector2.Max(bounds.max,field.InverseTransformPoint(frame.TransformPoint(frame.rect.max)));
-                bounds.min=Vector2.Min(bounds.min,field.InverseTransformPoint(frame.TransformPoint(frame.rect.min)));
-            }
-            bounds.min-=Vector2.one*10;
-            bounds.max+=Vector2.one*10;
-            RectTransformUtility.ScreenPointToLocalPointInRectangle(field,screen,null,out var local);
-            return !bounds.Contains(local);
+            AnimateSaveButton();
+            if(selected=="move"||selected=="floor")UpdatePhoto();
         }
         void UpdateTooltip()
         {
@@ -374,6 +382,7 @@ namespace PuzzleApple.V5
             {
                 var entry=FindFirstObjectByType<WorldEntry>();var group=board.State.Find(draggedGroup);
                 if(entry&&entry.playground&&group?.Independent==true)entry.playground.TryWorldDrop(board,group.Words[0].Meaning,screen);
+                if(openingLesson && board.IsDragging)openingLesson.MissedDrop();
                 CancelLibraryDrag();
             }
             draggedGroup=-1;

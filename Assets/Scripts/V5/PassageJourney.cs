@@ -56,9 +56,10 @@ namespace PuzzleApple.V5
         public ObservableBehaviour movementObservation;
         public FloorImpactSurface floorSurface;
         public FloorDirectedMotion floorMotion;
-        internal SentenceStateOutput FarLightOutput, WhiteDoorOutput;
+        internal SentenceStateOutput FarLightOutput;
+        internal SentenceStateOutput WhiteDoorOutput => TutorialDoor?.StateOutput;
         public SentenceMotionOutput FarRoomMotionOutput {get;internal set;}
-        public SentenceMotionOutput WhiteDoorMotionOutput {get;internal set;}
+        public SentenceMotionOutput WhiteDoorMotionOutput => TutorialDoor?.MotionOutput;
         public bool LampsMoving=>!LampsLit || (FarRoomMotionOutput?.ControlsLamps==true
             ? FarRoomMotionOutput?.HasMotion(SentenceMotion.Light)==true
             : DemonstrationLampMoving(FarRoomMotionOutput,true));
@@ -89,21 +90,16 @@ namespace PuzzleApple.V5
         public bool InApproach {get;private set;}
         public bool InTutorial {get;private set;}
         public bool InReturnPath {get;private set;}
-        public bool InCorridor=>BeyondChamber&&!InSecondRoom&&!InTutorial&&!InRailRoom;
+        public bool InCorridor=>BeyondChamber&&!InSecondRoom&&!InTutorial&&!InDarkRoom&&!InRailRoom;
         public CorridorStars ReturnStars=>secondStars;
         public CorridorStars ApproachStars {get;private set;}
         Collider firstPathFloor,approachFloor;
-        public CorridorStars ActiveStars=>InApproach?ApproachStars:InReturnPath?secondStars:Stars;
+        public CorridorStars ActiveStars=>InLessonPath?LessonStars:InApproach?ApproachStars:InReturnPath?secondStars:Stars;
         [SerializeField] CorridorStars firstStars, secondStars;
         public float DoorwayLighting {get;private set;}
         public float RoomBloom {get;private set;}
-        public bool DoorOpen {get;private set;}
-        HingeState hinge = new HingeState {cycleOpening = true};
-        public float DoorProgress
-        {
-            get => hinge.progress;
-            private set { if (hinge.progress == value) return; hinge.progress = value; BoundaryChanged?.Invoke(); }
-        }
+        public bool DoorOpen => TutorialDoor && TutorialDoor.Open;
+        public float DoorProgress => TutorialDoor ? TutorialDoor.BoundaryProgress : 0;
         public float BoundaryProgress => DoorProgress;
         public bool AllowsConnection => DoorProgress > 0;
         public event System.Action BoundaryChanged;
@@ -112,7 +108,7 @@ namespace PuzzleApple.V5
         public float Brightness {get;private set;}
         public PassageEntranceDoor EntranceDoor {get;private set;}
         public bool LightTransitionEnabled {get;private set;}
-        public bool DoorTransitionEnabled {get;private set;}
+        public bool DoorTransitionEnabled => TutorialDoor && TutorialDoor.TransitionEnabled;
         public Transform Root {get;private set;}
         public WhiteAscent Ascent {get;private set;}
         public ChargeDoor EndingDoor {get;private set;}
@@ -120,22 +116,31 @@ namespace PuzzleApple.V5
         public IReadOnlyList<DriftingLight> Lamps=>lamps;
         readonly List<DriftingLight> lamps=new List<DriftingLight>();
         Material lampInk;
-        Material doorEdge,corridorMaterial,returnEdge,returnMaterial,approachMaterial,approachEdge,doorFilaments;
+        Material doorEdge,corridorMaterial,returnEdge,returnMaterial,approachMaterial,approachEdge;
         WallPassage passage;
         public CorridorStars Stars => firstStars;
         public float CorridorBrightness=>ActiveStars?ActiveStars.Brightness:1;
         public bool CorridorOn=>!ActiveStars||ActiveStars.On;
         public bool CorridorLightTransitionEnabled=>ActiveStars&&ActiveStars.TransitionEnabled;
-        public bool CorridorLightChanging=>(firstStars&&firstStars.Changing)||(secondStars&&secondStars.Changing)||(ApproachStars&&ApproachStars.Changing);
+        public bool CorridorLightChanging=>(firstStars&&firstStars.Changing)||(LessonStars&&LessonStars.Changing)||(secondStars&&secondStars.Changing)||(ApproachStars&&ApproachStars.Changing);
         readonly List<Collider> rails=new List<Collider>();
         public bool IsRail(Collider collider)=>rails.Contains(collider);
-        internal float WhiteDoorZ => pathLength;
-        Transform doorHinge;
-        Collider[] doorColliders;
-        CharacterController doorPlayer;
-        bool ignoringDoorPlayer;
-
-        internal BoxCollider WhiteDoorCollider { get; private set; }
+        public HandledDoor DarkEntrance { get; private set; }
+        public HandledDoor DarkExit { get; private set; }
+        public HandledDoor TutorialDoor { get; private set; }
+        public MoveTutorialRoom DarkRoom { get; private set; }
+        public CorridorStars LessonStars { get; private set; }
+        public bool InDarkRoom { get; private set; }
+        public bool InLessonPath { get; private set; }
+        public float TutorialStart => TutorialDoor.transform.localPosition.z;
+        Collider lessonFloor;
+        Material lessonMaterial, lessonEdge;
+        GameObject hiddenExitWall, revealedExitWall;
+        [Min(.1f)] public float darkExitRevealSeconds=.7f;
+        Material darkExitCover;
+        float darkExitFade;
+        Renderer[] darkExitEdges;
+        internal BoxCollider WhiteDoorCollider => Door.GetComponent<BoxCollider>();
 
         Color emission;
         Color initialBackground;
@@ -153,7 +158,7 @@ namespace PuzzleApple.V5
             firstPathFloor=layout.firstFloor;
             approachFloor=layout.approachFloor;
             pathWidth=firstPathFloor.transform.localScale.x;
-            pathLength=layout.tutorialEntrance.transform.localPosition.z;
+            pathLength=layout.darkEntrance.transform.localPosition.z;
             GarageDoor=layout.garageEntrance;
             GarageExitDoor=layout.garageExit;
             EntranceDoor=layout.farEntrance;
@@ -172,13 +177,17 @@ namespace PuzzleApple.V5
             doorEdge=layout.Animate(layout.firstEdge.sharedMaterial);
             returnEdge=layout.Animate(layout.railEdge.sharedMaterial);
             approachEdge=layout.Animate(layout.approachEdge.sharedMaterial);
-            doorFilaments=layout.Animate(layout.doorEdge.sharedMaterial);
+            lessonEdge=layout.Animate(layout.doorEdge.sharedMaterial);
+            lessonFloor=layout.lessonFloor;
+            lessonMaterial=layout.AnimateSeparate(lessonFloor.GetComponent<Renderer>());
             passage.BindStairBlend(corridorMaterial,wallThickness);
             lampInk=layout.Animate(layout.exitSphere.surface.sharedMaterial);
             emission=lampMaterial.GetColor("_EmissionColor");
 
             Tutorial=gameObject.AddComponent<MoveTutorialRoom>();
             Tutorial.Bind(this,layout,emission);
+            DarkRoom=gameObject.AddComponent<MoveTutorialRoom>();
+            DarkRoom.Bind(this,layout,emission,true);
             RailRoom=gameObject.AddComponent<RailChargeRoom>();
             RailRoom.Bind(this,layout);
             RailEntranceLamp=layout.railEntranceLamp.gameObject.AddComponent<BracketLamp>();
@@ -194,12 +203,24 @@ namespace PuzzleApple.V5
                 foreach(var rail in enclosure.boundaries)
                     if(rail.gameObject.activeSelf)rails.Add(rail);
 
-            Door=layout.whiteDoor.Leaf;
-            doorHinge=layout.whiteDoor.Pivot;
-            WhiteDoorCollider=Door.GetComponent<BoxCollider>();
-            Door.GetComponentInChildren<ProgressLock>(true).BindBoundary(this);
-            doorColliders=doorHinge.GetComponentsInChildren<Collider>();
-            doorPlayer=entry.player.GetComponent<CharacterController>();
+            TutorialDoor=layout.whiteDoor;
+            Door=TutorialDoor.Leaf;
+            DarkEntrance=layout.darkEntrance;
+            DarkExit=layout.darkExit;
+            var lessonSurface = lessonFloor.GetComponent<Renderer>();
+            TutorialDoor.Bind(this, LightSpace.LessonPath | LightSpace.SphereRoom, lessonSurface, true);
+            DarkEntrance.Bind(this, LightSpace.FirstPath | LightSpace.DarkRoom, firstPathFloor.GetComponent<Renderer>(), true);
+            darkExitEdges=layout.darkExitEdges;
+            DarkExit.Bind(this, LightSpace.DarkRoom | LightSpace.LessonPath, lessonSurface, false);
+            revealedExitWall=layout.darkExitWall.gameObject;
+            revealedExitWall.SetActive(false);
+            foreach (var rim in darkExitEdges) rim.enabled=false;
+            hiddenExitWall=layout.hiddenExitWall;
+            hiddenExitWall.SetActive(true);
+            TutorialDoor.BoundaryChanged += () => {
+                if (DoorProgress > 0) Tutorial.MotionOutput?.Introduce(entry.board.State.Knows("move"));
+                BoundaryChanged?.Invoke();
+            };
             if(floorSurface){
                 floorSurface.Build(layout.farFloor);
                 floorSurface.BuildWalls(layout.farWalls);
@@ -227,6 +248,8 @@ namespace PuzzleApple.V5
                 movementObservation.members=lamps.ConvertAll(l=>l.GetComponent<SphereCollider>()).ToArray();
                 movementObservation.Available=false;
             }
+            LessonStars=layout.lessonStars;
+            LessonStars.Bind(this,TutorialStart-LessonStars.transform.localPosition.z,opening.height,RoomWallThickness,lessonMaterial,lessonEdge,LightSpace.LessonPath);
             ApproachStars=layout.approachStars;
             firstStars.Bind(this,pathLength,opening.height,wallThickness,corridorMaterial,doorEdge,LightSpace.FirstPath);
             ApproachStars.Bind(this,RoomStart-ApproachOrigin,opening.height,wallThickness,approachMaterial,approachEdge,LightSpace.ApproachPath);
@@ -234,7 +257,10 @@ namespace PuzzleApple.V5
             GarageDoor.Bind(this,null,true);
             GarageExitDoor.Bind(this,RailRoom,false);
             EntranceDoor.Bind(this,null,false);
-            BoundaryChanged+=UpdateFirstFloorBlend;
+            DarkEntrance.BoundaryChanged+=UpdateFirstFloorBlend;
+            DarkExit.BoundaryChanged+=UpdateLessonFloorBlend;
+            TutorialDoor.BoundaryChanged+=UpdateLessonFloorBlend;
+            UpdateLessonFloorBlend();
             GarageExitDoor.BoundaryChanged+=UpdateApproachFloorBlend;
             EntranceDoor.BoundaryChanged+=UpdateApproachFloorBlend;
             UpdateFirstFloorBlend();
@@ -243,14 +269,42 @@ namespace PuzzleApple.V5
             SentenceSceneBindings.BindChapterOne(entry);
         }
         internal float FirstPathLight=>corridorMaterial ? corridorMaterial.GetFloat("_CorridorLight") : 1;
-        void UpdateFirstFloorBlend()=>SetFloorBlend(corridorMaterial,firstPathFloor,0,DoorProgress,
-            Mathf.Max(RoomWallThickness,-2*chamberBoundary));
+        void UpdateFirstFloorBlend()=>SetFloorBlend(corridorMaterial,firstPathFloor,0,DarkEntrance.BoundaryProgress);
+        void UpdateLessonFloorBlend()=>SetFloorBlend(lessonMaterial,lessonFloor,DarkExit.BoundaryProgress,DoorProgress);
+
+        internal void RevealDarkExit()
+        {
+            if (DarkExit.Revealed) return;
+            // The closed door takes over collision while the original wall still covers its frame and hardware.
+            hiddenExitWall.GetComponent<Collider>().enabled=false;
+            var wall=hiddenExitWall.GetComponent<Renderer>();
+            darkExitCover=WallPassage.CreateApertureCover(wall);
+            var t=wall.transform;
+            var scale=t.localScale;
+            scale.z+=.5f;
+            t.localScale=scale;
+            // Fade the whole old finish across the new wall, including any difference in their room lighting.
+            darkExitCover.SetFloat("_PassageCover",2);
+            darkExitCover.SetFloat("_PassageOpacity",1);
+            revealedExitWall.SetActive(true);
+            foreach (var rim in darkExitEdges) rim.enabled=true;
+            DarkExit.Reveal();
+        }
+
+        void AdvanceDarkExitReveal()
+        {
+            if(!darkExitCover || darkExitFade>=1)return;
+            darkExitFade=Mathf.Min(1,darkExitFade+ObservationTime.DeltaTime/Mathf.Max(.1f,darkExitRevealSeconds));
+            darkExitCover.SetFloat("_PassageOpacity",1-Mathf.SmoothStep(0,1,darkExitFade));
+            if(darkExitFade>=1)hiddenExitWall.SetActive(false);
+        }
+
         void UpdateApproachFloorBlend()=>SetFloorBlend(approachMaterial,approachFloor,GarageExitDoor.BoundaryProgress,EntranceDoor.BoundaryProgress);
 
-        void SetFloorBlend(Material material,Collider floor,float startOpen,float endOpen,float sampleDepth=RoomWallThickness)
+        void SetFloorBlend(Material material,Collider floor,float startOpen,float endOpen)
         {
             material.SetVector("_PassageFloorBlend",new Vector4(startOpen*doorwayFloorBlendLength,
-                endOpen*doorwayFloorBlendLength,floor.transform.localScale.z,sampleDepth));
+                endOpen*doorwayFloorBlendLength,floor.transform.TransformVector(Vector3.forward).magnitude,RoomWallThickness));
         }
 
         void FixedUpdate()
@@ -275,36 +329,14 @@ namespace PuzzleApple.V5
         {
             var player=entry.player.GetComponent<CharacterController>();
             foreach(var lamp in lamps)Physics.IgnoreCollision(lamp.GetComponent<SphereCollider>(),player,true);
-            if (ignoringDoorPlayer) SetDoorPlayerCollision(true);
+            foreach (var door in new[]{DarkEntrance, DarkExit, TutorialDoor}) if (door) door.RefreshCollision();
         }
         public void OpenDoor()=>SetDoor(true);
-        public void SetDoor(bool value){DoorOpen=value;DoorTransitionEnabled=true;}
-        public void HoldDoor()=>DoorTransitionEnabled=false;
-        WhiteDoorState whiteDoor;
-        // The white door between corridor and tutorial room, as commanded by on/off door.
-        public ISwitchableDoor WhiteDoor => whiteDoor ??= new WhiteDoorState(this);
-        // The hinge borders these two spaces. Opening it also unlocks the rail corridor beyond the tutorial.
-        public LightSpace WhiteDoorSpaces => LightSpace.FirstPath | LightSpace.SphereRoom;
-        sealed class WhiteDoorState : ISwitchableDoor, ISentenceOutputState<HingeState>
-        {
-            readonly PassageJourney journey;
-            public HingeState CaptureState() => journey.hinge;
-            public bool TryRestoreState(HingeState state)
-            {
-                if (!journey.doorHinge || !journey.doorPlayer || !(state.progress >= 0 && state.progress <= 1)) return false;
-                if (state.progress < journey.DoorProgress && journey.PlayerBlocksSwing(journey.SwingAngle(state.progress))) return false;
-                journey.hinge.cycleOpening = state.cycleOpening;
-                journey.ApplyDoorProgress(state.progress);
-                Physics.SyncTransforms();
-                if (journey.ignoringDoorPlayer && !journey.DoorOverlapsPlayer()) journey.SetDoorPlayerCollision(false);
-                return true;
-            }
-            public WhiteDoorState(PassageJourney owner) { journey=owner; }
-            public bool WouldChange(bool open) => open ? journey.DoorProgress<.999f : journey.DoorProgress>.001f;
-            public void SetOpen(bool open) => journey.SetDoor(open);
-            public void Hold() => journey.HoldDoor();
-            public void Release() => journey.HoldDoor();
-        }
+        public void SetDoor(bool value)=>TutorialDoor.SetOpen(value);
+        public void HoldDoor()=>TutorialDoor.Hold();
+        public ISwitchableDoor WhiteDoor => TutorialDoor;
+        public LightSpace WhiteDoorSpaces => TutorialDoor.Spaces;
+
         // Motion-sentence targets per space; each object keeps its own motion presentation.
         MotionTarget whiteDoorMotion, corridorMotion, farRoomMotion;
         public ISentenceMovable WhiteDoorMotion => whiteDoorMotion ??= new MotionTarget(s => s==SentenceMotion.Door && CanCycleDoor);
@@ -335,7 +367,7 @@ namespace PuzzleApple.V5
             public bool Lit => lit();
         }
         [System.Flags]
-        public enum LightSpace { Chamber=1, FirstPath=2, SphereRoom=4, ReturnPath=8, FarRoom=16, All=Chamber|FirstPath|SphereRoom|ReturnPath|FarRoom|Ascent|RailRoom|ApproachPath, Playground=32, Gallery=64, Garden=128, Vitruvian=256, Ascent=512, ChapterLesson=1024, RailRoom=2048, ApproachPath=4096 }
+        public enum LightSpace { Chamber=1, FirstPath=2, SphereRoom=4, ReturnPath=8, FarRoom=16, All=Chamber|FirstPath|SphereRoom|ReturnPath|FarRoom|Ascent|RailRoom|ApproachPath|DarkRoom|LessonPath, Playground=32, Gallery=64, Garden=128, Vitruvian=256, Ascent=512, ChapterLesson=1024, RailRoom=2048, ApproachPath=4096, DarkRoom=8192, LessonPath=16384 }
 
         public LightSpace PlayerSpace {
             get {
@@ -346,6 +378,8 @@ namespace PuzzleApple.V5
                 if(!BeyondChamber || entry.portableClosure && entry.portableClosure.Isolated)return LightSpace.Chamber;
                 if(EndingDoor && Root && EndingDoor.OnStairSide(Root.InverseTransformPoint(entry.player.transform.position)))return LightSpace.Ascent;
                 if(InSecondRoom)return LightSpace.FarRoom;
+                if(InDarkRoom)return LightSpace.DarkRoom;
+                if(InLessonPath)return LightSpace.LessonPath;
                 if(InTutorial)return LightSpace.SphereRoom;
                 if(InRailRoom)return LightSpace.RailRoom;
                 if(InApproach)return LightSpace.ApproachPath;
@@ -371,6 +405,8 @@ namespace PuzzleApple.V5
         {
             if ((scope & LightSpace.Chamber)!=0 && entry.chamberLight) yield return entry.chamberLight;
             if ((scope & LightSpace.FirstPath)!=0 && firstStars) yield return firstStars;
+            if ((scope & LightSpace.DarkRoom)!=0 && DarkRoom) yield return DarkRoom;
+            if ((scope & LightSpace.LessonPath)!=0 && LessonStars) yield return LessonStars;
             if ((scope & LightSpace.SphereRoom)!=0 && Tutorial) yield return Tutorial;
             if ((scope & LightSpace.ReturnPath)!=0 && secondStars) yield return secondStars;
             if ((scope & LightSpace.ReturnPath)!=0 && RailEntranceLamp) yield return RailEntranceLamp;
@@ -422,6 +458,8 @@ namespace PuzzleApple.V5
         {
             if(!target)return 0;
             if(Platform && target==Platform.Deck)return PassagePlatform.ControlSpaces;
+            if(target==lessonFloor)return LightSpace.LessonPath;
+            if(DarkRoom && DarkRoom.IsFloor(target))return LightSpace.DarkRoom;
             if(target==firstPathFloor)return LightSpace.FirstPath;
             if(target==approachFloor)return LightSpace.ApproachPath;
             if(RailRoom && RailRoom.IsFloor(target))return LightSpace.RailRoom;
@@ -438,9 +476,11 @@ namespace PuzzleApple.V5
             if(EndingDoor && target.transform.IsChildOf(EndingDoor.transform) && distance<=doorCollectionDistance && EndingDoor.Owns(target))return "door";
             if(RailRoom && RailRoom.IsLit(target) || RailEntranceLamp && RailEntranceLamp.IsLit(target))return "light";
             if(InTutorial&&Tutorial.IsLit(target))return "light";
-            if(target.transform.IsChildOf(doorHinge.parent)&&distance<=doorCollectionDistance)
+            if(InDarkRoom && DarkRoom.IsLit(target))return "light";
+            var handled=target.GetComponentInParent<HandledDoor>();
+            if(handled && handled.Revealed && distance<=doorCollectionDistance)
                 return "door";
-            if(Platform && target==Platform.Deck && distance<=7)return "floor";
+            if(Platform && target==Platform.Deck && distance<=7 && Tutorial.ExitClearedOnce)return "floor";
             if(entry.board.State.Knows("floor") && FloorSpace(target)!=0)return "floor";
             if(InSecondRoom&&LampsLit&&target.GetComponent<DriftingLight>())return "light";
             return null;
@@ -448,6 +488,7 @@ namespace PuzzleApple.V5
         void Update()
         {
             if(!Root)return;
+            AdvanceDarkExitReveal();
             if(!entry.portableClosure||!entry.portableClosure.Isolated)
             {
                 var p=Root.InverseTransformPoint(entry.player.transform.position);
@@ -456,7 +497,9 @@ namespace PuzzleApple.V5
                 InRailRoom=BeyondChamber&&p.z>=GarageStart&&p.z<GarageExit;
                 InApproach=BeyondChamber&&p.z>=GarageExit&&p.z<RoomStart;
                 if(InSecondRoom)FarRoomMotionOutput?.Introduce(entry.board.State.Knows("move"));
-                InTutorial=BeyondChamber&&p.z>pathLength+.15f&&p.z<Tutorial.ExitZ;
+                InDarkRoom=BeyondChamber && p.z>=pathLength && p.z<DarkRoom.ExitZ;
+                InLessonPath=BeyondChamber && p.z>=DarkRoom.ExitZ && p.z<TutorialStart;
+                InTutorial=BeyondChamber&&p.z>=TutorialStart&&p.z<Tutorial.ExitZ;
                 InReturnPath=InCorridor&&!InApproach&&p.z>=Tutorial.ExitZ;
             }
 
@@ -467,96 +510,28 @@ namespace PuzzleApple.V5
             // The far room is visible along the whole second corridor, so its glow and fog build up over that walk.
             DoorwayLighting=BeyondChamber?Mathf.SmoothStep(0,1,Mathf.InverseLerp(GarageExit-RoomStart,2,viewDepth)):0;
             if(InApproach)DoorwayLighting*=EntranceDoor?Mathf.SmoothStep(0,1,EntranceDoor.Progress):0;
-            UpdateDoorSwing();
-            if(LightTransitionEnabled)Brightness=RoomLighting.AdvanceLevel(Brightness,LightsOn?1:0,Time.unscaledDeltaTime/Mathf.Max(.01f,lightFadeDuration),FarLightOutput?.FinishFraction??0);ApplyLight();
+            DarkEntrance.Step();
+            DarkExit.Step();
+            TutorialDoor.Step();
+            if(LightTransitionEnabled)Brightness=RoomLighting.AdvanceLevel(Brightness,LightsOn?1:0,ObservationTime.DeltaTime/Mathf.Max(.01f,lightFadeDuration),FarLightOutput?.FinishFraction??0);ApplyLight();
             if(movementObservation)movementObservation.Available=InSecondRoom&&!entry.sentenceRuntime.MotionFrozen&&LampsMoving&&(!entry.portableClosure||!entry.portableClosure.Isolated);
-            float sphereRoomBloom = InTutorial ? 1 : 0;
+            float sphereRoomBloom = InTutorial || InDarkRoom ? 1 : 0;
             if (InCorridor)
                 sphereRoomBloom=InReturnPath ? Mathf.SmoothStep(0,1,Mathf.InverseLerp(Tutorial.ExitZ+2,Tutorial.ExitZ,viewZ))
-                    : InApproach ? 0 : DoorProgress; // seen through the open door, the sphere room keeps its in-room glow
+                    : InApproach ? 0 : InLessonPath ? DoorProgress : DarkEntrance.BoundaryProgress; // seen through the open door, the sphere room keeps its in-room glow
             // Keep the spheres' halos visible while limiting overlap through the open entrance.
-            RoomBloom=Mathf.MoveTowards(RoomBloom,InRailRoom ? 1 : Mathf.Max(.8f*sphereRoomBloom,DoorwayLighting),Time.unscaledDeltaTime/.8f);
+            RoomBloom=Mathf.MoveTowards(RoomBloom,InRailRoom ? 1 : Mathf.Max(.8f*sphereRoomBloom,DoorwayLighting),ObservationTime.DeltaTime/.8f);
             if(glowVolume){
                 float niche=InSecondRoom && EndingDoor?EndingDoor.NicheBloomWeight(entry.player.view):1;
                 if(InRailRoom)niche=Mathf.Min(GarageDoor.BloomWeight(entry.player.view),GarageExitDoor.BloomWeight(entry.player.view));
-                glowVolume.weight=Mathf.MoveTowards(glowVolume.weight,entry.portableClosure&&entry.portableClosure.Isolated?0:RoomBloom*niche,Time.unscaledDeltaTime/.8f);
+                glowVolume.weight=Mathf.MoveTowards(glowVolume.weight,entry.portableClosure&&entry.portableClosure.Isolated?0:RoomBloom*niche,ObservationTime.DeltaTime/.8f);
             }
             entry.player.view.GetComponent<Camera>().backgroundColor=ViewBeyondChamber?Color.black:initialBackground;
             if(cameraData)cameraData.renderPostProcessing=initialPostProcessing;
         }
-        float SwingAngle(float progress)=>openAngle*Mathf.SmoothStep(0,1,progress);
         public bool CanCycleDoor => Door && (!entry.playground || !entry.playground.IsOutside && !entry.playground.InChapter)
             && (!entry.portableClosure || !entry.portableClosure.Isolated);
 
-        void UpdateDoorSwing()
-        {
-            bool cycling = !DoorTransitionEnabled && CanCycleDoor && WhiteDoorMotionOutput?.HasMotion(SentenceMotion.Door) == true;
-            if (cycling && Time.deltaTime>0) DoorOpen = hinge.CycleTarget();
-            float target = DoorOpen ? 1 : 0;
-            float next = DoorTransitionEnabled || cycling
-                ? SentenceStateOutput.Advance(DoorProgress,target,Time.deltaTime/Mathf.Max(.01f,doorDuration),WhiteDoorOutput)
-                : DoorProgress;
-            bool opening = next > DoorProgress;
-            if(opening)Tutorial.MotionOutput?.Introduce(entry.board.State.Knows("move"));
-            if (opening || next < DoorProgress && !PlayerBlocksSwing(SwingAngle(next)))
-                ApplyDoorProgress(next);
-            if (DoorProgress == target) DoorTransitionEnabled = false;
-            if (!opening && ignoringDoorPlayer && !DoorOverlapsPlayer()) SetDoorPlayerCollision(false);
-        }
-
-        void ApplyDoorProgress(float next)
-        {
-            if (next == DoorProgress) return;
-            if (next > DoorProgress && !ignoringDoorPlayer) SetDoorPlayerCollision(true);
-            doorHinge.localRotation = Quaternion.Euler(0, SwingAngle(next), 0);
-            if (doorFilaments) doorFilaments.SetFloat("_Visibility",Mathf.SmoothStep(0,1,next));
-            DoorProgress = next;
-        }
-
-        void SetDoorPlayerCollision(bool ignore)
-        {
-            foreach (var part in doorColliders) Physics.IgnoreCollision(part, doorPlayer, ignore);
-            ignoringDoorPlayer = ignore;
-        }
-
-        bool DoorOverlapsPlayer()
-        {
-            foreach (var part in doorColliders)
-                if (Physics.ComputePenetration(part, part.transform.position, part.transform.rotation,
-                    doorPlayer, doorPlayer.transform.position, doorPlayer.transform.rotation, out _, out _)) return true;
-            return false;
-        }
-
-        bool PlayerBlocksSwing(float nextAngle)
-        {
-            var motor=entry.player.GetComponent<CharacterController>();
-            Vector3 centre=doorHinge.parent.InverseTransformPoint(motor.bounds.center)-doorHinge.localPosition;
-            if(Mathf.Abs(centre.y-Door.localPosition.y)>(motor.height+Door.localScale.y)*.5f)return false;
-            float padding=motor.radius+.16f;
-            float halfDepth=Door.localScale.z*.5f;
-            float minX=Door.localPosition.x-Door.localScale.x*.5f, maxX=minX+Door.localScale.x;
-            if(Mathf.Abs(centre.z)<padding && centre.x>=minX-padding && centre.x<=maxX+padding)return true;
-            float currentAngle=SwingAngle(DoorProgress);
-            float midAngle=(currentAngle+nextAngle)*.5f;
-            float bearing=Mathf.Atan2(-centre.z,centre.x)*Mathf.Rad2Deg;
-            float angle=Mathf.Clamp(midAngle+Mathf.DeltaAngle(midAngle,bearing),Mathf.Min(currentAngle,nextAngle),Mathf.Max(currentAngle,nextAngle));
-            Vector3 local=Quaternion.Euler(0,-angle,0)*centre;
-            float x=Mathf.Clamp(local.x,minX,maxX);
-            float z=Mathf.Clamp(local.z,-halfDepth,halfDepth);
-            if (new Vector2(local.x-x,local.z-z).sqrMagnitude<padding*padding) return true;
-
-            // Handles project beyond the slab. Check both at the proposed closing angle.
-            var turn = Quaternion.AngleAxis(nextAngle-currentAngle,doorHinge.up);
-            foreach (var part in doorColliders)
-            {
-                if (!(part is SphereCollider)) continue;
-                var knob = part.transform;
-                var nextPosition = doorHinge.position + turn * (knob.position - doorHinge.position);
-                if (Physics.ComputePenetration(part,nextPosition,turn * knob.rotation,
-                    motor,motor.transform.position,motor.transform.rotation,out _,out _)) return true;
-            }
-            return false;
-        }
         void ApplyLight()
         {
             if(!lampInk)return;
@@ -574,6 +549,6 @@ namespace PuzzleApple.V5
             var desired=p+delta;desired.x=Mathf.Clamp(desired.x,-pathWidth*.5f+.3f,pathWidth*.5f-.3f);
             return Root.TransformVector(desired-p);
         }
-        void OnDestroy(){if(returnMaterial)Destroy(returnMaterial);}
+        void OnDestroy(){if(returnMaterial)Destroy(returnMaterial);if(darkExitCover)Destroy(darkExitCover);}
     }
 }

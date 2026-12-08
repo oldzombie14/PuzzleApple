@@ -7,12 +7,17 @@ using UnityEngine.UI;
 namespace PuzzleApple.V5
 {
     // V4's contrast shader reads the world image, not the UI or a later effect camera.
-    // Keep V5 at native resolution with an unstyled output image.
+    // The observation lens affects only the world image beneath the HUD.
     public sealed class ReticleBackground : MonoBehaviour
     {
         public Camera worldCamera;
         public Image eye;
         public GameObject reticle;
+        [SerializeField] Shader observationLensShader;
+        BehaviourObserver observer;
+        Material lens;
+        float wavePhase,lensBlend;
+        static readonly int LensParams=Shader.PropertyToID("_LensParams");
         [SerializeField,Min(4)] float pointerDiameterPixels=12;
         RawImage pointerDot;
         Material pointerInk,solidPointerInk;
@@ -51,6 +56,8 @@ namespace PuzzleApple.V5
             image.raycastTarget=false;
             image.rectTransform.anchorMin=Vector2.zero;image.rectTransform.anchorMax=Vector2.one;
             image.rectTransform.offsetMin=image.rectTransform.offsetMax=Vector2.zero;
+            observer=GetComponent<BehaviourObserver>();
+            if(observationLensShader)lens=new Material(observationLensShader);
             var pointerCanvas=new GameObject("Game pointer overlay",typeof(RectTransform),typeof(Canvas)).GetComponent<Canvas>();
             pointerCanvas.transform.SetParent(output.transform.parent,false);
             pointerCanvas.renderMode=RenderMode.ScreenSpaceOverlay;
@@ -102,13 +109,33 @@ namespace PuzzleApple.V5
             Contrast.SetTexture("_ReticleSceneColor",frame);
             Contrast.SetVector("_ReticleViewportSize",new Vector4(frame.width,frame.height,0,0));
         }
+
+        void UpdateLens()
+        {
+            if(!lens)return;
+            float phase=observer && observer.isActiveAndEnabled?observer.MoveWaveProgress:0;
+            if(phase>0 && phase<1){
+                wavePhase=phase;
+                lensBlend=Mathf.Clamp01(phase/.06f)*(observer.MoveLearned?.5f:1);
+            }else if(lensBlend>0){
+                lensBlend=phase>=1?0:Mathf.MoveTowards(lensBlend,0,Time.unscaledDeltaTime/.1f);
+                if(lensBlend==0)image.material=null;
+            }
+            if(lensBlend==0)return;
+            lens.SetVector(LensParams,new Vector4(wavePhase,lensBlend,0,0));
+            if(image.material!=lens)image.material=lens;
+        }
+
         void LateUpdate()
         {
             UpdatePointer();
             if(frame&&(frame.width!=Screen.width||frame.height!=Screen.height))Resize();
+            UpdateLens();
         }
         void OnDisable()
         {
+            if(lens)Destroy(lens);
+            lensBlend=wavePhase=0;
             if(pointerDot)Destroy(pointerDot.transform.parent.gameObject);
             if(pointerInk)Destroy(pointerInk);
             if(solidPointerInk)Destroy(solidPointerInk);

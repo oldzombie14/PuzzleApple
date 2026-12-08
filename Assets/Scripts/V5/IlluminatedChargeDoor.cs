@@ -19,7 +19,7 @@ namespace PuzzleApple.V5
         protected void AdvanceGlow()
         {
             if (InSentenceRegion)
-                DoorGlow = ChargeDoor.FadeGlow(DoorGlow, LightHeld, Time.unscaledDeltaTime);
+                DoorGlow = ChargeDoor.FadeGlow(DoorGlow, LightHeld, ObservationTime.DeltaTime);
         }
     }
 }

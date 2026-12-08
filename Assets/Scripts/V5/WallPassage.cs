@@ -39,7 +39,6 @@ namespace PuzzleApple.V5
             remove { if (lamp) lamp.BrightnessChanged -= value; }
         }
         public float Reveal=>Revealed || journey&&journey.ViewBeyondChamber?1:LightReveal;
-        Material returnGlow;
         void Start()
         {
             var wall=exitWall ? exitWall : walls[0];
@@ -48,7 +47,6 @@ namespace PuzzleApple.V5
             layout.Prepare();
             cover=wall.GetComponent<Renderer>();
             wall.GetComponent<Collider>().enabled=false;
-            var mat=cover.sharedMaterial;
             float thick=Mathf.Min(wall.lossyScale.x,wall.lossyScale.z);
             Entrance=layout.entrance;
             openingWall=layout.openingWall;
@@ -56,12 +54,19 @@ namespace PuzzleApple.V5
             wallProperties=new MaterialPropertyBlock();
             stairInk=layout.Animate(layout.entranceFinish.sharedMaterial);
             glow=layout.Animate(layout.entranceOutline.sharedMaterial);
-            returnGlow=layout.Animate(layout.returnOutline.sharedMaterial);
             revealLock=layout.revealLock;
             revealLock.BindBoundary(this);
             // Solid wall sections keep their depth and shadows. Only the aperture fades,
             // after the opaque exterior has rendered, so the path appears continuously.
-            coverInk=new Material(mat);
+            coverInk=CreateApertureCover(cover);
+            journey.Bind(layout,this,thick);
+            BindStairBlend(stairInk,thick);
+            UpdateStairs();
+        }
+
+        internal static Material CreateApertureCover(Renderer cover)
+        {
+            var coverInk=new Material(cover.sharedMaterial);
             coverInk.SetFloat("_PassageCover",1);
             coverInk.SetFloat("_SrcBlend",(float)UnityEngine.Rendering.BlendMode.SrcAlpha);
             coverInk.SetFloat("_DstBlend",(float)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
@@ -73,9 +78,7 @@ namespace PuzzleApple.V5
             coverInk.SetShaderPassEnabled("DepthNormals",false);
             cover.sharedMaterial=coverInk;
             cover.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
-            journey.Bind(layout,this,thick);
-            BindStairBlend(stairInk,thick);
-            UpdateStairs();
+            return coverInk;
         }
 
         internal void BindStairBlend(Material surface,float wallThickness)
@@ -114,9 +117,8 @@ namespace PuzzleApple.V5
             wallProperties.SetVector("_RoomShellInward",Vector3.back);
             openingWall.SetPropertyBlock(wallProperties);
             cover.enabled=darkness<1;
-            float corridorGlow=journey&&journey.Stars?Mathf.Lerp(.09f,1,journey.Stars.Brightness):1;
+            float corridorGlow=journey&&journey.Stars?journey.Stars.FilamentVisibility:1;
             glow.SetFloat("_Visibility",darkness*corridorGlow);
-            if(returnGlow)returnGlow.SetFloat("_Visibility",corridorGlow);
             var p=Entrance.InverseTransformPoint(lamp.entry.player.transform.position);
             if(!ReachedEntrance&&Mathf.Abs(p.x)<width*.5f&&p.z>.35f&&p.z<entranceDepth&&p.y>-.2f&&p.y<height)
             {ReachedEntrance=true;reachedEntrance.Invoke();}

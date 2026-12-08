@@ -51,24 +51,26 @@ namespace PuzzleApple.V5
             content.anchoredPosition = Vector2.zero;
             if (scroll.verticalScrollbar) scroll.verticalScrollbar.SetValueWithoutNotify(1);
             for (int i = 0; i < entries.Count; i++)
+                AddRow(entries[i], content, i, RowHeight);
+        }
+        internal static void AddRow(CognitionState.HistoryEntry entry, RectTransform parent, int index, float height)
+        {
+            float width = parent.rect.width;
+            float cell = Mathf.Clamp((width - 16) / entry.Words.Length, 10, 44);
+            float total = cell * entry.Words.Length;
+            var row = Rect("History sentence", parent, new Vector2(0,height), new Vector2(0,-index*height));
+            row.anchorMin = row.anchorMax = row.pivot = new Vector2(.5f,1);
+            for (int j = 0; j < entry.Words.Length; j++)
             {
-                var entry = entries[i];
-                float width = content.rect.width;
-                float cell = Mathf.Min(44, (width - 16) / entry.Words.Length);
-                float total = cell * entry.Words.Length;
-                var row = Rect("History sentence", content, new Vector2(width, RowHeight), new Vector2(0, -i * RowHeight));
-                for (int j = 0; j < entry.Words.Length; j++)
-                {
-                    var rect = Rect(entry.Words[j].Id, row, new Vector2(cell - 8, 36), new Vector2((width-total)*.5f+j*cell+4, -14));
-                    var glyph = rect.gameObject.AddComponent<CenteredSymbolImage>();
-                    glyph.sprite = entry.Words[j].Symbol; glyph.preserveAspect = true;
-                    glyph.color = new Color(.8f,.8f,.8f); glyph.raycastTarget = false;
-                }
-                if (!entry.Effective)
-                {
-                    var line = Rect("Not established", row, new Vector2(total, 2), new Vector2((width-total)*.5f, -31));
-                    var ink = line.gameObject.AddComponent<Image>(); ink.color = new Color(.8f,.8f,.8f); ink.raycastTarget = false;
-                }
+                var rect = Rect(entry.Words[j].Id, row, new Vector2(cell-8,36), new Vector2(-total*.5f+j*cell+4, -(height-36)*.5f));
+                var glyph = rect.gameObject.AddComponent<CenteredSymbolImage>();
+                glyph.sprite = entry.Words[j].Symbol; glyph.preserveAspect = true;
+                glyph.color = new Color(.8f,.8f,.8f); glyph.raycastTarget = false;
+            }
+            if (!entry.Effective)
+            {
+                var line = Rect("Not established", row, new Vector2(total,2), new Vector2(-total*.5f,1-height*.5f));
+                var ink = line.gameObject.AddComponent<Image>(); ink.color = new Color(.8f,.8f,.8f); ink.raycastTarget = false;
             }
         }
         static RectTransform Rect(string name, Transform parent, Vector2 size, Vector2 position)

@@ -302,7 +302,7 @@ namespace PuzzleApple.V5
             appearance.Draw(Mathf.Max(flash>0?.015f:0,TotalEnergy),DoorGlow,rt?rt.LampBoost(PassageJourney.LightSpace.FarRoom):1,
                 warm,flash>0,proximityHint);
             var color=Color.Lerp(Color.white,fullWarmColor,Warmth);
-            glyphGlow=Mathf.MoveTowards(glyphGlow,Charged?1:0,Time.unscaledDeltaTime/.8f);
+            glyphGlow=Mathf.MoveTowards(glyphGlow,Charged?1:0,ObservationTime.DeltaTime/.8f);
             inscription.SetColor("_GlyphEmission",color*(.3f*glyphGlow));
         }
         internal void DrawChargeTrack(Transform[] fills,Transform[] grooves,float width,float height,float charge)
@@ -356,14 +356,14 @@ namespace PuzzleApple.V5
             p.MovementLocked=p.CinematicLocked=panel.InputBlocked=true;
             var start=p.view.rotation;var up=Quaternion.AngleAxis(-35,p.view.right)*start;
             try{
-                for(float t=0;t<.38f;t+=Time.unscaledDeltaTime){
+                for(float t=0;t<.38f;t+=ObservationTime.DeltaTime){
                     if(impact)p.view.rotation=Quaternion.Slerp(start,up,Mathf.Clamp01(t/.3f));
                     output.WorldVisibility=1-Mathf.SmoothStep(0,1,t/.38f);yield return null;
                 }
                 output.WorldVisibility=0;
                 p.Teleport(stairs?StairLanding:RoomLanding,transform.rotation);
                 yield return null;
-                for(float t=0;t<.5f;t+=Time.unscaledDeltaTime){output.WorldVisibility=Mathf.SmoothStep(0,1,t/.5f);yield return null;}
+                for(float t=0;t<.5f;t+=ObservationTime.DeltaTime){output.WorldVisibility=Mathf.SmoothStep(0,1,t/.5f);yield return null;}
             }finally{output.WorldVisibility=1;p.MovementLocked=move;p.CinematicLocked=look;panel.InputBlocked=input;p.SuppressInteractionThisFrame();Stunned=false;}
         }
         void OnDestroy(){appearance?.Dispose();}

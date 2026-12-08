@@ -17,12 +17,20 @@ namespace PuzzleApple.V5
 
         public ChapterRoom room;
         public Transform[] originals;
+        [Tooltip("When assigned, only renderers using this material receive the frame finish.")]
+        public Material frameMaterial;
         public Transform splitter,foldingWall;
         public Vector3 planeLocal;
         public Vector2 mirrorSize=new Vector2(1.2f,.08f);
         public Material guideInk;
         public LineRenderer[] seams;
         [Min(.01f)] public float appearTime=.8f,disappearTime=.6f,guideFade=.4f,breathPeriod=1.6f;
+        internal float FadeLightImage(float visibility, bool visible)
+        {
+            // Loading the live artwork can stall a frame. Still display the transition after it.
+            float step = Mathf.Min(Time.unscaledDeltaTime, .05f) / (visible ? appearTime : disappearTime);
+            return Mathf.MoveTowards(visibility, visible ? 1 : 0, step);
+        }
         [Min(0)] public float wanderSpeed=.6f,sideMargin=2;
         public float foldedCentre=32.9f;
         [Min(.01f)] public float seamFlashSeconds=.2f;
@@ -72,7 +80,7 @@ namespace PuzzleApple.V5
                 var owner=source.GetComponent<SentenceOwnership>();
                 if(!owner)owner=source.gameObject.AddComponent<SentenceOwnership>();owner.room=room;
                 foreach(var surface in source.GetComponentsInChildren<MeshRenderer>()){
-                    if(surface.sharedMaterial.HasProperty("_ReflectionTex"))continue;
+                    if(frameMaterial ? surface.sharedMaterial!=frameMaterial : surface.sharedMaterial.HasProperty("_ReflectionTex"))continue;
                     if(!frameFinish){
                         frameFinish=new Material(surface.sharedMaterial);
                         if(interior)frameFinish.EnableKeyword("_EMISSION");

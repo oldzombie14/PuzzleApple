@@ -39,6 +39,132 @@ namespace PuzzleApple.V5.Editor
             var entry = UnityEngine.Object.FindFirstObjectByType<WorldEntry>();
             entry.StartCoroutine(BuildRoute(entry, true));
         }
+        public static void RunGardenMirrors()
+        {
+            Result = "Running";
+            var entry = UnityEngine.Object.FindFirstObjectByType<WorldEntry>();
+            entry.StartCoroutine(GardenMirrors(entry));
+        }
+        static IEnumerator GardenMirrors(WorldEntry entry)
+        {
+            var pass = entry.playground;
+            if (!pass.InChapter) yield return VitruvianChecks.Gallery(entry);
+            var gallery = pass.Chapter;
+            var garden = pass.Garden;
+            var field = garden.GetComponent<GardenField>();
+            var painting = gallery.framedPainting;
+            var tree = garden.floor.transform.parent.GetComponentInChildren<Animation>();
+            var wall = garden.floor.transform.parent.Find("Back wall");
+            var board = entry.board;
+            var player = entry.player;
+            var state = board.State;
+            Check(gallery.mirrors.seams.Length == 0 && gallery.roomFill.GetComponent<OuterRoomEdges>().markLongitudinalCentre,
+                "only the longitudinal axis crosses the gallery");
+            Check(wall.gameObject.activeInHierarchy && garden.bulb.intensity == 0 && field.GrowthTime == 0,
+                "enclosed garden starts dark with a dormant seed");
+            Check(painting.canvas.sharedMaterial.shader.name == "Universal Render Pipeline/Lit", "paint receives gallery light");
+            var mirror = VitruvianChecks.Say(board,"mirror","light");
+            yield return Until(() => garden.transform.Find("Reflection of painted sun"),"painted sun appears");
+            var sun = garden.transform.Find("Reflection of painted sun").GetComponent<LampBody>();
+            float first = sun.glow.intensity;
+            yield return Until(() => sun.glow.intensity > first,"sun brightness increases from "+first);
+            yield return Until(() => field.GrowthTime > 0,"sun germinates the seed");
+            var frame = gallery.gardenThreshold;
+            var nearSun = frame.Find("Painted sun at garden frame");
+            var uv = painting.artCamera.WorldToViewportPoint(painting.sun.transform.position);
+            var canvasPoint = painting.canvas.transform.TransformPoint(new Vector3(uv.x-.5f,uv.y-.5f,0));
+            var plane = gallery.roomFill.transform.TransformPoint(gallery.roomFill.interior.center);
+            Check(Vector3.Distance(nearSun.position,plane+Vector3.Reflect(canvasPoint-plane,frame.forward))<.003f,
+                "equal distance to axis, equal height and lateral position");
+            yield return new WaitForSecondsRealtime(.8f);
+            float lit = sun.glow.intensity;
+            state.ReturnToLibrary(mirror.Id,0,true);
+            yield return Until(() => sun.glow.intensity < lit && sun.glow.intensity > 0,"removal fades the actual light");
+            yield return Until(() => !sun.gameObject.activeSelf,"sun fades all the way out");
+            float held = field.GrowthTime;
+            yield return new WaitForSecondsRealtime(.2f);
+            Check(field.GrowthTime == held,"seed holds its growth without light");
+            mirror = VitruvianChecks.Say(board,"mirror","light");
+            yield return Until(() => field.GrowthTime > held,"restored sunlight resumes the seed");
+            var eye = player.view.GetComponent<Camera>();
+            var lookFrom = painting.canvas.bounds.center - frame.forward*2.8f;
+            lookFrom.y = gallery.floor.bounds.max.y+.04f;
+            player.Teleport(lookFrom,Quaternion.LookRotation(frame.forward));
+            player.view.LookAt(painting.canvas.bounds.center);
+            player.AdoptCurrentView();
+            yield return new WaitForEndOfFrame();
+            float litPicture = SampleCamera(eye);
+            var off = VitruvianChecks.Say(board,"negative","light");
+            yield return Until(() => !painting.sun.Lit && state.Find(off.Id)==null,"gallery off command completes");
+            Check(gallery.gameObject.scene.GetRootGameObjects().SelectMany(r=>r.GetComponentsInChildren<Light>())
+                .All(l=>!l.enabled || l.intensity==0),"all gallery lights including the showcase go dark");
+            yield return new WaitForEndOfFrame();
+            float darkPicture = SampleCamera(eye);
+            Check(darkPicture < litPicture*.65f,"painted canvas darkens in the rendered view: "+litPicture+" -> "+darkPicture);
+            var fixture = gallery.paintingFixture.GetComponent<ChapterPaintingLight>();
+            var block = new MaterialPropertyBlock();
+            fixture.liner.GetPropertyBlock(block,fixture.linerMaterialIndex);
+            Check(block.GetColor("_EmissionColor").maxColorComponent==0,"the painted lamp liner extinguishes");
+            var on = VitruvianChecks.Say(board,"positive","light");
+            yield return Until(() => state.Find(on.Id)==null && painting.sun.Lit,"gallery relights");
+            var outside = frame.position + frame.forward*2;
+            outside.y = gallery.floor.bounds.max.y + .04f;
+            var inside = tree.transform.position + Vector3.up*.2f + frame.forward*2;
+            player.Teleport(inside,Quaternion.LookRotation(-frame.forward));
+            yield return Until(() => pass.CurrentRoom==garden && !sun.gameObject.activeSelf,"membrane removes gallery mirror");
+            Check(!wall.gameObject.activeSelf && pass.DropRegion.allowInstantiation && !nearSun.gameObject.activeSelf,
+                "open field accepts placed lamps with no reflected sun");
+            var lampField = pass.DropField;
+            int capacity = Playground.PlayerInstance.Remaining;
+            board.Panel.SetOpen(true);
+            yield return Until(() => board.Panel.FullyOpen && !board.Panel.InputBlocked,"garden placement UI ready");
+            var point = new Vector2(Screen.width*.82f, Screen.height*.5f);
+            Check(pass.TryDropShape(InstanceShape.Cube,point),"garden drawer places a cube");
+            yield return Until(() => lampField.PlayerCount==1,"the cube appears in the garden lamp field");
+            board.Panel.SetOpen(false);
+            var cube = lampField.ActiveLamps.First();
+            var sphere = lampField.Spawn(inside + Vector3.up*1.6f,0,InstanceShape.Sphere,pass.DropRegion);
+            var diamond = lampField.Spawn(inside + Vector3.up*2 + frame.right,0,InstanceShape.Octahedron,pass.DropRegion);
+            Check(sphere && diamond && Playground.PlayerInstance.Remaining==capacity-3,"placed shapes use existing instance capacity");
+            player.Teleport(outside,Quaternion.LookRotation(-frame.forward));
+            yield return Until(() => pass.CurrentRoom==gallery && wall.gameObject.activeSelf,"return shows the walled room");
+            var images = painting.sun.transform.parent.GetComponentsInChildren<SpriteRenderer>(true)
+                .Where(s=>s.name.StartsWith("Painted ")).ToArray();
+            yield return Until(() => images.Length==3 && images.All(s=>s.gameObject.activeInHierarchy && s.enabled && s.color.a>.95f),
+                "three painted images appear on return to gallery");
+            Check(images.Select(s=>s.sprite).Distinct().Count()==3 && images.Select(s=>s.transform.position).Distinct().Count()==3,
+                "round, square and diamond images occupy distinct projected positions");
+            var pose = images.First(s=>s.sprite==painting.squareSun).transform.position;
+            var moving = VitruvianChecks.Say(board,"light","move");
+            yield return Until(() => Vector3.Distance(images.First(s=>s.sprite==painting.squareSun).transform.position,pose)>.005f,
+                "painted position follows the moving instance");
+            state.ReturnToLibrary(moving.Id,0,true);
+            player.Teleport(inside,Quaternion.identity);
+            yield return Until(() => images.All(s=>!s.gameObject.activeSelf),"interior has no reverse mirrors");
+            cube.GetComponent<Playground.PlayerInstance>().Recover(0);
+            yield return Until(() => Playground.PlayerInstance.Remaining==capacity-2,"single recovery releases its slot");
+            var recovery = entry.GetComponentInChildren<InstanceRecovery>();
+            if (!recovery) recovery = UnityEngine.Object.FindFirstObjectByType<InstanceRecovery>();
+            recovery.Advance(null,true,true,false,1.1f);
+            yield return Until(() => Playground.PlayerInstance.Remaining==capacity && lampField.PlayerCount==0,"group recovery releases the other shapes");
+            Result="PASS: gallery darkness, longitudinal mirror, both fades, growth pause and resume, membrane, three painted shapes, motion and recovery";
+        }
+        static float SampleCamera(Camera camera)
+        {
+            var previous = camera.targetTexture;
+            var target = RenderTexture.GetTemporary(256,192,24);
+            try
+            {
+                camera.targetTexture = target;
+                camera.Render();
+                return SentenceRuntimeChecks.FrameLuminance(camera);
+            }
+            finally
+            {
+                camera.targetTexture = previous;
+                RenderTexture.ReleaseTemporary(target);
+            }
+        }
         static IEnumerator BuildRoute(WorldEntry entry, bool checkStates = false)
         {
             var passage = entry.playground;
@@ -239,7 +365,7 @@ namespace PuzzleApple.V5.Editor
             {
                 surface.GetPropertyBlock(ink);
                 Check(ink.GetFloat("_UseInkRoomBounds")==1 && ink.GetVector("_InkRoomMin")==min &&
-                    ink.GetVector("_InkRoomMax")==max && surface.sharedMaterial==ground.sharedMaterial,
+                    ink.GetVector("_InkRoomMax")==max && surface.sharedMaterial.shader==ground.sharedMaterial.shader,
                     "shared gallery ink on "+surface.name);
             }
             yield return WalkToMirror(e,chapter);
@@ -293,19 +419,19 @@ namespace PuzzleApple.V5.Editor
             state.TryAcquireSentence("garden.gallery.off","negative light");
             yield return Until(()=>chapter.paintingSpot.intensity==0,"painting spotlight fades out");
             yield return Until(()=>galleryFill.Fill<litFill && RenderSettings.ambientLight==galleryFill.FillColor,"gallery bounce follows its real lights");
-            Check(!e.chamberLight.LookingAtLight()&&garden.bulb.intensity>0,"unlit painting lamp and independent garden");
+            Check(!e.chamberLight.LookingAtLight()&&garden.bulb.intensity==0,"unlit painting lamp and initially dark garden");
             p.Teleport(new Vector3(gate.position.x,.1f,gate.position.z+4.2f),Quaternion.LookRotation(-gate.forward));
             var walk=typeof(FirstPersonController).GetMethod("AdvanceMovement",System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic);
             for(int i=0;i<165;i++)walk.Invoke(p,new object[]{Vector2.up,true,1f/120,false});
             Check(passage.CurrentRoom==chapter,"gallery steps stop below the frame");
             for(int i=0;i<185;i++)walk.Invoke(p,new object[]{Vector2.up,true,1f/120,i==0});
             Check(passage.CurrentRoom==garden,"jump over the frame into the garden");
-            yield return CheckDropRegion(e);
-            Check(!garden.lamp && !garden.emitter,"the garden has no floating cube target");
-            state.TryAcquireSentence("garden.fixtures.off","negative light");
-            yield return Until(()=>garden.bulb.intensity==0 && !state.JudgementLocked,"garden light switches off and command retires");
+            Check(passage.DropRegion.allowInstantiation && passage.DropField,"garden accepts placed light instances");
+            Check(!garden.lamp && !garden.emitter,"the garden has no fixed floating cube target");
             state.TryAcquireSentence("garden.fixtures.on","positive light");
             yield return Until(()=>garden.bulb.intensity>0 && !state.JudgementLocked,"garden light switches on and command retires");
+            state.TryAcquireSentence("garden.fixtures.off","negative light");
+            yield return Until(()=>garden.bulb.intensity==0 && !state.JudgementLocked,"garden light switches off and command retires");
             Check(chapter.paintingSpot.intensity==0,"garden command stays in garden");
             for(int i=0;i<330;i++)walk.Invoke(p,new object[]{Vector2.down,true,1f/120,i==175});
             Check(passage.CurrentRoom==chapter,"walk back into gallery");

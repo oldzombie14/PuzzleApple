@@ -61,7 +61,7 @@ namespace PuzzleApple.V5
                 BindLightSubject(registry, puzzle.ball, () => room.Space, () => puzzle.ball.Brightness, puzzleOutput);
                 puzzle.field.BindSentenceOutput(room.Entry, () => room.Space, puzzleOutput);
             }
-            else room.Field.BindSentenceOutput(room.Entry,()=>room.Space,room.LightOutput);
+            else if (room.Space != Space.Garden) room.Field.BindSentenceOutput(room.Entry,()=>room.Space,room.LightOutput);
         }
 
         internal static void BindMirrors(WorldEntry entry, Component owner, IMirrorSentenceTarget mirrors, Func<Space> space)

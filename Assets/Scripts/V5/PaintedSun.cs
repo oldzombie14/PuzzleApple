@@ -11,21 +11,22 @@ namespace PuzzleApple.V5
         [Min(0)] public float intensity = 1.55f;
         [Tooltip("Diameter of the painted disc as a fraction of the sprite, excluding transparent padding.")]
         [Range(0, 1)] public float visibleDiscFraction = .75f;
-        [Tooltip("Seconds for one complete trip across the sky and back.")]
+        [Tooltip("Seconds to cover two canvas widths at drift speed.")]
         [Min(1)] public float period = 36;
 
         ChapterRoom room;
         SentenceStateOutput emission;
         SentenceMotionOutput motion;
         Vector3 origin;
-        Rect arc;
-        float startAngle, phase;
-        const float FullTurn = 2 * Mathf.PI;
+        Rect bounds, legacyArc;
+        float startAngle;
+        Vector2 direction;
         float brightness = 1, target = 1;
         bool driving;
         MaterialPropertyBlock discTint;
         static readonly int Tint = Shader.PropertyToID("_Color");
         public bool Lit => brightness > 0;
+        internal float Brightness => brightness;
 
         void Awake()
         {
@@ -36,11 +37,13 @@ namespace PuzzleApple.V5
         internal void Bind(ChapterRoom owner, FramedPainting artwork)
         {
             room = owner;
-            artwork.GetSunArc(origin, out arc, out startAngle);
+            bounds = artwork.GetSunBounds(origin, out legacyArc, out startAngle);
+            float angle = Random.value * (2 * Mathf.PI);
+            direction = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle));
             var registry = owner.Entry.Entities;
-            emission = SentenceSceneBindings.BindLight(registry, this, this, () => owner.Space,
+            emission = SentenceSceneBindings.BindLight(registry, this, this, () => room.Space,
                 () => brightness, stateType: typeof(EmissionState));
-            motion = SentenceMotionOutput.Bind(registry, this, () => owner.Space, SentenceCapabilityCatalog.Default.position,
+            motion = SentenceMotionOutput.Bind(registry, this, () => room.Space, SentenceCapabilityCatalog.Default.position,
                 move => move == SentenceMotion.Light, (move, group) => Lit, emits: () => Lit, stateType: typeof(MotionState));
         }
 
@@ -56,21 +59,27 @@ namespace PuzzleApple.V5
                 brightness = SentenceStateOutput.Advance(brightness, target,
                     Time.unscaledDeltaTime / Mathf.Max(.01f, room.Entry.chamberLight.fadeDuration), emission);
             if (Lit && motion.HasMotion(SentenceMotion.Light) && Time.deltaTime > 0)
-                PlaceOnArc(phase + FullTurn * Time.deltaTime / Mathf.Max(1, period));
+                Drift(Time.deltaTime);
             ApplyEmission();
         }
 
-        void PlaceOnArc(float angle)
+        void Drift(float dt)
         {
-            phase = Mathf.Repeat(angle, FullTurn);
-            float x = Mathf.Cos(startAngle + phase);
-            transform.localPosition = new Vector3(arc.center.x + arc.width * .5f * x,
-                arc.yMin + arc.height * (1 - x * x), origin.z);
+            Vector2 p = transform.localPosition;
+            p += direction * (dt * 2 * bounds.width / Mathf.Max(1, period));
+            if (p.x <= bounds.xMin || p.x >= bounds.xMax)
+                direction.x = p.x <= bounds.xMin ? Mathf.Abs(direction.x) : -Mathf.Abs(direction.x);
+            if (p.y <= bounds.yMin || p.y >= bounds.yMax)
+                direction.y = p.y <= bounds.yMin ? Mathf.Abs(direction.y) : -Mathf.Abs(direction.y);
+            Place(p);
         }
+        void Place(Vector2 p) => transform.localPosition = new Vector3(Mathf.Clamp(p.x,bounds.xMin,bounds.xMax),
+            Mathf.Clamp(p.y,bounds.yMin,bounds.yMax), origin.z);
 
         void ApplyEmission()
         {
-            float boost = room.Entry.sentenceRuntime.LampBoost(room.Space);
+            var runtime = room.Entry.sentenceRuntime;
+            float boost = runtime.LampBoost(room.Space);
             sunlight.intensity = intensity * brightness * boost;
             disc.color = new Color(1, 1, 1, brightness);
             float highlight = 1.15f * boost;
@@ -94,10 +103,10 @@ namespace PuzzleApple.V5
         {
             public int version;
             public float phase;
-            public Vector2 position, direction; // Version 1 stored a bouncing disc's pose.
+            public Vector2 position, direction;
         }
         MotionState ISentenceOutputState<MotionState>.CaptureState() => new MotionState {
-            version = 2, phase = phase
+            version = 3, position = transform.localPosition, direction = direction
         };
         public bool TryRestoreState(MotionState state)
         {
@@ -105,22 +114,24 @@ namespace PuzzleApple.V5
             if (state.version == 2)
             {
                 if (!float.IsFinite(state.phase)) return false;
-                PlaceOnArc(state.phase);
-                return true;
+                float angle = startAngle + state.phase;
+                float x = Mathf.Cos(angle);
+                state.position = new Vector2(legacyArc.center.x + legacyArc.width * .5f * x,
+                    legacyArc.yMin + legacyArc.height * (1 - x * x));
+                state.direction = new Vector2(-legacyArc.width * .5f, 2 * legacyArc.height * x).normalized *
+                    (Mathf.Sin(angle) >= 0 ? 1 : -1);
             }
-            if (state.version == 0 && float.IsFinite(state.phase))
+            else if (state.version == 0 && float.IsFinite(state.phase))
             {
                 float angle = state.phase;
                 state.position = (Vector2)origin + new Vector2(-1.825f * (1 - Mathf.Cos(angle)), .95f * Mathf.Sin(angle));
                 state.direction = new Vector2(-1.825f * Mathf.Sin(angle), .95f * Mathf.Cos(angle)).normalized;
             }
-            else if (state.version != 1) return false;
+            else if (state.version != 1 && state.version != 3) return false;
             if (!DriftPose.Finite(state.position) || !DriftPose.Finite(state.direction) ||
                 Mathf.Abs(state.direction.sqrMagnitude - 1) > .001f) return false;
-            // Older tracks have a different height. Keep their horizontal position and travel direction.
-            float x = 2 * Mathf.InverseLerp(arc.xMin, arc.xMax, state.position.x) - 1;
-            float angleOnArc = Mathf.Acos(x);
-            PlaceOnArc((state.direction.x > 0 ? FullTurn - angleOnArc : angleOnArc) - startAngle);
+            Place(state.position);
+            direction = state.direction;
             return true;
         }
     }

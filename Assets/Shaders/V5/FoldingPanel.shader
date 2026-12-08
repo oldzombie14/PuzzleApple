@@ -6,6 +6,7 @@ Shader "PuzzleApple/V5/Folding Panel"
         _BaseColor("Surface color",Color)=(1,1,1,1)
         [HideInInspector] _AppliedFloorLight("Applied floor light",Float)=0
         [HideInInspector] _PanelOpacity("Panel opacity",Range(0,1))=1
+        [HideInInspector] _BlackExterior("Black exterior faces",Float)=0
         _Smoothness("Smoothness",Range(0,1))=0
         _Metallic("Metallic",Range(0,1))=0
         [HideInInspector] _Cull("Cull",Float)=2
@@ -69,7 +70,7 @@ Shader "PuzzleApple/V5/Folding Panel"
             #include "Packages/com.unity.render-pipelines.universal/Shaders/LitForwardPass.hlsl"
             float4 _InteriorTint,_ContactSeams;
             #include "SentenceGlow.hlsl"
-            float _ClosedWeight,_DarkLevel,_SeamCore,_CoreWidthPixels;
+            float _ClosedWeight,_DarkLevel,_SeamCore,_CoreWidthPixels,_BlackExterior;
             Varyings PanelVertex(Attributes input)
             {
                 Varyings output=LitPassVertex(input);
@@ -80,6 +81,13 @@ Shader "PuzzleApple/V5/Folding Panel"
             void PanelFragment(Varyings input,out half4 result:SV_Target)
             {
                 ClipPanel(input.positionWS.xz);
+                float3 n=TransformWorldToObjectNormal(input.normalWS);
+                float inward=step(.99,dot(normalize(n),_InteriorNormal.xyz));
+                if(_BlackExterior>.5 && inward==0)
+                {
+                    result=half4(0,0,0,1);
+                    return;
+                }
                 SurfaceData surface;
                 InitializeStandardLitSurfaceData(input.uv,surface);
                 // Folding boxes are fully matte, including grazing views while opening.
@@ -95,8 +103,6 @@ Shader "PuzzleApple/V5/Folding Panel"
                 if(peak>.65)result.rgb*=(.65+.3*(1-exp(-(peak-.65)/.3)))/peak;
                 result.rgb=MixFog(result.rgb,lighting.fogCoord);
 
-                float3 n=TransformWorldToObjectNormal(input.normalWS);
-                float inward=step(.99,dot(normalize(n),_InteriorNormal.xyz));
                 float closed=inward*_ClosedWeight;
                 result.rgb=lerp(result.rgb,_InteriorTint.rgb*_DarkLevel,closed);
                 if(_InteriorNormal.y>.9)result.rgb+=FloorSentenceGlow(input.positionWS)*inward;

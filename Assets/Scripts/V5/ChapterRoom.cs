@@ -24,6 +24,7 @@ namespace PuzzleApple.V5
         public Rigidbody lamp;
         public Renderer emitter;
         public Light bulb;
+        public bool fixturesInitiallyOff;
         [Tooltip("Exhibit and narrative lighting that does not take part in light sentences.")]
         public Light[] artLights=System.Array.Empty<Light>();
         [Header("Room fill (shared RoomLightStyle)")]
@@ -84,10 +85,15 @@ namespace PuzzleApple.V5
                 hoverOrigin=lamp.position;
             }
             if(box)chapterOneLighting=FindFirstObjectByType<RoomLighting>(FindObjectsInactive.Include);
+            brightness=target=fixturesInitiallyOff?0:1;
             foreach(var root in gameObject.scene.GetRootGameObjects())
                 foreach(var source in root.GetComponentsInChildren<Light>(true))
                     if(System.Array.IndexOf(artLights,source)<0)
-                        lights.Add(new ConnectedLight{source=source,inside=!box||boxFill.Contains(source.transform.position),onIntensity=source.intensity});
+                    {
+                        lights.Add(new ConnectedLight{source=source,inside=!box||boxFill.Contains(source.transform.position),
+                            onIntensity=source.intensity,level=brightness,target=brightness});
+                        if(fixturesInitiallyOff)source.intensity=0;
+                    }
             properties=new MaterialPropertyBlock();
             if(!box)
             {
@@ -110,8 +116,15 @@ namespace PuzzleApple.V5
             var luminous=emitter?emitter:paintingLens;
             if(luminous)emission=luminous.sharedMaterial.GetColor("_EmissionColor");
             if(lamp)Physics.IgnoreCollision(lamp.GetComponent<Collider>(),entry.player.GetComponent<CharacterController>());
-            Field=puzzle?puzzle.field:Playground.OpeningLightField.CreateIndoor(transform,floor,entry);
+            if (Space == PassageJourney.LightSpace.Garden)
+            {
+                var garden = entry.playground.Field;
+                garden.BindPlacedLights(entry);
+                Field = garden.Lamps;
+            }
+            else Field=puzzle?puzzle.field:Playground.OpeningLightField.CreateIndoor(transform,floor,entry);
             FloorTarget=floor.gameObject.AddComponent<Playground.AppliedFloorLight>();
+            if (Space == PassageJourney.LightSpace.Garden) FloorTarget.BindSoil(entry.playground.Field.SoilMaterial);
             SentenceSceneBindings.BindChapter(this);
             if (framedPainting) framedPainting.Bind(this);
         }
@@ -177,7 +190,7 @@ namespace PuzzleApple.V5
         {
             float fraction=step>0?(LightOutput?.FinishFraction??0):0;
             brightness=RoomLighting.AdvanceLevel(brightness,target,step,fraction);
-            if(!puzzle && Field){
+            if(Space==PassageJourney.LightSpace.Gallery && Field){
                 var source=Field.stateSource;
                 if(source.Brightness!=brightness)source.TryRestoreState(new EmissionState(brightness));
                 source.SetLampMultiplier(entry.sentenceRuntime.LampBoost(Space));
@@ -246,8 +259,13 @@ namespace PuzzleApple.V5
         public string WordAt(Collider hit,out Renderer lightSurface)
         {
             lightSurface=null;
-            if(hit.TryGetComponent<Playground.PlayerInstance>(out _) && hit.TryGetComponent<Playground.OpeningLight>(out var created) && created.EmitsLight){
-                lightSurface=created.surface;return "light";
+            var field = entry.playground.Field;
+            if (field && (lightSurface = field.SunAt(hit))) return "light";
+            var placed = hit.GetComponentInParent<Playground.OpeningLight>();
+            if (placed && placed.EmitsLight && placed.GetComponent<Playground.PlayerInstance>())
+            {
+                lightSurface = placed.surface;
+                return "light";
             }
             if(paintingFixture&&hit.transform.IsChildOf(paintingFixture)&&paintingSpot.intensity>0){lightSurface=paintingLens;return "light";}
             var painting=hit.GetComponentInParent<ChapterPaintingLight>();

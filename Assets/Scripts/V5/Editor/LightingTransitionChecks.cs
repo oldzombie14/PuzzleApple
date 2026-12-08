@@ -46,7 +46,8 @@ namespace PuzzleApple.V5.Editor
             foreach(var room in new[]{pass.Garden,pass.Vitruvian}){
                 Vector3 gate=room==pass.Garden?c.gardenThreshold.position:room.transform.position;
                 basis.SetPositionAndRotation(new Vector3(gate.x,room.floor.bounds.max.y+.1f,gate.z),Quaternion.Euler(0,180,0));
-                yield return Traverse(e,basis,new Vector3(0,0,-3),new Vector3(0,0,3),"gallery / "+room.name);
+                var offset=room==pass.Garden?room.GetComponentInChildren<MembraneDoor>().GetComponent<BoxCollider>().bounds.center-gate:Vector3.zero;
+                yield return Traverse(e,basis,new Vector3(0,0,-3),new Vector3(0,0,3),"gallery / "+room.name,offset);
             }
             UnityEngine.Object.Destroy(basis.gameObject);e.player.MovementLocked=false;
             // Include the actual fade canvas when sampling the chapter portal in both directions.
@@ -76,17 +77,18 @@ namespace PuzzleApple.V5.Editor
                 if(!arrived()){Result="FAIL: "+label+" did not cross";throw new Exception(Result);}
             }finally{frame.Release();small.Release();UnityEngine.Object.Destroy(frame);UnityEngine.Object.Destroy(small);UnityEngine.Object.Destroy(pixels);p.MovementLocked=false;}
         }
-        static IEnumerator Traverse(WorldEntry e,Transform basis,Vector3 from,Vector3 to,string label){
+        static IEnumerator Traverse(WorldEntry e,Transform basis,Vector3 from,Vector3 to,string label,Vector3 farSideOffset=default){
             var p=e.player;var camera=p.view.GetComponent<Camera>();
+            Vector3 Position(Vector3 local)=>basis.TransformPoint(local)+(local.z>0?farSideOffset:Vector3.zero);
             for(int backwards=0;backwards<2;backwards++){
                 Vector3 start=backwards==0?from:to,end=backwards==0?to:from;
                 float distance=Vector3.Distance(start,end),travel=0;
-                p.Teleport(basis.TransformPoint(start),basis.rotation*Quaternion.Euler(0,backwards*180,0));
+                p.Teleport(Position(start),basis.rotation*Quaternion.Euler(0,backwards*180,0));
                 p.MovementLocked=true;yield return new WaitForSecondsRealtime(1);
                 float previous=-1;
                 while(travel<distance){
                     travel=Mathf.Min(distance,travel+3.5f*Mathf.Min(Time.unscaledDeltaTime,.05f));
-                    p.transform.position=basis.TransformPoint(Vector3.Lerp(start,end,travel/distance));
+                    p.transform.position=Position(Vector3.Lerp(start,end,travel/distance));
                     // Smoothly look back and then forward while crossing, in each direction.
                     p.view.localRotation=Quaternion.Euler(0,180*Mathf.Sin(Mathf.PI*travel/distance),0);
                     yield return new WaitForEndOfFrame();

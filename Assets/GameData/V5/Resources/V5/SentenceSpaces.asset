@@ -40,6 +40,8 @@ MonoBehaviour:
   - legacy: 4096
     space: {fileID: 11400000, guid: 562ec75d1d74438f89eb2348c54b8b21, type: 2}
   - legacy: 8192
-    space: {fileID: 11400000, guid: 6a682098b4d1482dba1135cfbdb46095, type: 2}
+    space: {fileID: 11400000, guid: 93fc5c13e6db48ac866bd2f91245b9b6, type: 2}
   - legacy: 16384
+    space: {fileID: 11400000, guid: 6a682098b4d1482dba1135cfbdb46095, type: 2}
+  - legacy: 32768
     space: {fileID: 11400000, guid: bbb708ef7c884c45af5768c9d8c34d13, type: 2}

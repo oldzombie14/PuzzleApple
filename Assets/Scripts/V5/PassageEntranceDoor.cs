@@ -11,20 +11,18 @@ namespace PuzzleApple.V5
         PassageJourney journey;
         CharacterController player;
         ProgressLock gate;
-        RailChargeRoom supply;
+        DoorChargeMeter meter;
         Renderer leaf;
         ChargeDoorAppearance appearance;
         PassagePlatform platformAtDoor;
         internal BoxCollider Slab {get;private set;}
-        internal const float CubeShare=.14f;
-        float cubeCharge;
         internal static float GarageSpill(RoomLightStyle style)=>style.LampIntensity(.25f)*.82f;
         float width,height,outerRange;
         internal float BloomWeight(Transform eye) =>
             ChargeDoor.NicheBloomWeight(eye,transform.TransformPoint(Vector3.up * (height * .5f)));
         public float HalfDepth => Leaf.localScale.z * Slab.size.z * .5f;
         float BottomAt(float progress) => (height + ChargeDoor.OpenClearance) * Mathf.SmoothStep(0, 1, progress);
-        public float Energy { get; private set; }
+        public float Energy => meter ? meter.Charge : 0f;
         public float Progress { get; private set; }
         public Transform Leaf => leaf.transform;
         public Space ControlSpaces { get; private set; }
@@ -33,13 +31,12 @@ namespace PuzzleApple.V5
         public bool AllowsConnection => Progress > 0;
         public event Action BoundaryChanged;
 
-        internal void Bind(PassageJourney owner,RailChargeRoom source,bool receivesPlatform)
+        internal void Bind(PassageJourney owner,bool receivesPlatform,bool hasBracket)
         {
             journey = owner;
             width = journey.EndingDoor.width;
             height = journey.EndingDoor.height;
-            supply = source;
-            float output=receivesPlatform || supply ? GarageSpill(journey.LightStyle) : journey.LightStyle.LampIntensity(.19f);
+            float output=receivesPlatform || hasBracket ? GarageSpill(journey.LightStyle) : journey.LightStyle.LampIntensity(.19f);
             if (receivesPlatform) platformAtDoor = journey.Platform;
             outerRange = receivesPlatform ? Mathf.Max(journey.sensorRange,
                 journey.platformSpeed * journey.sensorLiftSeconds + journey.Platform.Deck.transform.localScale.z * .5f + ChargeDoor.LeafDepth) : journey.sensorRange;
@@ -52,7 +49,9 @@ namespace PuzzleApple.V5
             gate.passableProgress = Mathf.Clamp01((approachFloor + player.height + player.skinWidth) / height);
             gate.BindBoundary(this);
             ControlSpaces = gate.BoundarySpaces;
-            Energy = supply ? 1-CubeShare : 1f;
+            meter = GetComponent<DoorChargeMeter>();
+            GetComponent<DoorPowerSource>().Track(() => DoorGlow);
+            meter.StartSettled();
             appearance.Draw(Energy,DoorGlow,1,false);
         }
 
@@ -68,23 +67,13 @@ namespace PuzzleApple.V5
         void Update()
         {
             if (!journey.CanCycleDoor || !journey.entry.room.Opened || journey.entry.ConfirmingExit) return;
-            var style=journey.EndingDoor;
-            if (supply && InSentenceRegion)
-            {
-                // The bracket starts supplying after ignition, then fills its share behind the lamp.
-                float available=Mathf.InverseLerp(.12f,1,supply.Brightness);
-                cubeCharge=Mathf.MoveTowards(cubeCharge,available,Time.deltaTime/(journey.lightFadeDuration+.55f));
-            }
-            float target=LightHeld?(supply?Mathf.Lerp(1-CubeShare,1,cubeCharge):1):0;
             var runtime=journey.entry.sentenceRuntime;
-            if((ControlSpaces & Space.RailRoom)!=0 && runtime.HasIntent(SentenceAction.Illuminate,SentenceCapabilityCatalog.Default.floor,Space.RailRoom))target=1;
             bool boosted=runtime.HasIntent(SentenceAction.Illuminate,SentenceCapabilityCatalog.Default.light,ControlSpaces);
-            float rate=target>Energy?style.chargeRate*(boosted?style.bonus:1):style.decayRate;
-            if(InSentenceRegion)Energy=Mathf.MoveTowards(Energy,target,Time.deltaTime*rate);
             AdvanceGlow();
-            appearance.Draw(Energy,DoorGlow,runtime.LampBoost(ControlSpaces),Energy==1 && boosted);
+            if(InSentenceRegion)meter.Advance(Time.deltaTime,boosted);
+            appearance.Draw(Energy,DoorGlow,runtime.LampBoost(ControlSpaces),meter.Full && boosted);
             var feet = transform.InverseTransformPoint(journey.entry.player.transform.position);
-            bool open = Energy >= 1 && WithinSensor(feet, width, height, outerRange, journey.sensorRange);
+            bool open = meter.Full && WithinSensor(feet, width, height, outerRange, journey.sensorRange);
             if (open && !gate.Unlocked) open = InSentenceRegion;
             float next = Mathf.MoveTowards(Progress, open ? 1 : 0, Time.deltaTime / journey.sensorLiftSeconds);
             if (next == Progress) return;

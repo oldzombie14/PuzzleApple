@@ -177,7 +177,6 @@ MonoBehaviour:
   reflectionPoints: 1
   doorPoints: 2
   chamberSize: 8.4
-  chargeSeconds: 1.2
   panelMaterial: {fileID: 2100000, guid: 5f82e255123ce4a45bc972949157f8c3, type: 2}
   mirrorModel: {fileID: 919132149155446097, guid: 241d30ae91980ea40bd452d3a3ef2d48, type: 3}
   mirrorFrameMaterial: {fileID: 2100000, guid: 537396cea3944bd2b2cd0df311e36ac8, type: 2}

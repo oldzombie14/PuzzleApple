@@ -90,6 +90,18 @@ namespace PuzzleApple.V5
             if(journey)journey.RefreshCollisionExclusions();
             launchVelocity=Vector3.zero;vertical=0;view.localRotation=Quaternion.identity;AdoptCurrentView();
         }
+        internal void Relocate(Vector3 position, Quaternion turn)
+        {
+            // A step through a continuous doorway carries the current jump and camera pitch.
+            support = null;
+            carrierTravel = Vector3.zero;
+            motor.enabled = false;
+            transform.SetPositionAndRotation(position, turn * transform.rotation);
+            motor.enabled = true;
+            panelRotation = turn * panelRotation;
+            launchVelocity = turn * launchVelocity;
+            journey.entry.playground.ResetCrossing();
+        }
         public void AdoptCurrentView()
         {
             viewRoll=view.eulerAngles.z;
@@ -159,7 +171,9 @@ namespace PuzzleApple.V5
                 // A shorter gravity step must not change the capsule's skin penetration each frame.
                 if(carrierTravel.sqrMagnitude>0 && motor.isGrounded && vertical<=0)
                     motion.y=-motor.skinWidth;
+                var previous = transform.position;
                 var collisions=MoveWithCarrier(motion);
+                if (pass && pass.InChapter && pass.Field) pass.Field.AfterMove(previous);
                 if((collisions&CollisionFlags.Above)!=0&&vertical>0)vertical=0;
             }
             carrierTravel=Vector3.zero;

@@ -8,6 +8,7 @@ namespace PuzzleApple.V5
     {
         public Renderer[] surfaces;
         public bool markLongitudinalCentre;
+        public Vector3 symmetryPlaneNormal = Vector3.forward;
         [Tooltip("Optional room bounce used to light the whole shell evenly.")]
         public RoomLightBalance uniformFill;
         [Min(0)] public float diffuseGain = 1;
@@ -91,6 +92,8 @@ namespace PuzzleApple.V5
                 block.SetFloat("_UseInkRoomBounds", 1);
                 block.SetFloat("_UniformShellLight", shellLight);
                 block.SetFloat("_LongitudinalAxisWidth", markLongitudinalCentre ? MirrorStructure.AxisWidth : 0);
+                if (markLongitudinalCentre)
+                    block.SetVector("_SymmetryPlaneNormal", transform.TransformDirection(symmetryPlaneNormal).normalized);
                 block.SetVector("_InkRoomMin", min);
                 block.SetVector("_InkRoomMax", max);
                 surface.SetPropertyBlock(block);

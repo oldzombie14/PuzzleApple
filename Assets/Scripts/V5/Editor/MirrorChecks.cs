@@ -30,8 +30,7 @@ namespace PuzzleApple.V5.Editor
             board.BeginDrag(moving.Id,moving.Words[0].Id,false,at,true);board.MoveDrag(at);
             if(state.RequirePeriod)board.EndDrag(at);
             yield return new WaitForSecondsRealtime(.45f);
-            var guide=new MaterialPropertyBlock();mirrors.seams[0].GetPropertyBlock(guide);
-            Check(guide.GetColor("_BaseColor").a>.65f,"recognized preview brightens the symmetry line");
+            Check(mirrors.seams.Length==0,"no transverse line between the living frames");
             Check(!mirrors.CopiesActive && mirrors.Copy(0).parent.Find("Chalk silhouette").gameObject.activeInHierarchy &&
                 mirrors.Copy(0).parent.Find("Chalk silhouette").GetComponent<Renderer>().enabled,"draft or imminent snap previews actual reflection");
             if(state.RequirePeriod)PeriodChecks.Click(board,target.Id);else board.EndDrag(at);
@@ -44,8 +43,8 @@ namespace PuzzleApple.V5.Editor
             var off=VitruvianChecks.Say(board,"negative","light");
             yield return Wait(()=>room.Brightness==0 && state.Find(off.Id)==null,"gallery dark");
             yield return new WaitForSecondsRealtime(.45f);
-            mirrors.seams[0].GetPropertyBlock(guide);var darkInk=guide.GetColor("_BaseColor");
-            Check(darkInk.r>.9f && darkInk.a>.05f && darkInk.a<.3f,"symmetry remains faintly visible in darkness after activation");
+            Check(room.roomFill.GetComponent<OuterRoomEdges>().markLongitudinalCentre,
+                "the longitudinal axis through the entry mirror remains in darkness");
             var on=VitruvianChecks.Say(board,"positive","light");
             yield return Wait(()=>room.Brightness==1 && state.Find(on.Id)==null,"gallery lit again");
             var move=VitruvianChecks.Say(board,"mirror","move");

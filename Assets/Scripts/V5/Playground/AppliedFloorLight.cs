@@ -1,35 +1,56 @@
 using UnityEngine;
-using UnityEngine.Rendering;
 
 namespace PuzzleApple.V5.Playground
 {
     public sealed class AppliedFloorLight : PlayerLightUse
     {
         PlaygroundWorld world;
-        MeshRenderer selection;
-        Material selectionInk;
-        Renderer floorSurface;
-        Material original,emissive;
+        Renderer surface;
+        static readonly int BaseColor = Shader.PropertyToID("_BaseColor");
+        MaterialPropertyBlock original, highlight;
+        bool previewing;
+        Material originalMaterial, emissive, soil;
+        Color soilTint;
+        internal void BindSoil(Material material)
+        {
+            soil = material;
+            soilTint = soil.GetColor(BaseColor);
+        }
+
         MaterialPropertyBlock properties;
         float level, fadeAfter;
         public bool EmitsLight => level > 0;
         public void Bind(PlaygroundWorld owner) => world = owner;
 
+        void Awake()
+        {
+            surface = GetComponent<Renderer>();
+            original = new MaterialPropertyBlock();
+            highlight = new MaterialPropertyBlock();
+        }
+
         public void Preview(bool value)
         {
-            if (!selection && value)
+            if (previewing == value || !surface) return;
+            previewing = value;
+            if (soil)
             {
-                var overlay = new GameObject("Floor selection hatch");
-                overlay.transform.SetParent(transform, false);
-                overlay.layer = gameObject.layer;
-                overlay.AddComponent<MeshFilter>().sharedMesh = GetComponent<MeshFilter>().sharedMesh;
-                selection = overlay.AddComponent<MeshRenderer>();
-                selection.shadowCastingMode = ShadowCastingMode.Off;
-                selection.receiveShadows = false;
-                selectionInk = new Material(Resources.Load<Shader>("V5/FloorSelection"));
-                selection.sharedMaterial = selectionInk;
+                soil.SetColor(BaseColor, value ? Color.Lerp(soilTint, Color.white, .2f) : soilTint);
+                return;
             }
-            if (selection && selection.enabled != value) selection.enabled = value;
+            if (!value)
+            {
+                surface.SetPropertyBlock(original.isEmpty ? null : original);
+                return;
+            }
+
+            surface.GetPropertyBlock(original);
+            surface.GetPropertyBlock(highlight);
+            var tint = original.HasColor(BaseColor) ? original.GetColor(BaseColor) : surface.sharedMaterial.GetColor(BaseColor);
+            var lighter = Color.Lerp(tint, Color.white, .20f);
+            lighter.a = tint.a;
+            highlight.SetColor(BaseColor, lighter);
+            surface.SetPropertyBlock(highlight);
         }
         public bool Apply(WorldDropRegion region)
         {
@@ -60,22 +81,22 @@ namespace PuzzleApple.V5.Playground
         void RenderLevel(float value)
         {
             if(world){world.SetAppliedFloorLight(value);return;}
-            if(!floorSurface)floorSurface=GetComponent<Renderer>();
-            if(floorSurface.sharedMaterial.HasProperty("_AppliedFloorLight")){
+            if(soil){soil.SetFloat("_AppliedFloorLight",value);return;}
+            if(surface.sharedMaterial.HasProperty("_AppliedFloorLight")){
                 properties??=new MaterialPropertyBlock();
-                floorSurface.GetPropertyBlock(properties);
+                surface.GetPropertyBlock(properties);
                 properties.SetFloat("_AppliedFloorLight",value);
-                floorSurface.SetPropertyBlock(properties);
+                surface.SetPropertyBlock(properties);
                 return;
             }
-            // The garden floor uses a native URP Lit material shared with the exhibit.
+            // Native lit surfaces use material emission.
             if(!emissive){
-                original=floorSurface.sharedMaterial;
-                emissive=new Material(original);
+                originalMaterial=surface.sharedMaterial;
+                emissive=new Material(originalMaterial);
                 emissive.EnableKeyword("_EMISSION");
             }
-            emissive.SetColor("_EmissionColor",original.GetColor("_EmissionColor")+Color.white*(.85f*value));
-            floorSurface.sharedMaterial=value>0?emissive:original;
+            emissive.SetColor("_EmissionColor",originalMaterial.GetColor("_EmissionColor")+Color.white*(.85f*value));
+            surface.sharedMaterial=value>0?emissive:originalMaterial;
         }
         void OnDisable()
         {
@@ -85,7 +106,6 @@ namespace PuzzleApple.V5.Playground
         }
         protected override void OnDestroy()
         {
-            if (selectionInk) Destroy(selectionInk);
             if (emissive) Destroy(emissive);
             base.OnDestroy();
         }

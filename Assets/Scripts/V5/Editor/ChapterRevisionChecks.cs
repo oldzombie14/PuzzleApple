@@ -34,10 +34,11 @@ namespace PuzzleApple.V5.Editor
             foreach(var room in new[]{c,g,v}){
                 var objects=room.gameObject.scene.GetRootGameObjects().SelectMany(r=>r.GetComponentsInChildren<Transform>(true)).ToArray();
                 Check(!objects.Any(t=>t.name.Contains("entrance tread")||t.name.StartsWith("Vitruvian tread")||t.name=="Threshold blossoms"||t.name=="PortraitBouquet"||t.name=="Right painting"||t.name.StartsWith("Blank painting")||t.name=="frame" && t.parent.name=="Corridor"),"removed art and steps in "+room.name);
-                Check(Mathf.Abs(room.transform.lossyScale.x-.8f)<.001f,"uniform chapter scale");
+                Check(Mathf.Abs(room.transform.lossyScale.x-room.layout.uniformScale)<.001f,"uniform chapter scale");
             }
-            Check(Mathf.Abs(g.floor.bounds.max.y-c.floor.bounds.max.y-(p.jumpHeight-.15f))<.002f,"garden sill above actual floor");
-            Check(Mathf.Abs(v.floor.bounds.max.y-g.floor.bounds.max.y)<.002f && Mathf.Abs(v.floor.bounds.size.z-3.25f)<.002f,"room depth and flush floors");
+            float sill=c.floor.bounds.max.y+c.layout.sillHeight;
+            Check(Mathf.Abs(g.floor.bounds.max.y+c.layout.gardenFloorDrop-sill)<.002f,"garden floor below the sill");
+            Check(Mathf.Abs(v.floor.bounds.max.y-sill)<.002f && Mathf.Abs(v.roomFill.interior.size.z-18.14f)<.002f,"display floor and shortened enclosure");
             Check(Vector3.Distance(Vector3.Scale(c.boxFill.interior.size,c.boxFill.transform.lossyScale),Vector3.one*6)<.001f,"arrival box remains six metres");
             Check(Mathf.Abs(p.WalkMultiplier-1)<.001f,"arrival walking speed unchanged");
             yield return ChapterChecks.FoldGalleryForCheck(e);
@@ -57,7 +58,20 @@ namespace PuzzleApple.V5.Editor
             p.Teleport(c.arrival.position,Quaternion.identity);Walk(p,Vector2.zero,1);
             Check(p.WalkMultiplier>1 && p.WalkMultiplier<1.3f,"box speed eases back");
             Walk(p,Vector2.zero,70);Check(Mathf.Abs(p.WalkMultiplier-1)<.001f,"box restores walking speed");
-            foreach(var room in new[]{c,g,v}){
+            var soil=g.floor.bounds;
+            var start=new Vector3(soil.center.x+3,soil.max.y+.08f,soil.center.z);
+            foreach(var heading in new[]{Vector3.right,Vector3.back,(Vector3.right+Vector3.back).normalized}){
+                p.Teleport(start,Quaternion.LookRotation(heading));
+                bool wrapped=false;
+                for(int i=0;i<140&&!wrapped;i++){
+                    var before=p.transform.position;
+                    Walk(p,Vector2.up,10);
+                    wrapped=Vector3.Distance(before,p.transform.position)>10;
+                    Check(pass.CurrentRoom==g && p.transform.position.y>soil.max.y-.1f,"continuous garden floor and membrane");
+                }
+                Check(wrapped && Vector3.Angle(p.transform.forward,heading)<.1f,"garden circuit preserves heading");
+            }
+            foreach(var room in new[]{c,v}){
                 var b=room.floor.bounds;
                 p.Teleport(new Vector3(b.center.x,b.max.y+.08f,b.min.z+1.2f),Quaternion.LookRotation(Vector3.back));
                 Walk(p,Vector2.up,150);
@@ -75,7 +89,7 @@ namespace PuzzleApple.V5.Editor
             Check(Mathf.Abs(Vector3.Distance(v.puzzle.ball.transform.position,v.puzzle.pivot.position)-v.puzzle.height*v.puzzle.navelRatio*v.puzzle.transform.lossyScale.x)<.002f,"orb radius follows scale");
             VitruvianChecks.Capture(p,c.arrival.position+Vector3.up*1.55f,c.floor.bounds.center+Vector3.up*4,"chapter-scaled-gallery");
             VitruvianChecks.Capture(p,v.transform.TransformPoint(new Vector3(0,2,1)),v.puzzle.transform.TransformPoint(Vector3.up*5),"chapter-scaled-vitruvian");
-            Result="PASS: removed art, uniform scale, flush jump sills, six metre box, folding bounds, smooth speed, room collisions and scaled orbit";
+            Result="PASS: removed art, uniform scale, garden floor below sill, display depth, six metre box, folding bounds, smooth speed, room collisions and scaled orbit";
         }
     }
 }

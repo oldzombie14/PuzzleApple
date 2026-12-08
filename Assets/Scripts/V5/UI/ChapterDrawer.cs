@@ -69,21 +69,22 @@ namespace PuzzleApple.V5
             tray = (RectTransform)background.transform;
             tray.SetParent(entry.blackBackground.transform.parent, false);
             tray.anchorMin = tray.anchorMax = tray.pivot = new Vector2(.5f, 1);
-            tray.sizeDelta = new Vector2(304, Height);
+            tray.sizeDelta = new Vector2(456, Height);
             tray.anchoredPosition = Vector2.up * Height;
             background.GetComponent<Image>().color = new Color(.075f, .075f, .075f, .96f);
             interaction = background.GetComponent<CanvasGroup>();
-            AddChoice("Chapter I", 0, false);
-            AddChoice("Chapter II", .5f, true);
+            AddChoice("Playground", 0, ChapterStart.Playground);
+            AddChoice("Chapter I", 1, ChapterStart.ChapterI);
+            AddChoice("Chapter II", 2, ChapterStart.ChapterII);
         }
 
-        void AddChoice(string label, float left, bool chapterII)
+        void AddChoice(string label, int column, ChapterStart destination)
         {
             var choice = new GameObject(label, typeof(RectTransform), typeof(Text), typeof(Button));
             var rect = (RectTransform)choice.transform;
             rect.SetParent(tray, false);
-            rect.anchorMin = new Vector2(left, 0);
-            rect.anchorMax = new Vector2(left + .5f, 1);
+            rect.anchorMin = new Vector2(column / 3f, 0);
+            rect.anchorMax = new Vector2((column + 1) / 3f, 1);
             rect.offsetMin = rect.offsetMax = Vector2.zero;
             var text = choice.GetComponent<Text>();
             text.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
@@ -100,7 +101,7 @@ namespace PuzzleApple.V5
             button.onClick.AddListener(() => {
                 if (!open || !Available) return;
                 SetOpen(false);
-                entry.RestartAtChapter(chapterII);
+                entry.RestartAtChapter(destination);
             });
         }
     }

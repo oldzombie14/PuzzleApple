@@ -25,6 +25,7 @@ namespace PuzzleApple.V5
         public ChapterLesson Lesson => lessonRoom.Room;
         public ChapterRoom Chapter => galleryRoom.Room;
         public ChapterRoom Garden => gardenRoom.Room;
+        internal GardenField Field { get; private set; }
         public ChapterRoom Vitruvian => vitruvianRoom.Room;
         public bool InLesson { get; private set; }
         public bool InChapter { get; private set; }
@@ -355,6 +356,8 @@ namespace PuzzleApple.V5
                 yield return null;
                 Chapter.Bind(entry);
                 yield return null;
+                Field = Garden.GetComponent<GardenField>();
+                Field.Bind(Garden, Chapter, entry);
                 Garden.Bind(entry);
             }
             ReclaimPlacedInstances();

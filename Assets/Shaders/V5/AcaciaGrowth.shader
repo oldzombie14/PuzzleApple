@@ -6,6 +6,7 @@ Shader "PuzzleApple/V5/Acacia Growth"
         _MeadowMap("Late meadow", 2D) = "white" {}
         [Normal] _BarkNormal("Bark relief", 2D) = "bump" {}
         _BaseColor("Tint", Color) = (1,1,1,1)
+        [HideInInspector] _AppliedFloorLight("Applied floor light", Float) = 0
         _GrowthFrame("Growth frame", Range(1,216)) = 1
         [HideInInspector] _Part("Growth part", Float) = 0
     }
@@ -100,6 +101,8 @@ Shader "PuzzleApple/V5/Acacia Growth"
             #pragma multi_compile _ _CLUSTER_LIGHT_LOOP
             #pragma multi_compile_fragment _ _ADDITIONAL_LIGHT_SHADOWS
             #pragma multi_compile_fragment _ _SHADOWS_SOFT
+            #include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Fog.hlsl"
+            #include "SentenceGlow.hlsl"
             half4 Shade(Pixel i, FRONT_FACE_TYPE front : FRONT_FACE_SEMANTIC) : SV_Target
             {
                 clip(i.age);
@@ -116,9 +119,9 @@ Shader "PuzzleApple/V5/Acacia Growth"
                 }
                 else if (_Part == 3 || _Part == 4)
                 {
-                    base *= lerp(SAMPLE_TEXTURE2D(_BaseMap,sampler_BaseMap,i.uv).rgb,
-                                 SAMPLE_TEXTURE2D(_MeadowMap,sampler_MeadowMap,i.uv).rgb,
-                                 _Part == 3 ? smoothstep(122,182,_GrowthFrame) : 0);
+                    base = lerp(base * SAMPLE_TEXTURE2D(_BaseMap,sampler_BaseMap,i.uv).rgb,
+                                SAMPLE_TEXTURE2D(_MeadowMap,sampler_MeadowMap,i.uv).rgb,
+                                _Part == 3 ? smoothstep(122,182,_GrowthFrame) : 0);
                 }
                 else if (_Part == 5)
                 {
@@ -144,7 +147,10 @@ Shader "PuzzleApple/V5/Acacia Growth"
                 surface.occlusion=1;
                 surface.specular=_Part==6 ? .16 : .035;
                 surface.smoothness=_Part==6 ? .44 : .16;
-                return UniversalFragmentBlinnPhong(lighting,surface);
+                half4 result=UniversalFragmentBlinnPhong(lighting,surface);
+                if(_Part==3)result.rgb+=FloorSentenceGlow(i.world);
+                result.rgb=MixFog(result.rgb,ComputeFogFactorZ0ToFar(-TransformWorldToView(i.world).z));
+                return result;
             }
             ENDHLSL
         }

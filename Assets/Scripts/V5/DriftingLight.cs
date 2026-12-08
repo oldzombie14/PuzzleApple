@@ -16,8 +16,14 @@ namespace PuzzleApple.V5
         bool fallingThrough, parked, docked;
         Vector3 dockPosition;
         float dockTime;
+        float endDoorInfluence;
+        DoorPowerSource power;
         public bool Docked=>docked;
-        public float ChargePower => journey.LightStyle.LampIntensity(transform.localScale.x);
+        public float ChargePower => power.CapacityFor(journey.EndingDoor.Meter);
+        internal void SetRelativeOutput(float meanIntensity)
+        {
+            power.OutputScale = journey.LightStyle.LampIntensity(transform.localScale.x) / Mathf.Max(.0001f, meanIntensity);
+        }
         public bool AtChargeDoor { get; private set; }
         [System.Serializable]
         public struct State
@@ -84,10 +90,29 @@ namespace PuzzleApple.V5
             gathering = group;
             SlotIndex = slot;
             lampBody = lamp;
+            power = GetComponent<DoorPowerSource>();
+            power.Track(() => journey.Brightness, DoorInfluence);
             Physics.IgnoreCollision(sphere, journey.entry.player.GetComponent<CharacterController>());
         }
 
         void Start(){if(direction==Vector3.zero)direction=GetComponent<LampBody>().StartDirection();}
+
+        float DoorInfluence(DoorChargeMeter door)
+        {
+            if (door == journey.EndingDoor.Meter)
+                return Docked ? (AtChargeDoor ? 1f : 0f) : endDoorInfluence;
+            return Mathf.Clamp01(1f - Vector3.Distance(transform.position, door.transform.position) / journey.EndingDoor.passingRadius);
+        }
+
+        void Update()
+        {
+            if (!journey || !journey.enabled || Docked) return;
+            var door = journey.EndingDoor;
+            float distance = door.DistanceToNearestRail(door.transform.InverseTransformPoint(transform.position), out int rail);
+            endDoorInfluence = Mathf.Clamp01(1f - distance / door.passingRadius);
+            if (endDoorInfluence > 0 && door.InSentenceRegion)
+                door.HintPassingLight(rail, endDoorInfluence * journey.Brightness);
+        }
 
         internal void Step(bool drift, bool free, bool toFloor, SentenceMotion gather)
         {

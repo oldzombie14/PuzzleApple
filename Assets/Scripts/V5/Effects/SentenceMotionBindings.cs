@@ -43,6 +43,8 @@ namespace PuzzleApple.V5
             room.MotionOutput=SentenceMotionOutput.Bind(room.Entry.Entities,room,()=>room.Space,c.position,room.SupportsNativeMotion,
                 (m,g)=>room.NativeMotionWouldChange(m),(g,s)=>g.Intent.Moves(c.light,c.floor)&&room.lamp&&room.Brightness==0,
                 stateType:typeof(ChapterRoom.MotionState),emits:()=>room.NativeMotionWouldChange(SentenceMotion.Light));
+            // GardenField binds placed lights to both the garden and their painted reflections.
+            if (room.Space == Space.Garden) return;
             var field=room.Field;
             var created=room.puzzle?room.puzzle.CreatedLightMotion():field.gameObject.AddComponent<Playground.LightSentenceEffects>();
             created.field=field;created.ground=room.floor;created.stateSource=field.stateSource;created.observer=room.Entry.player.view;

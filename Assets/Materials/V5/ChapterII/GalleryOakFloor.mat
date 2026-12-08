@@ -1,0 +1,127 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!21 &2100000
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: GalleryOakFloor
+  m_Shader: {fileID: 4800000, guid: cc088f67ea2cf2b4e87864211248ebe1, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords:
+  - _WAXED_WOOD
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _BaseMap:
+        m_Texture: {fileID: 2800000, guid: d79c587196c608343ab6d4695b9cb0eb, type: 3}
+        m_Scale: {x: 36, y: 28}
+        m_Offset: {x: 0, y: 0}
+    - _HintFloor:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _HintLight:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _HintMove:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _MuralNormal:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats:
+    - _BracketWhiteInk: 0
+    - _Brightness: 0
+    - _BumpScale: 1
+    - _ChargeDoorEmission: 0
+    - _ClosedWeight: 0
+    - _CoreWidthPixels: 0.75
+    - _CorridorFill: 0.35
+    - _CorridorLight: 1
+    - _CorridorPureWhite: 0
+    - _Cull: 2
+    - _Cutoff: 0.5
+    - _DarkLevel: 0.006
+    - _Dissolve: 0
+    - _DoorBackBrightness: 0
+    - _DoorDiffuseFill: 0
+    - _DoorLining: 0
+    - _DstBlend: 0
+    - _EdgeWidth: 1
+    - _FrontWhite: 1
+    - _IsDoorLeaf: 0
+    - _JoinedTread: 0
+    - _LightBandEdge: 0.45
+    - _LightStepBlend: 0
+    - _LightSteps: 4
+    - _LiningShade: 0
+    - _LongitudinalAxisWidth: 0
+    - _Metallic: 0
+    - _MirrorFrameGlow: 0
+    - _MuralEnabled: 0
+    - _OcclusionStrength: 1
+    - _PassageCover: 0
+    - _PassageOpacity: 1
+    - _Plane: 0
+    - _PlatformFloorGlow: 0
+    - _PlatformPathLevel: 1
+    - _PlatformPathWeight: 0
+    - _PlayableFloor: 0
+    - _RoomExitWidth: 0
+    - _SculptureRelief: 0
+    - _SeamCore: 0.09
+    - _Smoothness: 0.63
+    - _WaxedWood: 1
+    - _SrcBlend: 1
+    - _StairBlendLength: 0
+    - _Surface: 0
+    - _SurfaceMode: 0
+    - _TwoSidedDoor: 0
+    - _UniformShellLight: -1
+    - _UseInkRoomBounds: 0
+    - _ZWrite: 1
+    m_Colors:
+    - _BaseColor: {r: 0.46, g: 0.33, b: 0.24, a: 1}
+    - _BlackExitSill: {r: 0, g: 0, b: 0, a: 0}
+    - _BracketNotch: {r: 0, g: 0, b: 0, a: 0}
+    - _ChargeDoorEmissionTint: {r: 1, g: 1, b: 1, a: 1}
+    - _DoorBackColor: {r: 1, g: 1, b: 1, a: 1}
+    - _FloorColor: {r: 1, g: 1, b: 1, a: 1}
+    - _HandledDoorFloor: {r: 0, g: 0, b: 0, a: 0}
+    - _HandledDoorMouth: {r: 0, g: 0, b: 0, a: 0}
+    - _HingeWallCut: {r: 0, g: 0, b: 0, a: 0}
+    - _InkColor: {r: 0, g: 0, b: 0, a: 1}
+    - _InkDoorway: {r: 0, g: 0, b: 0, a: 0}
+    - _InkRoomMax: {r: 0, g: 0, b: 0, a: 0}
+    - _InkRoomMin: {r: 0, g: 0, b: 0, a: 0}
+    - _InteriorEdgeMax: {r: 0.5, g: 0.5, b: 0.5, a: 0}
+    - _InteriorEdgeMin: {r: -0.5, g: -0.5, b: -0.5, a: 0}
+    - _InteriorNormal: {r: 0, g: 1, b: 0, a: 0}
+    - _InteriorTint: {r: 1, g: 1, b: 1, a: 1}
+    - _NicheFillAnchor: {r: 0, g: 0, b: 0, a: 0}
+    - _PanelSize: {r: 6, g: 0.1, b: 6, a: 0}
+    - _PassageFloorBlend: {r: 0, g: 0, b: 0, a: 0}
+    - _RoomShellInward: {r: 0, g: 0, b: 0, a: 0}
+    - _ShadeColor: {r: 0.72, g: 0.72, b: 0.72, a: 1}
+    - _ShadowColor: {r: 0.41999996, g: 0.41999996, b: 0.41999996, a: 1}
+    - _SpecColor: {r: 0.19999996, g: 0.19999996, b: 0.19999996, a: 1}
+    - _StairBlendAxis: {r: 0, g: 0, b: 0, a: 0}
+    - _StairRoomSample: {r: 0, g: 0, b: 0, a: 0}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1

@@ -434,6 +434,8 @@ MonoBehaviour:
   ground: {fileID: 2945142858555814495}
   groundFill: {fileID: 6266627747214266318}
   sun: {fileID: 6990877224991318370}
+  squareSun: {fileID: 21300000, guid: aa4e3c2fd2fc427088587bae7b75af13, type: 3}
+  diamondSun: {fileID: 21300000, guid: c68ceb0b7d3c4e6f97bd3ce9aa636e4e, type: 3}
   paperFill: 0.56
   horizonHeight: 0.228
   sunDiametersBelowHorizon: 1.5

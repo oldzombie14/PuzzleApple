@@ -26,9 +26,14 @@ namespace PuzzleApple.V5.Editor
         public static void Run()
         {
             var entry=UnityEngine.Object.FindFirstObjectByType<WorldEntry>();
-            entry.StartCoroutine(Route(entry));
+            entry.StartCoroutine(Route(entry,false));
         }
-        static IEnumerator Route(WorldEntry e)
+        public static void RunThroughGallery()
+        {
+            var entry=UnityEngine.Object.FindFirstObjectByType<WorldEntry>();
+            entry.StartCoroutine(Route(entry,true));
+        }
+        static IEnumerator Route(WorldEntry e,bool continueThroughGallery)
         {
             e.OpenWorld(-1);
             yield return Until(()=>e.room.Opened && !e.Busy && e.playground.Prepared,"prepare playground frame");
@@ -77,8 +82,16 @@ namespace PuzzleApple.V5.Editor
                     freshRoom.transform.Find("Mirror chamber/Reflected mirror").gameObject.activeSelf &&
                     !e.board.State.HasAcquired(freshRoom.mirrorLesson.acquisitionId) && e.board.State.Knows("mirror"),
                     "the chamber starts fresh with a collectible mirror and retained vocabulary");
-                yield return Traverse(e,true);
+                yield return Traverse(e,true,continueThroughGallery);
                 var hiddenField=e.playground.Lesson.Field;
+                if(new UnityEditor.SerializedObject(e).FindProperty("endExhibitionAtPlatform").boolValue){
+                    Check(switches==4 && uncovered==null && e.playground.InLesson && !e.playground.InChapter &&
+                        e.player.CinematicLocked && e.board.Panel.InputBlocked &&
+                        !e.blackBackground.gameObject.activeSelf && GameObject.Find("Temporary exhibition end"),
+                        "landing on the star platform seals the lesson before the gallery");
+                    Result="PASS: mirror return, floor emission, frozen reflections, charge and exhibition end on landing";
+                    yield break;
+                }
                 Check(PlayerInstance.Remaining==PlayerInstance.Limit && hiddenField.PlayerCount==0,"gallery arrival reclaims lesson instances");
                 yield return ChapterChecks.WalkToMirror(e,e.playground.Chapter);
                 yield return Until(()=>e.playground.InLesson && !e.playground.Transitioning,"gallery mirror returns to the teaching chamber");
@@ -103,8 +116,14 @@ namespace PuzzleApple.V5.Editor
             e.player.GetComponent<CharacterController>().Move(inward*1.4f);
             yield return null;
         }
-        public static IEnumerator Traverse(WorldEntry e,bool exerciseFailure=false)
+        public static IEnumerator Traverse(WorldEntry e,bool exerciseFailure=false,bool continueThroughGallery=true)
         {
+            if(continueThroughGallery){
+                // Gallery authoring checks exercise the rooms beyond the temporary exhibition end.
+                var settings=new UnityEditor.SerializedObject(e);
+                settings.FindProperty("endExhibitionAtPlatform").boolValue=false;
+                settings.ApplyModifiedPropertiesWithoutUndo();
+            }
             var pass=e.playground;
             yield return Until(()=>pass.InLesson && !pass.Transitioning,"enter mirror lesson");
             var lesson=pass.Lesson;var state=e.board.State;var player=e.player;
@@ -154,6 +173,14 @@ namespace PuzzleApple.V5.Editor
                 state.Unsay(mirrorLights.Id);
                 yield return Until(()=>lesson.Energy==1 && lesson.transform.Find("Mirror chamber/Reflected lamps").childCount==0,
                     "remove reflected lamps before dropping a new light");
+                var freeze=Say("negative","move");
+                yield return Until(()=>e.sentenceRuntime.MotionFrozen,"freeze before creating mirror lamps");
+                Check(state.Speak(mirrorLights.Id),"mirror light can be spoken during freeze");
+                yield return Until(()=>lesson.Energy==2,"a frozen mirror lamp fades in and supplies the door");
+                state.Unsay(mirrorLights.Id);
+                yield return Until(()=>lesson.Energy==1 && lesson.transform.Find("Mirror chamber/Reflected lamps").childCount==0,
+                    "a frozen mirror lamp also fades out");
+                state.Unsay(freeze.Id);
                 player.Teleport(lesson.transform.TransformPoint(new Vector3(0,.08f,1.4f)),Quaternion.Euler(0,104,0));
                 e.board.Panel.SetOpen(true);
                 yield return Until(()=>e.board.Panel.FullyOpen && !e.board.Panel.InputBlocked,"open library for a world drop");
@@ -186,6 +213,15 @@ namespace PuzzleApple.V5.Editor
                 var darken=Say("negative","light");
                 yield return Until(()=>state.Find(darken.Id)==null && lesson.Field.stateSource.IsOff,"switch off the chamber lamps behind the closed door");
                 Check(lesson.lift.Brightness==1,"the isolated stars keep their own brightness");
+                Check(lesson.FloorTarget.Apply(lesson.Region),"apply a light directly to the black box floor");
+                yield return Until(()=>lesson.FloorTarget.EmitsLight,"hand-lit floor begins to emit");
+                var boost=Say("light","light");
+                yield return Until(()=>boost.Effective && e.sentenceRuntime.LampBoost(Space.ChapterLesson)>1.2f,
+                    "the hand-lit floor alone accepts the light boost");
+                Check(!e.Entities.QueryEntities(Space.Starfield,SentenceCapabilityCatalog.Default.light)
+                    .Any(target=>target.Endpoint==lesson.FloorTarget),"floor light stays in its own space");
+                lesson.FloorTarget.Recover(0);
+                yield return Until(()=>!lesson.FloorTarget.EmitsLight && !boost.Spoken,"boost loses its last light after recovery");
                 var relight=Say("positive","light");
                 yield return Until(()=>state.Find(relight.Id)==null && lesson.Energy==2,"restore chamber supply");
             }
@@ -223,10 +259,15 @@ namespace PuzzleApple.V5.Editor
             yield return Until(()=>lesson.Openness==0,"stepping beyond the proximity radius closes the charged door");
             player.Teleport(lesson.transform.TransformPoint(new Vector3(lesson.chamberSize*.5f-.22f,.08f,0)),lesson.transform.rotation*Quaternion.Euler(0,90,0));
             yield return Until(()=>lesson.Openness==1 && player.GetComponent<CharacterController>().isGrounded,"ready to jump through open door");
+            Check(!GameObject.Find("Temporary exhibition end"),"opening the door leaves the lesson playable");
             var walk=typeof(FirstPersonController).GetMethod("AdvanceMovement",System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic);
             for(int i=0;i<120;i++)
                 walk.Invoke(player,new object[]{i<68?Vector2.up:Vector2.zero,true,1f/120,i==0});
             yield return Until(()=>player.StandingOn(deck),"board the floor");
+            if(new UnityEditor.SerializedObject(e).FindProperty("endExhibitionAtPlatform").boolValue){
+                yield return Until(()=>GameObject.Find("Temporary exhibition end"),"show the exhibition page on first landing");
+                yield break;
+            }
             const Space bothSides=Space.ChapterLesson|Space.Starfield;
             Check(e.journey.PlayerSpace==Space.Starfield && e.journey.SentenceScope()==bothSides &&
                 e.sentenceRuntime.SustainsFeedback(mirrorLights),"open door keeps the chamber mirror responding to the rider");
@@ -241,6 +282,25 @@ namespace PuzzleApple.V5.Editor
             if(exerciseFailure){
                 // Keep enough real supply for the sensor to reopen from outside after the mirror images disappear.
                 lesson.Field.Spawn(lesson.Field.ActiveLamps.First().transform.position+lesson.transform.right*.3f,.25f);
+                var darkBoard=deck.bounds.center;
+                var lampDrift=Say("light","move");
+                yield return Until(()=>e.sentenceRuntime.SustainsFeedback(lampDrift) &&
+                    lesson.Field.ActiveLamps.Any(l=>l.GetComponent<LightMotion>().Moving),"open door lets light move reach the chamber lamps");
+                yield return new WaitForSeconds(.35f);
+                Check(!e.sentenceRuntime.Emits(SentenceCapabilityCatalog.Default.floor,Space.Starfield) &&
+                    Vector3.Distance(deck.bounds.center,darkBoard)<.001f,"unlit board stays docked during light move");
+                state.Unsay(lampDrift.Id);
+                var floorGlow=Say("light","floor");
+                yield return Until(()=>e.sentenceRuntime.Emits(SentenceCapabilityCatalog.Default.floor,Space.Starfield),"the board is lit");
+                var driftByLight=Say("light","move");
+                yield return Until(()=>e.sentenceRuntime.SustainsFeedback(driftByLight),"light move owns the lit board");
+                var blockedRise=Say("floor","mirror","light");
+                Check(!blockedRise.Spoken && state.CanPrompt(blockedRise),"a lit board already drifting cannot mirror the ascent");
+                state.Unsay(driftByLight.Id);
+                Check(state.Speak(blockedRise.Id),"the ascent can be retried after releasing the board");
+                yield return Until(()=>e.sentenceRuntime.SustainsFeedback(blockedRise),"the retried ascent owns the board");
+                state.Unsay(blockedRise.Id);
+                state.Unsay(floorGlow.Id);
                 var drift=Say("floor","move");
                 yield return Until(()=>pass.Transitioning && pass.InLesson && player.transform.position.y<lesson.lift.whiteLayerHeight,
                     "random ride dissolves below the veil and the fall fades to black");

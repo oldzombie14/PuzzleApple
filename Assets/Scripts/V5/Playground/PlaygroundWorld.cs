@@ -105,11 +105,10 @@ namespace PuzzleApple.V5.Playground
         public void Bind(WorldEntry entry)
         {
             Entry=entry;Active=true;
-            FloorTarget=ground.gameObject.AddComponent<AppliedFloorLight>();
-            FloorTarget.Bind(this);
+            FloorTarget=AppliedFloorLight.Bind(ground,entry,PassageJourney.LightSpace.Playground,this);
             field.observer=entry.player.transform;clouds.player=entry.player.transform;
             lights.observer=entry.player.transform;world.player=entry.player;
-            door.InitializeAtExit(entry.player.view);
+            door.InitializeAtExit();
             var frame=door.transform;
             var left=FrameBounds(frame,frame.Find("Left pier").GetComponent<MeshFilter>());
             var right=FrameBounds(frame,frame.Find("Right pier").GetComponent<MeshFilter>());
@@ -161,13 +160,6 @@ namespace PuzzleApple.V5.Playground
             // Same visible-disc limit as V4; no selection through foreground geometry.
             return stateSource.Brightness>0&&environment.NightBlend<1&&
                 Vector3.Dot(ray.direction,-sun.transform.forward)>=.9995f?"light":null;
-        }
-        public bool TrySpawnInView(Vector2 screen){if(!Active || !Entry)return false;var camera=Entry.player.view.GetComponent<Camera>();return TrySpawnInView(camera.ScreenPointToRay(screen),GeometryUtility.CalculateFrustumPlanes(camera),InstanceShape.Cube,GetComponent<WorldDropRegion>());}
-        public bool TrySpawnInView(Ray ray,Plane[] frustum,InstanceShape shape,WorldDropRegion region)
-        {
-            if(!Active||!Entry||!Entry.playground||Entry.playground.Transitioning||Entry.Busy||Entry.ConfirmingExit||
-                Entry.portableClosure&&Entry.portableClosure.Isolated)return false;
-            return TryPlaceLamp(ray,frustum,shape,region,field,ground);
         }
         public bool TryPlaceLamp(Ray ray,Plane[] frustum,InstanceShape shape,WorldDropRegion region,OpeningLightField field,Collider ground)
         {

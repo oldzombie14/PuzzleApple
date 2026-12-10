@@ -50,11 +50,6 @@ Shader "PuzzleApple/V5/World Surface"
         _FloorColor("Room surface",Color)=(1,1,1,1)
         _Brightness("Room brightness",Range(0,1))=0
         _Plane("Room plane XZ / XY / ZY",Float)=0
-        [NoScaleOffset] _MuralNormal("Carving normal RGB / cavity A",2D)="bump"{}
-        [NoScaleOffset] _HintLight("Light hint",2D)="black"{}
-        [NoScaleOffset] _HintFloor("Floor hint",2D)="black"{}
-        [NoScaleOffset] _HintMove("Move hint",2D)="black"{}
-        _MuralEnabled("Mural enabled",Float)=0
         [HideInInspector] _Dissolve("Surface fade",Range(0,1))=0
         [HideInInspector] _RoomExitWidth("Far doorway opening",Float)=0
         [HideInInspector] _ChargeDoorEmission("Charge door emission",Float)=0
@@ -73,7 +68,6 @@ Shader "PuzzleApple/V5/World Surface"
         [HideInInspector] _Surface("Surface type",Float)=0
         [HideInInspector] _BumpScale("Normal scale",Float)=1
         [HideInInspector] _OcclusionStrength("Occlusion",Float)=1
-        [HideInInspector] _LiningShade("Passage lining shade",Range(0,1))=0
         [HideInInspector] _BlackExitSill("Track exit in floor coordinates",Vector)=(0,0,0,0)
         [HideInInspector] _BracketWhiteInk("Black bracket with white lines",Float)=0
         [HideInInspector] _BracketNotch("Bracket inside elbow",Vector)=(0,0,0,0)
@@ -127,7 +121,7 @@ Shader "PuzzleApple/V5/World Surface"
             float4 _RoomShellInward,_InteriorNormal,_PanelSize,_InteriorTint,_InteriorEdgeMin,_InteriorEdgeMax;
             float _ClosedWeight,_DarkLevel,_SeamCore,_CoreWidthPixels;
             #include "SentenceGlow.hlsl"
-            float _LiningShade,_PlayableFloor,_MirrorFrameGlow,_FogFreeInterior,_FloorSentenceRegion;
+            float _PlayableFloor,_MirrorFrameGlow,_FogFreeInterior,_FloorSentenceRegion;
             float _EdgeWidth,_SculptureRelief,_RoughPlaster;
             float _UseInkRoomBounds,_LongitudinalAxisWidth,_UniformShellLight;
             float4 _SymmetryPlaneNormal;
@@ -275,7 +269,6 @@ Shader "PuzzleApple/V5/World Surface"
                 result=half4(1,1,1,1);
                 if(_UniformShellLight>=0)result.rgb=surface.albedo*_UniformShellLight;
                 else if(!whitePath)result.rgb=MatteLighting(lighting,surface);
-                if(_LiningShade>0)result.rgb=(result.rgb+FloorSentenceGlow(input.positionWS))*_LiningShade;
                 if(_SurfaceMode!=1 && (dot(_RoomShellInward.xyz,_RoomShellInward.xyz)>.5||_PlayableFloor>.5)&&input.normalWS.y>.9)result.rgb+=FloorSentenceGlow(input.positionWS);
                 if(_SurfaceMode==2||roomFace)
                 {
@@ -487,9 +480,6 @@ Shader "PuzzleApple/V5/World Surface"
             struct SurfaceShadowVaryings
             {
                 float4 positionCS:SV_POSITION;
-                float3 local:TEXCOORD0;
-                float3 world:TEXCOORD1;
-                float3 normalOS:TEXCOORD2;
                 UNITY_VERTEX_INPUT_INSTANCE_ID
             };
             SurfaceShadowVaryings SurfaceShadowVertex(Attributes input)
@@ -498,9 +488,6 @@ Shader "PuzzleApple/V5/World Surface"
                 UNITY_SETUP_INSTANCE_ID(input);
                 UNITY_TRANSFER_INSTANCE_ID(input,output);
                 output.positionCS=GetShadowPositionHClip(input);
-                output.local=input.positionOS.xyz;
-                output.world=TransformObjectToWorld(input.positionOS.xyz);
-                output.normalOS=input.normalOS;
                 return output;
             }
             half4 SurfaceShadowFragment(SurfaceShadowVaryings input):SV_TARGET
@@ -509,12 +496,6 @@ Shader "PuzzleApple/V5/World Surface"
                 if (_Dissolve > 0)
                     clip(InterleavedGradientNoise(input.positionCS.xy, 0) - _Dissolve);
 
-                if(_SurfaceMode==2&&_Hole.w>.5)
-                {
-                    float3 local=mul(_WorldToFloor,float4(input.world,1)).xyz;
-                    float2 p=_Plane<.5?local.xz:(_Plane<1.5?local.xy:local.zy);
-                    clip(max(abs(p.x-_Hole.x),abs(p.y-_Hole.y))-_Hole.z);
-                }
                 return 0;
             }
             ENDHLSL

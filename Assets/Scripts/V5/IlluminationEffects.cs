@@ -177,8 +177,6 @@ namespace PuzzleApple.V5
                 if(v.z>0)floors|=space;
             }
             emittingDoors=doors;emittingFloors=floors;
-            if(passage && passage.IsOutside && passage.World.FloorTarget && passage.World.FloorTarget.EmitsLight)
-                emittingFloors|=PassageJourney.LightSpace.Playground;
             Shader.SetGlobalVectorArray(glowBySpace,localLevels);
             var local=j ? localLevels[Index(j.PlayerSpace)] : Vector4.zero;
             float floorBloom=Mathf.SmoothStep(0,1,local.z);

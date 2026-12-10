@@ -282,14 +282,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PuzzleApple.V5.Playground.ThresholdDoor
   groundHeight: 0.02
-  loweringSpeed: 6
-  loweringAcceleration: 6
   collectionDistance: 65
-  spawnDistance: 42
-  suspendedHeight: 18
-  rippleMaterial: {fileID: 0}
-  rippleDuration: 2.4
-  rippleRadius: 12
 --- !u!114 &7797622950857480738
 MonoBehaviour:
   m_ObjectHideFlags: 0

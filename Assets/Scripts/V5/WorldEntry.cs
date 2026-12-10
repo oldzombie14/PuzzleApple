@@ -30,6 +30,9 @@ namespace PuzzleApple.V5
         public PortableClosure portableClosure;
         public SentenceRuntime sentenceRuntime;
         [FormerlySerializedAs("outdoor")] public PlaygroundPassage playground;
+        [FormerlySerializedAs("endExhibitionAtGallery")]
+        [Tooltip("临时展出封进度页。登上充能门外的星空平台时显示。关闭后可继续乘板。")]
+        [SerializeField] bool endExhibitionAtPlatform = true;
         [FormerlySerializedAs("introMusic")] public MusicTrack chapterOneMusic;
         public SessionAudio MusicPlayer { get; private set; }
         bool boxAllowsMusic;
@@ -138,6 +141,20 @@ namespace PuzzleApple.V5
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetChapterRequest() => requestedStart = ChapterStart.ChapterI;
+
+        internal bool TryEndExhibitionAtPlatform()
+        {
+            if (!endExhibitionAtPlatform || Busy || !playground.InLesson) return false;
+            sentenceRuntime.presentation.Cancel();
+            board.CancelDrag();
+            board.Panel.SetOpen(false);
+            Busy = true;
+            board.Panel.InputBlocked = true;
+            player.MovementLocked = player.CinematicLocked = true;
+            Cursor.lockState = CursorLockMode.None;
+            ExhibitionEndPage.Show(blackBackground.transform.parent, () => RestartAtChapter(ChapterStart.ChapterI));
+            return true;
+        }
 
         internal void RestartAtChapter(ChapterStart destination)
         {

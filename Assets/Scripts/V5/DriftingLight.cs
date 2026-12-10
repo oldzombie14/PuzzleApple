@@ -13,7 +13,7 @@ namespace PuzzleApple.V5
         RoomLightGathering gathering;
         Collider[] motionColliders;
         SphereCollider sphere;
-        bool fallingThrough, parked, docked;
+        bool parked, docked;
         Vector3 dockPosition;
         float dockTime;
         float endDoorInfluence;
@@ -31,10 +31,10 @@ namespace PuzzleApple.V5
             public int slot, neighbourSlot;
             public bool hasNeighbour;
             public DriftPose pose;
-            public bool falling, docked, chargeDoor, hasDoorTarget, targetsEntrance;
-            public Vector3 velocity, dockPosition, doorTarget;
+            public bool docked, chargeDoor, hasDoorTarget, targetsEntrance;
+            public Vector3 dockPosition, doorTarget;
             public float dockTime;
-            public bool Valid => slot >= 0 && (!hasNeighbour || neighbourSlot >= 0 && neighbourSlot != slot) && pose.Valid && DriftPose.Finite(velocity) &&
+            public bool Valid => slot >= 0 && (!hasNeighbour || neighbourSlot >= 0 && neighbourSlot != slot) && pose.Valid &&
                 DriftPose.Finite(dockPosition) && DriftPose.Finite(doorTarget) &&
                 float.IsFinite(dockTime) && dockTime >= 0;
         }
@@ -43,7 +43,6 @@ namespace PuzzleApple.V5
         {
             var state = new State {
                 slot = SlotIndex, pose = new DriftPose {position = body.position, direction = direction, parked = parked},
-                falling = fallingThrough, velocity = fallingThrough ? body.linearVelocity : Vector3.zero,
                 docked = docked, chargeDoor = AtChargeDoor, dockPosition = dockPosition, dockTime = dockTime
             };
             if (gathering) gathering.CaptureTargets(this, ref state);
@@ -59,10 +58,7 @@ namespace PuzzleApple.V5
             AtChargeDoor = state.chargeDoor;
             dockPosition = state.dockPosition;
             dockTime = state.dockTime;
-            fallingThrough = state.falling && journey.floorSurface && journey.floorSurface.HoleProgress > 0;
-            body.useGravity = fallingThrough;
-            body.isKinematic = !fallingThrough;
-            if (fallingThrough) body.linearVelocity = state.velocity;
+            body.isKinematic = true;
             if (gathering) gathering.RestoreTargets(this, state);
         }
 
@@ -116,25 +112,6 @@ namespace PuzzleApple.V5
 
         internal void Step(bool drift, bool free, bool toFloor, SentenceMotion gather)
         {
-            var floor=journey.floorSurface;
-            var passage=journey.entry.playground;
-            if(passage&&floor&&floor.HoleProgress>0)
-            {
-                var position=journey.Root.InverseTransformPoint(body.position);
-                if(!fallingThrough&&floor.FitsOpening(position,sphere.bounds.extents.x))
-                {
-                    fallingThrough=true;body.isKinematic=false;
-                    body.linearVelocity=Vector3.zero;body.useGravity=true;
-                }
-                if(fallingThrough)
-                {
-                    if(position.y<=PlaygroundPassage.TransferDepth&&passage.TransferLamp(this,position,-body.linearVelocity.y))
-                    {
-                        journey.RemoveLamp(this);gameObject.SetActive(false);Destroy(gameObject);
-                    }
-                    return;
-                }
-            }
             if(journey.LampsLit){
                 if (toFloor || gather != default) parked=true;
                 if (drift) parked=false;

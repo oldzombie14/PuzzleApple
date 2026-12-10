@@ -162,7 +162,9 @@ namespace PuzzleApple.V5.Editor
             yield return ChargeDoorChecks.Wait(()=>e.playground.Prepared,"playground scene ready");
             e.playground.ArriveFromAscent();yield return null;
             var world=e.playground.World;float height=world.ground.transform.position.y;
-            VitruvianChecks.Say(b,"light","floor");var playgroundDrift=VitruvianChecks.Say(b,"light","move");
+            VitruvianChecks.Say(b,"light","floor");
+            yield return WaitFor(()=>e.sentenceRuntime.Emits(SentenceCapabilityCatalog.Default.floor,PassageJourney.LightSpace.Playground),"playground ground begins emitting");
+            var playgroundDrift=VitruvianChecks.Say(b,"light","move");
             yield return ChargeDoorChecks.Wait(()=>world.environment.WorldMoving,"luminous playground ground moves sky and clouds");
             Check(world.ground.transform.position.y==height,"unconstrained floor motion preserves playground ground height");
             b.Panel.SetOpen(true);yield return WaitFor(()=>b.Panel.FullyOpen,"open playground board");

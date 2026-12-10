@@ -24,6 +24,7 @@ namespace PuzzleApple.V5
         Func<CognitionState.Group,Space,bool> waiting;
         SentenceEntity entity;
         SentenceMotion structuralMotion;
+        Func<CognitionState.Group,SentenceMotion> legacyMotion;
         Func<bool> emitsLight;
         bool lightAtLastDispatch;
         internal bool EmitsLight => emitsLight?.Invoke()==true;
@@ -39,6 +40,8 @@ namespace PuzzleApple.V5
 
         internal SentenceMotion ResolveMotion(CognitionState.Group group)
         {
+            if(group.Intent.Action==SentenceAction.Legacy)
+                return legacyMotion?.Invoke(group) ?? default;
             var motion=group.Intent.Motion;
             if(motion==SentenceMotion.Light && structuralMotion!=default)
                 motion=EmitsLight?structuralMotion:default;
@@ -228,12 +231,14 @@ namespace PuzzleApple.V5
 
         public static SentenceMotionOutput Bind(SentenceEntityRegistry registry,Component lifetime,
             Func<Space> region,SentenceOutputDefinition definition,Func<SentenceMotion,bool> accepts,Func<SentenceMotion,CognitionState.Group,bool> changes,
-            Func<CognitionState.Group,Space,bool> waiting=null,Action<SentenceMotionOutput> apply=null,Func<bool> canTakeLampControl=null, object stateSource=null, Type stateType=null, Func<bool> emits=null)
+            Func<CognitionState.Group,Space,bool> waiting=null,Action<SentenceMotionOutput> apply=null,Func<bool> canTakeLampControl=null, object stateSource=null, Type stateType=null, Func<bool> emits=null,
+            Func<CognitionState.Group,SentenceMotion> legacyMotion=null)
         {
             var output=lifetime.GetComponents<SentenceEntity>().Select(e=>e.Endpoint).OfType<SentenceMotionOutput>().FirstOrDefault(o=>o.owner==lifetime)
                 ??new SentenceMotionOutput();
             output.Channel = SentenceOutputChannel.Bind(lifetime, stateSource ?? lifetime, definition, stateType);
             output.owner=lifetime;output.Definition=definition;output.accepts=accepts;output.changes=changes;output.waiting=waiting;output.apply=apply;
+            output.legacyMotion=legacyMotion;
             output.canTakeLampControl=canTakeLampControl;output.emitsLight=emits;
             output.entity=SentenceEntity.Bind(registry,lifetime,output,region);
             apply?.Invoke(output);

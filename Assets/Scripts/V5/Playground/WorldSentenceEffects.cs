@@ -17,6 +17,8 @@ namespace PuzzleApple.V5.Playground
         [Min(.02f)] public float feedbackProximity=.5f;
         SentenceMotion motion;
         float nextCheck, targetHeight;
+        const float StopBelowTarget = .025f;
+        const float MinimumRise = .03f;
         readonly RaycastHit[] hits=new RaycastHit[64];
         [System.Serializable]
         public struct MotionState
@@ -91,8 +93,9 @@ namespace PuzzleApple.V5.Playground
             if(!ground||!player)return false;
             float target=requested==SentenceMotion.FloorToLight&&lights&&lights.CanOperate?lights.LowestBottom():
                 requested==SentenceMotion.FloorToDoor&&door&&door.Revealed?door.transform.position.y:float.PositiveInfinity;
-            if(float.IsInfinity(target)||target-ground.bounds.max.y<=.03f)return false;
-            return UnblockedTravel(.04f)>.004f;
+            float available=target-ground.bounds.max.y-StopBelowTarget;
+            if(!float.IsFinite(available) || available<=MinimumRise)return false;
+            return UnblockedTravel(Mathf.Min(available,MinimumRise+.01f))>MinimumRise;
         }
         float UnblockedTravel(float travel)
         {
@@ -131,7 +134,7 @@ namespace PuzzleApple.V5.Playground
             }
             float top=ground.bounds.max.y;
             // No reachable reference means wait; never launch the ground into unbounded space.
-            float remaining=float.IsInfinity(targetHeight)?0:Mathf.Max(0,targetHeight-top-.025f);
+            float remaining=float.IsInfinity(targetHeight)?0:Mathf.Max(0,targetHeight-top-StopBelowTarget);
             float step=riseSpeed*Time.fixedDeltaTime;
             float travel=Mathf.Min(MotionOutput?.DirectedStep(step,remaining,Time.fixedDeltaTime)??step,remaining);
             if(travel>.00001f)

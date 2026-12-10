@@ -123,7 +123,7 @@ namespace PuzzleApple.V5
                 Field = garden.Lamps;
             }
             else Field=puzzle?puzzle.field:Playground.OpeningLightField.CreateIndoor(transform,floor,entry);
-            FloorTarget=floor.gameObject.AddComponent<Playground.AppliedFloorLight>();
+            FloorTarget=Playground.AppliedFloorLight.Bind(floor,entry,Space);
             if (Space == PassageJourney.LightSpace.Garden) FloorTarget.BindSoil(entry.playground.Field.SoilMaterial);
             SentenceSceneBindings.BindChapter(this);
             if (framedPainting) framedPainting.Bind(this);

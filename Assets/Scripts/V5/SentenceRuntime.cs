@@ -55,7 +55,7 @@ namespace PuzzleApple.V5
             foreach(var g in state.Groups){
                 if(!g.Effective || g.OneShot || !Committed(g))continue;
                 var scope=currentScope;
-                bool responsive=g.Intent?.Action==SentenceAction.Move
+                bool responsive=g.UsesMotionOutput
                     ? !MotionFrozen && motion.OwnsResponsiveMotion(g,scope,feedbackOwnerOnly:false)
                     : (!MotionFrozen || !Motion(g)) && HasSceneEffect(g,scope);
                 if(!responsive)interrupted.Add(g);
@@ -264,7 +264,7 @@ namespace PuzzleApple.V5
         {
             var scope=EffectScope(group);
             var local=scope & entry.journey.PlayerSpace;
-            bool moving=group.Intent?.Action==SentenceAction.Move;
+            bool moving=group.UsesMotionOutput;
             bool responds=group.Effective && (!Motion(group) || !MotionFrozen);
             if(responds && !moving){
                 // One shared effect has one feedback owner, including while a copy is being added.
@@ -289,7 +289,7 @@ namespace PuzzleApple.V5
 
         bool HasPotential(CognitionState.Group group,Space scope)
         {
-            if(group.Intent?.Action==SentenceAction.Move)return entry.Entities.Query<SentenceMotionOutput>(scope)
+            if(group.UsesMotionOutput)return entry.Entities.Query<SentenceMotionOutput>(scope)
                 .Any(output=>output.HasPotentialTarget(group));
             if(DoorStateEffect.Handles(group))return entry.Entities.QueryOutputs(scope,group.Intent.StateProperty)
                 .Any(output=>output.WouldChange(DoorStateEffect.Commands(group,true)));
@@ -316,7 +316,7 @@ namespace PuzzleApple.V5
             if(g.Intent?.Action==SentenceAction.Freeze)return true;
             if(LightStateEffect.Handles(g))return lightState.WouldChange(g,scope);
             if(DoorStateEffect.Handles(g))return doorState.WouldChange(g,scope);
-            if(g.Signal is CognitionSignal.MirrorCopy or CognitionSignal.MirrorMove or CognitionSignal.MirrorLight or CognitionSignal.FloorMirrorLight)
+            if(g.Signal is CognitionSignal.MirrorCopy or CognitionSignal.MirrorMove or CognitionSignal.MirrorLight)
                 return entry.Entities.Query<IMirrorSentenceTarget>(scope).Any(target=>target.MirrorWouldChange(g.Signal));
             if(MotionEffect.Handles(g))return motion.CanMove(g,scope);
             if(IlluminationEffects.Handles(g))return illumination.WouldChange(g,scope);

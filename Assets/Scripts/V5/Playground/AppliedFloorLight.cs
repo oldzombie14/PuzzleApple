@@ -20,7 +20,17 @@ namespace PuzzleApple.V5.Playground
         MaterialPropertyBlock properties;
         float level, fadeAfter;
         public bool EmitsLight => level > 0;
-        public void Bind(PlaygroundWorld owner) => world = owner;
+        public static AppliedFloorLight Bind(Collider ground, WorldEntry entry, PassageJourney.LightSpace space, PlaygroundWorld outdoor = null)
+        {
+            if (!ground.TryGetComponent<AppliedFloorLight>(out var floor))
+                floor = ground.gameObject.AddComponent<AppliedFloorLight>();
+            floor.world = outdoor;
+            var properties = SentenceCapabilityCatalog.Default;
+            SentenceEntity.Bind(entry.Entities, floor, floor, () => space)
+                .WithProperty(properties.floor)
+                .WithProperty(properties.light, () => floor.EmitsLight);
+            return floor;
+        }
 
         void Awake()
         {

@@ -120,7 +120,7 @@ namespace PuzzleApple.V5.Editor
             var s=e.board.State;var p=e.player;
             e.sentenceRuntime.presentation.enabledShots=false;e.board.Panel.SetOpen(false);
             p.Teleport(door.RoomLanding-door.transform.forward*j.sensorRange,door.transform.rotation);yield return Wait(()=>j.InSecondRoom,"in far room outside the door sensor");
-            Check(!j.floorSurface.MuralAvailable && !j.floorSurface.HoleOpen,"far room floor and wall");
+            Check(j.floorSurface.FloorCollider.enabled && j.floorSurface.HasWalls,"far room has a solid floor and walls");
             Check(j.WordAt(door.Leaf.GetComponent<Collider>(),2)=="door","slab collectible");
             CheckDoorAppearance(j,door.transform,door.Leaf,true);
             var jamb=door.transform.Find("Pocket jamb").GetComponent<BoxCollider>();

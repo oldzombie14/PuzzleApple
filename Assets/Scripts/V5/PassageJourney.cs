@@ -324,16 +324,10 @@ namespace PuzzleApple.V5
             bool toFloor = floorMotion && floorMotion.Active;
             var gather = gathering.Motion;
             bool free = LampsMoving;
-            // A lamp that falls through the floor can remove itself during this step.
             for (int i = lamps.Count - 1; i >= 0; i--)
                 if (lamps[i].isActiveAndEnabled) lamps[i].Step(drift, free, toFloor, gather);
         }
 
-        public void RemoveLamp(DriftingLight lamp)
-        {
-            lamps.Remove(lamp);
-            if(movementObservation)movementObservation.members=lamps.ConvertAll(l=>l.GetComponent<SphereCollider>()).ToArray();
-        }
         public void RefreshCollisionExclusions()
         {
             var player=entry.player.GetComponent<CharacterController>();

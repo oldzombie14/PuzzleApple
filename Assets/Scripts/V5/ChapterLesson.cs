@@ -227,7 +227,7 @@ namespace PuzzleApple.V5
             Region.allowInstantiation=true;
             Field=OpeningLightField.CreateIndoor(room,Ground,entry);
             source=Field.stateSource;
-            FloorTarget=Ground.gameObject.AddComponent<AppliedFloorLight>();
+            FloorTarget=AppliedFloorLight.Bind(Ground,entry,LessonSpace);
             Field.LampAdded+=BindLampSupply;
             Field.Spawn(transform.TransformPoint(new Vector3(HalfSize-1.1f,DoorHeight+.45f,DoorWidth*.5f+.45f)),.42f);
         }
@@ -376,7 +376,7 @@ namespace PuzzleApple.V5
             var dt=Time.deltaTime;
             MoveMirrors(dt);
             source.SetLampMultiplier(entry.sentenceRuntime.LampBoost(LessonSpace));
-            UpdateReflections(dt);
+            UpdateReflections(ObservationTime.DeltaTime);
             var emission = Color.white * (.72f + entry.sentenceRuntime.MirrorGlow(LessonSpace));
             frameFinish.SetColor("_EmissionColor", emission);
             fadingFrame.SetColor("_EmissionColor", emission);

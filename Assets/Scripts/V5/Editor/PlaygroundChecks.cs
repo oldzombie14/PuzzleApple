@@ -5,7 +5,6 @@ using System.Linq;
 using PuzzleApple.V5.Cognition;
 using UnityEditor;
 using UnityEngine;
-using UnityEngine.EventSystems;
 
 namespace PuzzleApple.V5.Editor
 {
@@ -61,11 +60,11 @@ namespace PuzzleApple.V5.Editor
                 state.ReturnToLibrary(state.Groups[0].Id, 0, true);
                 Check(state.Groups.Count == 1 && state.Groups[0].Effective, "takeover: " + second);
             }
-            foreach(var text in new[]{"mirror mirror","mirror move"}){
+            foreach(var text in new[]{"mirror mirror","mirror move","mirror light","light mirror","floor mirror light"}){
                 var state=new CognitionState(v5);state.TryAcquireSentence("mirror",text);
                 Check(state.Groups.Single().Effective && state.Groups.Single().Rule.Kind==SentenceKind.Sustained,text);
             }
-            foreach(var invalid in new[]{"mirror light","mirror door","mirror floor","mirror world","light floor move","world move","light world move","door door move","floor floor move","light door move","light light move","door floor move","door light move","floor door move","floor light move","light positive","positive light move","negative light move floor","light move move","light door floor"})
+            foreach(var invalid in new[]{"mirror door","mirror floor","mirror world","light floor move","world move","light world move","door door move","floor floor move","light door move","light light move","door floor move","door light move","floor door move","floor light move","light positive","positive light move","negative light move floor","light move move","light door floor"})
             {var state=new CognitionState(v5);state.TryAcquireSentence("invalid",invalid);Check(!state.Groups.Single().Recognized,"invalid syntax "+invalid);}
             var profiles=AssetDatabase.LoadAssetAtPath<SentencePresentationSettings>("Assets/GameData/V5/Resources/V5/SentencePresentation.asset");
             Check(profiles&&profiles.timing!=null&&profiles.timing.enter>0&&profiles.timing.hold>0&&profiles.timing.exit>0,"shared sentence presentation timing");
@@ -114,36 +113,30 @@ namespace PuzzleApple.V5.Editor
                 foreach(var id in new[]{"floor","door","move"})state.TryAcquireWord("playground.check."+id,e.board.Catalog.Word(id));
                 yield return WhiteAscentChecks.Leave(e);
                 var w=e.playground.World;
-                Check(e.playground.TransitionCount==1&&w.field.ActiveCount==e.playground.TransferredLamps,"single transition retains the transferred lamps");
+                Check(e.playground.TransitionCount==1&&w.field.ActiveCount==0,"ascent arrives with no outdoor lamps");
                 Check(w.door.GetComponentsInChildren<Renderer>().All(r=>r.enabled),"exit frame visible on arrival");
                 Check(player.transform.position.x>1000&&w.door.transform.position.x>1000,"player and physical frame are in the playground scene space");
-                Check(e.journey.Ascent.Completed && e.playground.LastExitVelocity==Vector3.zero,"ascent arrives standing playground");
+                Check(e.journey.Ascent.Completed,"ascent arrives standing playground");
                 Check(!player.CinematicLocked&&!player.MovementLocked&&!e.board.Panel.InputBlocked,"control restored");
                 Check(state.Knows("floor")&&state.Knows("light"),"vocabulary preserved");
                 Check(w.Audio&&w.Audio.GetComponents<AudioSource>().Any(a=>a.isPlaying&&a.loop&&a.clip==w.music.clip&&Mathf.Abs(a.volume-.45f)<.001f),"playground BGM actually playing");
                 yield return new WaitForSeconds(2);
                 Check(player.GetComponent<CharacterController>().isGrounded,"gravity returns player to ground");
-                player.MovementLocked=true;player.Launch(Vector3.zero);
+                player.MovementLocked=true;
                 player.Teleport(w.exit.position+Vector3.forward*9,Quaternion.identity);player.view.localRotation=Quaternion.Euler(8,0,0);player.AdoptCurrentView();
                 e.board.Panel.SetOpen(true);yield return new WaitForSecondsRealtime(.4f);
                 var screen=new Vector2(Screen.width*.78f,Screen.height*.48f);
-                var library=UnityEngine.Object.FindFirstObjectByType<WordLibrary>();
-                var tile=library.GetComponentsInChildren<LibraryDrag>(true).First(t=>t.name=="Vocabulary light");
-                Drag(tile.gameObject,screen);Check(e.playground.Picker.Open,"library release opens picker");e.playground.Picker.Select(InstanceShape.Cube);
-                Check(w.field.ActiveCount==e.playground.TransferredLamps+1,"library drag creates lamp");
+                Check(e.playground.TryDropShape(InstanceShape.Cube,screen) && w.field.PlayerCount==1,"drawer places the first lamp");
                 var first=w.field.ActiveLamps.First(l=>l.RevealAmount<1);Check(first.RevealAmount<1,"lamp starts faded");
                 yield return Until(()=>first.RevealAmount>=1,"lamp fades in at configured duration");
                 state.TryAcquireSentence("playground.drag.sentence","light move");yield return null;yield return null;
-                var group=state.Groups.First(g=>g.RuleId=="light.move");
-                var handle=e.board.GroupRect(group.Id).GetComponentsInChildren<CognitionDragHandle>().First(h=>h.WordId==group.Words[0].Id);
-                Drag(handle.gameObject,new Vector2(Screen.width*.68f,Screen.height*.48f),true);Check(e.playground.Picker.Open,"detached token opens picker");e.playground.Picker.Select(InstanceShape.Cube);
-                Check(w.field.ActiveCount==e.playground.TransferredLamps+2,"sentence token drag creates lamp");
-                Check(!state.HasEffect(CognitionSignal.LightMove),"drag detaches sentence token");
+                Check(e.playground.TryDropShape(InstanceShape.Cube,new Vector2(Screen.width*.68f,Screen.height*.48f)) &&
+                    w.field.PlayerCount==2,"drawer places the second lamp");
                 state.ClearWorkspace();state.TryAcquireSentence("playground.motion","light move");yield return null;yield return null;
                 var before=w.field.ActiveLamps.ToDictionary(l=>l,l=>l.transform.position);yield return new WaitForSeconds(.35f);
                 Check(before.All(p=>Vector3.Distance(p.Key.transform.position,p.Value)>.1f),"all created lamps move");
-                Drag(tile.gameObject,new Vector2(Screen.width*.87f,Screen.height*.45f));e.playground.Picker.Select(InstanceShape.Cube);
-                Check(w.field.ActiveCount==e.playground.TransferredLamps+3,"new lamp while moving");
+                Check(e.playground.TryDropShape(InstanceShape.Cube,new Vector2(Screen.width*.87f,Screen.height*.45f)) &&
+                    w.field.PlayerCount==3,"drawer places a lamp while moving");
                 var newest=w.field.ActiveLamps.First(l=>!before.ContainsKey(l));var newPosition=newest.transform.position;yield return new WaitForSeconds(.3f);
                 Check(Vector3.Distance(newest.transform.position,newPosition)>.08f,"new lamp inherits movement");
                 state.ClearWorkspace();yield return null;yield return null;
@@ -178,7 +171,7 @@ namespace PuzzleApple.V5.Editor
                 Check(e.board.Panel.IsOpen&&!player.CinematicLocked,"cutscene restores editing");
                 e.sentenceRuntime.presentation.enabledShots=false;
                 yield return MotionAndPlacement(e);
-                Result="PASS: indoor collection, white ascent and grounded arrival, retained vocabulary and music, picker from both real drag sources, all/new lamps move, split, day/night, scoped playground motion and placement.";
+                Result="PASS: indoor collection, white ascent and grounded arrival, retained vocabulary and music, drawer placement, all/new lamps move, split, day/night, scoped playground motion and placement.";
             }
             finally{e.sentenceRuntime.presentation.enabledShots=shots;Application.runInBackground=background;}
         }
@@ -252,15 +245,15 @@ namespace PuzzleApple.V5.Editor
             e.board.Panel.SetOpen(true);p.view.localRotation=Quaternion.Euler(10,0,0);p.AdoptCurrentView();
             yield return new WaitForSecondsRealtime(.4f);
             var screen=new Vector2(Screen.width*.75f,Screen.height*.55f);int count=w.field.ActiveCount;
-            bool made=w.TrySpawnInView(screen);Check(made,"release-ray spawn succeeds");
+            bool made=e.playground.TryDropShape(InstanceShape.Cube,screen);Check(made,"release-ray spawn succeeds");
             var madeLamp=w.field.ActiveLamps.Last(l=>!lamps.Contains(l));
             var firstPosition=madeLamp.transform.position;
-            bool nearby=w.TrySpawnInView(screen);Check(nearby,"overlap uses nearby fallback");
+            bool nearby=e.playground.TryDropShape(InstanceShape.Cube,screen);Check(nearby,"overlap uses nearby fallback");
             var created=w.field.ActiveLamps.Where(l=>!lamps.Contains(l)).ToArray();
             Check(created.Length==2&&Vector3.Distance(created[0].transform.position,created[1].transform.position)>=w.minimumLampSpacing-.001f,"spawn minimum spacing");
             Check(Vector3.Distance(created[1].transform.position,firstPosition)<w.spawnSearchRadius+1,"fallback remains near release");
             float radius=w.spawnSearchRadius;int attempts=w.spawnAttempts;w.spawnSearchRadius=0;w.spawnAttempts=1;
-            count=w.field.ActiveCount;Check(!w.TrySpawnInView(screen)&&w.field.ActiveCount==count,"no safe position creates nothing");
+            count=w.field.ActiveCount;Check(!e.playground.TryDropShape(InstanceShape.Cube,screen)&&w.field.ActiveCount==count,"no safe position creates nothing");
             w.spawnSearchRadius=radius;w.spawnAttempts=attempts;
         }
         static IEnumerator WaitForMotion(CognitionState state) =>
@@ -275,9 +268,24 @@ namespace PuzzleApple.V5.Editor
             var w=e.playground.World;var s=e.board.State;
             e.sentenceRuntime.presentation.enabledShots=false;
             var origin=w.transform.position;
-            var a=w.field.Spawn(origin+new Vector3(0,2,12),.3f);var b=w.field.Spawn(origin+new Vector3(5,2,12),.3f);
+            var region=e.playground.DropRegion;
+            var a=w.field.Spawn(origin+new Vector3(0,2,12),0,InstanceShape.Sphere,region);
+            var b=w.field.Spawn(origin+new Vector3(5,2,12),0,InstanceShape.Cube,region);
+            Check(a && b && region,"the two player-placed lamps are available as targets");
             e.player.Teleport(origin+new Vector3(0,.1f,5),Quaternion.identity);
             e.board.Panel.SetOpen(true);yield return Until(()=>e.board.Panel.FullyOpen,"board visible for ripple checks");
+            float topAtRest=w.ground.bounds.max.y;
+            var restingDoor=VitruvianChecks.Say(e.board,"floor","move","door");
+            var obstructedLight=VitruvianChecks.Say(e.board,"floor","move","light");
+            Check(!restingDoor.Spoken && !obstructedLight.Spoken && !s.JudgementLocked &&
+                w.ground.bounds.max.y==topAtRest,"the resting frame leaves too little clearance for either rise");
+            var movingDoor=VitruvianChecks.Say(e.board,"door","move");
+            yield return Until(()=>w.door.transform.position.y-topAtRest>.4f,"door move lifts the real exit frame");
+            s.Unsay(movingDoor.Id);
+            Check(s.Speak(obstructedLight.Id),"retry the placed-light target after lifting the obstruction");
+            yield return Until(()=>s.Find(obstructedLight.Id)==null,"rise to the first obstruction and finish");
+            Check(w.ground.bounds.max.y>topAtRest+.15f && w.ground.bounds.max.y<w.door.transform.position.y,
+                "the newly available rise stops below the suspended frame");
             foreach(var syntax in new[]{"light move light","light move door","light move floor","door move light","door move floor","floor move light","floor move door"}){
                 if(syntax.StartsWith("floor move")){
                     float top=w.ground.bounds.max.y;
@@ -298,14 +306,6 @@ namespace PuzzleApple.V5.Editor
                 Check(Vector3.Distance(a.transform.position,held)<.02f && Mathf.Abs(floorHeight-w.ground.bounds.max.y)<.01f,"end position retained "+syntax);
             }
             Result="PASS: executable directions retire, anchored door stays a weak draft, end positions retained";
-        }
-        static void Drag(GameObject source,Vector2 target,bool pointerDown=false)
-        {
-            var start=RectTransformUtility.WorldToScreenPoint(null,source.transform.position);
-            var e=new PointerEventData(EventSystem.current){button=PointerEventData.InputButton.Left,position=start,pressPosition=start};
-            if(pointerDown)ExecuteEvents.Execute(source,e,ExecuteEvents.pointerDownHandler);
-            ExecuteEvents.Execute(source,e,ExecuteEvents.beginDragHandler);e.position=target;
-            ExecuteEvents.Execute(source,e,ExecuteEvents.dragHandler);ExecuteEvents.Execute(source,e,ExecuteEvents.endDragHandler);
         }
     }
 }

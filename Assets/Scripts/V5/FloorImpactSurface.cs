@@ -5,18 +5,6 @@ namespace PuzzleApple.V5
     public sealed class FloorImpactSurface : MonoBehaviour
     {
         public PassageJourney journey;
-        public Material floorMaterial;
-        [Header("Carved wall mural")]
-        [Tooltip("Linear RGB tangent normals, alpha recess occlusion. Uses the bundled bake when empty.")]
-        public bool showMural;
-        public Texture2D muralNormal;
-        public Vector2 muralSize=new Vector2(11,3.1875f);
-        [UnityEngine.Serialization.FormerlySerializedAs("hintHeight")]
-        [Range(0,1)] public float muralHeight=.5f;
-        [Range(0,1)] public float muralRelief=.7f,muralCavity=.42f;
-        [Tooltip("Local mural shading direction: horizontal, vertical, out of wall.")]
-        public Vector3 muralLightDirection=new Vector3(-.42f,.64f,.64f);
-        public bool MuralAvailable=>showMural && muralNormal;
         [Min(.1f)] public float rippleDuration=1.2f,rippleSpeed=1.6f;
         [Range(1,4)] public int ringCount=2;
         [Min(.01f)] public float ringSpacing=.34f,ringWidth=.03f;
@@ -34,11 +22,6 @@ namespace PuzzleApple.V5
         [Range(0,12)] public int particleCount=5;
         public Vector2 particleSize=new Vector2(.07f,.16f);
         [Min(.05f)] public float particleLifetime=.65f;
-        [Min(1)] public float holeSize=3.5f;
-        [Min(.1f)] public float holeOpenDuration=1.4f;
-        public float HoleProgress {get;private set;}
-        bool holeOpening;
-        public bool HoleOpen {get;private set;}
         public Renderer Surface {get;private set;}
         public Collider FloorCollider {get;private set;}
         public int ImpactCount {get;private set;}
@@ -53,7 +36,6 @@ namespace PuzzleApple.V5
         int nextHit;
         Material ink;
         ParticleSystem particles;
-        readonly System.Collections.Generic.List<Collider> rim=new System.Collections.Generic.List<Collider>();
         public void Build(Renderer surface)
         {
             Surface=surface;FloorCollider=surface.GetComponent<Collider>();
@@ -69,7 +51,7 @@ namespace PuzzleApple.V5
             renderer.mesh=surface.GetComponent<MeshFilter>().sharedMesh;renderer.sharedMaterial=journey.blackSurround;
             renderer.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
         }
-        public bool Owns(Collider collider)=>collider&&(collider==FloorCollider||rim.Contains(collider));
+        public bool Owns(Collider collider)=>collider && collider==FloorCollider;
         public void BuildWalls(Renderer[] surfaces)
         {
             foreach(var surface in surfaces)
@@ -77,20 +59,7 @@ namespace PuzzleApple.V5
                 if(!surface)continue;
                 var child=surface.transform;
                 var wall=new WallInk{surface=child,material=new Material(surface.sharedMaterial),plane=child.name=="Room ceiling"?0:child.name=="Room side wall"?2:1};
-                wall.material.SetFloat("_Plane",wall.plane);wall.material.SetVector("_Hole",Vector4.zero);
-                bool mural=showMural && child.name=="Room far wall"&&muralNormal;
-                wall.material.SetFloat("_MuralEnabled",mural?1:0);
-                if(mural)
-                {
-                    wall.material.SetTexture("_MuralNormal",muralNormal);
-                    var catalog=journey.entry.board.Catalog;
-                    wall.material.SetTexture("_HintLight",catalog.Word("light").Symbol.texture);
-                    var floorSymbol=catalog.Word("floor").Symbol;
-                    wall.material.SetTexture("_HintFloor",floorSymbol.texture);
-                    float bottomPadding=UnityEngine.Sprites.DataUtility.GetPadding(floorSymbol).y/floorSymbol.rect.height;
-                    wall.material.SetFloat("_HintFloorUVOffset",bottomPadding-Cognition.SymbolUI.FloorBottomInset);
-                    wall.material.SetTexture("_HintMove",catalog.Word("move").Symbol.texture);
-                }
+                wall.material.SetFloat("_Plane",wall.plane);
                 child.GetComponent<Renderer>().sharedMaterial=wall.material;walls.Add(wall);
             }
         }
@@ -103,41 +72,6 @@ namespace PuzzleApple.V5
                 EmitSquares(point,normal);return true;
             }
             return false;
-        }
-        public void OpenHole()
-        {
-            if(HoleOpen||holeOpening||!FloorCollider)return;
-            holeOpening=true;
-            for(int i=0;i<4;i++)Rim(Vector3.zero,Vector3.one);
-            UpdateHole();FloorCollider.enabled=false;
-        }
-        public float HoleWidth=>Mathf.Clamp(holeSize,1,Mathf.Min(journey.roomSize.x,journey.roomSize.z)-2);
-        public event System.Action<float> OpeningResized;
-        public float OpenWidth=>HoleWidth*Mathf.SmoothStep(0,1,HoleProgress);
-        public float HoleCentreZ=>journey.RoomStart+journey.roomSize.z*.5f;
-        public bool FitsOpening(Vector3 local,float radius)
-        {
-            float clearance=OpenWidth*.5f-radius;
-            return clearance>0&&Mathf.Abs(local.x)<clearance&&Mathf.Abs(local.z-HoleCentreZ)<clearance;
-        }
-        void UpdateHole()
-        {
-            float size=OpenWidth;
-            float half=size*.5f,width=journey.roomSize.x,front=journey.RoomStart-.15f,back=journey.RoomStart+journey.roomSize.z;
-            float centre=HoleCentreZ;
-            SetRim(0,new Vector3(-(width*.5f+half)*.5f,-.15f,(front+back)*.5f),new Vector3((width-size)*.5f,.3f,back-front));
-            SetRim(1,new Vector3((width*.5f+half)*.5f,-.15f,(front+back)*.5f),new Vector3((width-size)*.5f,.3f,back-front));
-            SetRim(2,new Vector3(0,-.15f,(front+centre-half)*.5f),new Vector3(Mathf.Max(.001f,size),.3f,centre-half-front));
-            SetRim(3,new Vector3(0,-.15f,(centre+half+back)*.5f),new Vector3(Mathf.Max(.001f,size),.3f,back-centre-half));
-            ink.SetVector("_Hole",new Vector4(0,centre,half,HoleProgress>0?1:0));
-            OpeningResized?.Invoke(size);
-        }
-        void SetRim(int index,Vector3 position,Vector3 size)
-        {var box=(BoxCollider)rim[index];box.transform.localPosition=position;box.size=size;}
-        void Rim(Vector3 position,Vector3 size)
-        {
-            var go=new GameObject("Floor rim collision",typeof(BoxCollider));go.transform.SetParent(journey.Root,false);go.transform.localPosition=position;
-            var box=go.GetComponent<BoxCollider>();box.size=size;rim.Add(box);
         }
         public void Impact(Vector3 worldPoint,Vector3 normal)
         {
@@ -177,7 +111,6 @@ namespace PuzzleApple.V5
         void LateUpdate()
         {
             if(!ink)return;
-            if(holeOpening){HoleProgress=Mathf.MoveTowards(HoleProgress,1,Time.deltaTime/holeOpenDuration);UpdateHole();if(HoleProgress>=1){holeOpening=false;HoleOpen=true;}}
             Configure(ink,hits);
             foreach(var wall in walls)Configure(wall.material,hits);
         }
@@ -193,9 +126,6 @@ namespace PuzzleApple.V5
             ink.SetVector("_RippleTaper",new Vector4(thinningStartsAt,thinningDistance,distantWidth,0));
             ink.SetFloat("_LightSteps",lightSteps);ink.SetFloat("_LightStepBlend",steppedLighting?lightStepBlend:0);
             ink.SetFloat("_LightBandEdge",lightBandEdge);
-            ink.SetVector("_MuralRect",new Vector4(0,journey.roomSize.y*muralHeight,Mathf.Max(.1f,muralSize.x),Mathf.Max(.1f,muralSize.y)));
-            ink.SetVector("_MuralLight",muralLightDirection);
-            ink.SetFloat("_MuralRelief",muralRelief);ink.SetFloat("_MuralCavity",muralCavity);
         }
         void OnDestroy(){if(ink)Destroy(ink);foreach(var wall in walls)if(wall.material)Destroy(wall.material);}
     }

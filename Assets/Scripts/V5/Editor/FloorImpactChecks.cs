@@ -248,17 +248,14 @@ namespace PuzzleApple.V5.Editor
                 e.board.Panel.SetOpen(true);
                 yield return Until(()=>e.board.Panel.FullyOpen);
                 body.position=j.Root.TransformPoint(new Vector3(-4,5,j.RoomStart+8));Physics.SyncTransforms();
-                state.TryAcquireSentence("check.drift","light move");
-                yield return Until(()=>e.sentenceRuntime.HasEffect(CognitionSignal.LightMove));
-                var group=state.Groups.First(g=>g.RuleId=="light.move");
-                var target=state.Spawn(e.board.Catalog.Word("floor"));
-                int weak=e.feedback.WeakCount,strong=e.feedback.StrongCount;
-                state.JoinAndSpeak(target.Id,group.Id,false);
-                yield return Until(()=>e.feedback.WeakCount>weak);
+                var group=VitruvianChecks.Say(e.board,"light","move","floor");
                 var before=body.position;
                 yield return new WaitForSeconds(.25f);
-                Check(group.Recognized&&!j.floorMotion.Active&&e.feedback.StrongCount==strong&&Vector3.Distance(body.position,before)>.01f && group.ExecutionLocked,"dark cube drifts independently while the directed command waits");
+                Check(!group.Spoken && !state.JudgementLocked && !j.floorMotion.Active &&
+                    Vector3.Distance(body.position,before)>.01f,"dark cubes keep drifting while the command stays a draft");
                 j.SetLights(true);
+                yield return Until(()=>j.Brightness==1);
+                Check(state.Speak(group.Id),"retry the descent when the cubes emit light");
                 yield return Until(()=>j.floorMotion.Active);
                 yield return new WaitForFixedUpdate();
                 Check(state.Detach(group.Id,group.Words.Last().Id)==null && !state.Unsay(group.Id),"directed descent rejects splitting and period removal");
@@ -274,12 +271,14 @@ namespace PuzzleApple.V5.Editor
                 }
                 e.board.Panel.SetOpen(false);
                 j.SetLights(true);
-                yield return Until(()=>j.floorMotion.Completed);
+                yield return Until(()=>j.Lamps.Count>0 && j.Lamps.All(j.floorMotion.IsArrived));
                 yield return Until(()=>state.Find(group.Id)==null);Physics.SyncTransforms();
                 var centre=j.Root.TransformPoint(new Vector3(0,.2f,j.RoomStart+j.roomSize.z*.5f));
-                Check(!floor.HoleOpen && !floor.MuralAvailable,"no hole or wall mural after grounding");
-                Check(Physics.Raycast(centre,Vector3.down,2,~0,QueryTriggerInteraction.Ignore),"solid centre");
-                Check(Physics.Raycast(centre+j.Root.right*(floor.holeSize*.5f+1),Vector3.down,2,~0,QueryTriggerInteraction.Ignore),"solid rim");
+                var slab=floor.FloorCollider;
+                Check(slab.Raycast(new Ray(centre,Vector3.down),out _,2),"solid floor at the centre");
+                var side=centre+j.Root.right*(j.roomSize.x*.25f);
+                Check(slab.Raycast(new Ray(side,Vector3.down),out _,2),"same floor across the room");
+                Check(!floor.Surface.sharedMaterial.HasProperty("_MuralEnabled"),"wall mural shader feature removed");
                 e.player.Teleport(centre,j.Root.rotation);yield return new WaitForSecondsRealtime(1.2f);
                 Check(e.player.GetComponent<CharacterController>().isGrounded && !e.playground.IsOutside,"standing on the centre stays indoors");
                 Result="PASS: floor collection, impacts, directed movement, dark pause, retirement, solid centre and no mural";

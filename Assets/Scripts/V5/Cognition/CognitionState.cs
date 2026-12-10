@@ -39,6 +39,7 @@ namespace PuzzleApple.V5.Cognition
             public string RuleId { get; internal set; }
             public CognitionRule Rule { get; internal set; }
             public SentenceIntent Intent { get; internal set; }
+            internal bool UsesMotionOutput => Intent?.Action == SentenceAction.Move || Signal == CognitionSignal.FloorMirrorLight;
             public long Established { get; internal set; }
             internal Group(int id, IEnumerable<Word> source) { Id = id; words = source.ToList(); }
         }
@@ -364,7 +365,7 @@ namespace PuzzleApple.V5.Cognition
             }
             Changed?.Invoke(kind);
         }
-        bool UsesSceneMotion(Group group) => RequirePeriod && MotionBlocker!=null && group.Intent?.Action==SentenceAction.Move;
+        bool UsesSceneMotion(Group group) => RequirePeriod && MotionBlocker!=null && group.UsesMotionOutput;
 
         bool ResolveConflicts(Group attempt)
         {

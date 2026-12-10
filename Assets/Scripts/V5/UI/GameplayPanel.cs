@@ -71,13 +71,38 @@ namespace PuzzleApple.V5
             openChanged.Invoke(open);
         }
 
+        internal void ShowUnavailablePlacement(Vector2 screen)
+        {
+            var canvas = (RectTransform)ContentRoot.GetComponentInParent<Canvas>().rootCanvas.transform;
+            var marker = (RectTransform)new GameObject("Unavailable placement", typeof(RectTransform)).transform;
+            marker.SetParent(canvas, false);
+            marker.sizeDelta = Vector2.one * 32;
+            RectTransformUtility.ScreenPointToLocalPointInRectangle(canvas, screen, null, out var point);
+            marker.anchoredPosition = point;
+            var ring = marker.gameObject.AddComponent<ShapeOutline>();
+            ring.shape = InstanceShape.Sphere;
+            ring.raycastTarget = false;
+            StartCoroutine(PlacementRipple(marker, ring));
+        }
+
+        System.Collections.IEnumerator PlacementRipple(RectTransform marker, ShapeOutline ring)
+        {
+            for (float t = 0; t < .35f; t += Time.unscaledDeltaTime)
+            {
+                marker.localScale = Vector3.one * (.7f + 2 * t);
+                ring.color = new Color(.6f, .6f, .6f, 1 - t / .35f);
+                yield return null;
+            }
+            Destroy(marker.gameObject);
+        }
+
         void Update()
         {
             var keyboard = Keyboard.current;
             if (!InputBlocked && keyboard != null)
             {
                 if (keyboard.tabKey.wasPressedThisFrame) Toggle();
-                else if (IsOpen && library && library.IsOpen && keyboard.escapeKey.wasPressedThisFrame && !(TryGetComponent<ShapePicker>(out var picker) && picker.Open))
+                else if (IsOpen && library && library.IsOpen && keyboard.escapeKey.wasPressedThisFrame)
                     library.Show(false);
             }
             if (IsOpen || !history || !history.IsVisible)

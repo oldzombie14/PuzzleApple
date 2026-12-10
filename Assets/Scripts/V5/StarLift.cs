@@ -8,7 +8,7 @@ using Space = PuzzleApple.V5.PassageJourney.LightSpace;
 namespace PuzzleApple.V5
 {
     [DefaultExecutionOrder(-100)]
-    public sealed class StarLift : MonoBehaviour, IMirrorSentenceTarget, ISwitchableLight
+    public sealed class StarLift : MonoBehaviour, ISwitchableLight
     {
         [Min(6)] public float whiteLayerHeight=13;
         [Min(.5f)] public float starSpeed=1.7f, driftSpeed=1.9f;
@@ -52,7 +52,6 @@ namespace PuzzleApple.V5
         bool ISwitchableLight.Settling(bool on) => targetBrightness == (on ? 1 : 0) && Brightness != targetBrightness;
         void ISwitchableLight.SetOn(bool on) => targetBrightness = on ? 1 : 0;
         void ISwitchableLight.Hold() => targetBrightness = Brightness;
-        public bool MirrorWouldChange(CognitionSignal signal) => signal == CognitionSignal.FloorMirrorLight && Brightness > 0;
         Deck newest;
         float emptyTime, fallTime, trailEmission;
         StarGlowStyle starStyle;
@@ -72,7 +71,8 @@ namespace PuzzleApple.V5
             var c=SentenceCapabilityCatalog.Default;
             starLight=SentenceSceneBindings.BindLight(e.Entities,this,this,()=>Space.Starfield,()=>Brightness);
             floorMotion=SentenceMotionOutput.Bind(e.Entities,this,()=>Space.Starfield,c.position,
-                m=>m==SentenceMotion.Floor,(m,g)=>true);
+                m=>m==SentenceMotion.Floor,(m,g)=>m==SentenceMotion.Floor || Brightness>0,
+                legacyMotion:g=>g.Signal==CognitionSignal.FloorMirrorLight ? SentenceMotion.FloorToLight : default);
             floorMotion.BindIllumination(SentenceMotion.Floor,()=>e.sentenceRuntime.Emits(c.floor,Space.Starfield));
             solidPlatform=e.journey.whitePath;
             fadingPlatform=new Material(solidPlatform);
@@ -332,7 +332,7 @@ namespace PuzzleApple.V5
             }
             float arrival=lesson.InStarfield ? Mathf.InverseLerp(whiteLayerHeight-5,whiteLayerHeight,eyeHeight-player.view.localPosition.y) : 0;
             passage.Transitions.PreviewWhite(passage.entry,Mathf.SmoothStep(0,1,Mathf.InverseLerp(.32f,.99f,arrival)));
-            bool rise=passage.entry.sentenceRuntime.HasEffect(CognitionSignal.FloorMirrorLight,Space.Starfield) && Brightness>0;
+            bool rise=floorMotion.HasMotion(SentenceMotion.FloorToLight) && Brightness>0;
             bool wander=floorMotion.HasMotion(SentenceMotion.Floor);
             // Closed geometry hides the sky but also prevents an playground floor command
             // from exhausting the dock before the charge door is first opened.
@@ -378,6 +378,7 @@ namespace PuzzleApple.V5
             var t=deck.surface.transform;
             var position=t.localPosition;
             bool rider=player.StandingOn(deck.solid);
+            if(rider && !deck.retiring && passage.entry.TryEndExhibitionAtPlatform())return 0;
             if(rider && !deck.retiring){lostRide=false;fallTime=0;}
             if(deck.retiring){
                 deck.fade=Mathf.Min(1,deck.fade+dt/fadeSeconds);

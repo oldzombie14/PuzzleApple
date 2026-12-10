@@ -32,13 +32,13 @@ namespace PuzzleApple.V5.Playground
             var ids = new HashSet<string>();
             foreach (var record in state.lamps)
                 if (string.IsNullOrEmpty(record.id) || !ids.Add(record.id) || !record.motion.Valid ||
-                    record.id == record.neighbourId || record.motion.launched && !field.ground) return false;
+                    record.id == record.neighbourId) return false;
 
             var alive = field.ActiveLamps.Where(l => l).ToDictionary(l => l.GetComponent<LightMotion>().SpawnId);
             foreach (var record in state.lamps)
             {
                 if (!alive.TryGetValue(record.id, out var lamp)) continue;
-                lamp.GetComponent<LightMotion>().RestoreMotion(record.motion, field.ground);
+                lamp.GetComponent<LightMotion>().RestoreMotion(record.motion);
                 blocked.Remove(lamp);
                 if (!string.IsNullOrEmpty(record.neighbourId) && alive.TryGetValue(record.neighbourId, out var peer))
                     neighbours[lamp] = peer;
@@ -153,7 +153,6 @@ namespace PuzzleApple.V5.Playground
             {
                 if(!InRange(lamp))continue;
                 if(motion==SentenceMotion.Light)return true;
-                if(lamp.GetComponent<LightMotion>().Launched || (motion!=SentenceMotion.LightToFloor&&!InRange(lamp)))continue;
                 if((motion!=Motion || !blocked.TryGetValue(lamp,out var held) || held<.6f) && TryTarget(lamp,lamp.GetComponent<Rigidbody>(),lamp.GetComponent<Collider>(),motion,false,out _,out _))return true;
             }
             return false;
@@ -195,7 +194,7 @@ namespace PuzzleApple.V5.Playground
             if (!CanOperate || Motion == default || Motion == SentenceMotion.Light) return;
             foreach (var lamp in lamps)
             {
-                if (!InRange(lamp) || lamp.GetComponent<LightMotion>().Launched) continue;
+                if (!InRange(lamp)) continue;
                 if (Motion != SentenceMotion.LightToFloor && !InRange(lamp)) continue;
                 var body = lamp.GetComponent<Rigidbody>(); var collider = lamp.GetComponent<Collider>();
                 if (!body || !collider) continue;

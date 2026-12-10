@@ -109,7 +109,7 @@ namespace PuzzleApple.V5.Editor
             eye.rotation*=Quaternion.Inverse(Quaternion.FromToRotation(Vector3.forward,dropDirection));
             p.AdoptCurrentView();Physics.SyncTransforms();
             Vector2 hit=camera.WorldToScreenPoint(ball);
-            Check(pass.TryWorldDrop(board,"light",hit) && (!pass.Picker || !pass.Picker.Open) && puzzle.ball.TargetOn,"word drop hits orb without creating a lamp");
+            Check(pass.TryWorldDrop(board,"light",hit) && puzzle.ball.TargetOn,"word drop hits orb without creating a lamp");
             yield return Until(()=>puzzle.CircleSolved,"lit orb completes a full continuous turn");
             Check(puzzle.SquareSolved && squareEvent && circleEvent && !puzzle.ball.GetComponent<Playground.PlayerInstance>(),"independent square and circle coexist");
             Capture(p,room.transform.TransformPoint(new Vector3(0,4.3f,.35f)),rig.position+Vector3.up*5.4f,"square-circle");

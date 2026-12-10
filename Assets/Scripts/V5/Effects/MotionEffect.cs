@@ -47,7 +47,7 @@ namespace PuzzleApple.V5
         // sentence can own its free addresses, never those reserved by an earlier one.
         public CognitionState.Group BlockingOwner(CognitionState.Group group,IReadOnlyList<CognitionState.Group> accepted)
         {
-            if(!accepted.Any(g=>g.Intent.Action==SentenceAction.Move))return null;
+            if(!accepted.Any(g=>g.UsesMotionOutput))return null;
             CognitionState.Group blocker=null;
             var runtime=entry.sentenceRuntime;
             foreach(var output in entry.Entities.Query<SentenceMotionOutput>(runtime.EffectScope(group))){
@@ -68,7 +68,7 @@ namespace PuzzleApple.V5
             CognitionState.Group owner=null;
             held=default;
             foreach(var other in groups){
-                if(!other.Effective || other.Intent.Action!=SentenceAction.Move || (candidate.Established!=0 && other.Established>=candidate.Established) ||
+                if(!other.Effective || !other.UsesMotionOutput || (candidate.Established!=0 && other.Established>=candidate.Established) ||
                     (owner!=null && other.Established>=owner.Established) || (entry.sentenceRuntime.EffectScope(other)&region)==0)continue;
                 var motion=output.ResolveMotion(other);
                 if(motion==default)continue;

@@ -1,6 +1,6 @@
 # PuzzleApple 项目文档
 
-**V5 是唯一正式开发版本。** Unity 编辑和构建都从 `Assets/Scenes/V5/ChapterI.unity` 进入。Chapter I 的连通房间可在同一场景直接编辑。白色阶梯通往独立场景 Playground，穿过画框进入 Chapter II 教学方盒，教学期间异步预读展廊及两间侧室，乘星空平台穿过白光后进入展廊。继续游戏计划时，先看[当前进度与验收边界](V5.md#进度与验收边界)。
+**V5 是唯一正式开发版本。** Unity 编辑和构建都从 `Assets/Scenes/V5/ChapterI.unity` 进入。Chapter I 的连通房间可在同一场景直接编辑。白色阶梯通往独立场景 Playground，穿过画框进入 Chapter II 教学方盒，教学期间异步预读展廊及两间侧室，当前小展出在玩家穿过充能门、登上星空平台时显示 TBC。继续游戏计划时，先看[当前进度与验收边界](V5.md#进度与验收边界)。
 
 如果拉取章节改名时 Unity 正开着原来的场景，先另存需要保留的本地编辑，再从 Project 窗口重新打开 `ChapterI.unity`。`Passage journey` 下应能看到 `Chapter I - Connected rooms`，这是第一章悬停识词和收集依赖的房间布局。
 

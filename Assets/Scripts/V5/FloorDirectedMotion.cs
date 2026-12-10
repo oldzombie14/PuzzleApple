@@ -5,13 +5,10 @@ namespace PuzzleApple.V5
     public sealed class FloorDirectedMotion : MonoBehaviour
     {
         public PassageJourney journey;
-        public bool openHoleWhenGrounded;
         [Min(.1f)] public float speed=2.5f;
         [Min(0)] public float surfaceClearance=.025f,stopDistance=.04f;
         public bool Active => journey && journey.Brightness > 0 &&
             journey.FarRoomMotionOutput?.HasMotion(SentenceMotion.LightToFloor)==true;
-        public int ArrivedCount {get;private set;}
-        public bool Completed=>journey && journey.Lamps.Count>0 && ArrivedCount==journey.Lamps.Count;
         public bool IsArrived(DriftingLight lamp)
         {
             if(!lamp||!lamp.isActiveAndEnabled||!journey||!journey.floorSurface||!journey.floorSurface.Surface)return false;
@@ -41,13 +38,6 @@ namespace PuzzleApple.V5
                 DirectedMotion.Move(body,colliders,lateral.normalized*step,true);
                 break;
             }
-        }
-        void LateUpdate()
-        {
-            if(!journey||!journey.floorSurface||!journey.floorSurface.Surface)return;
-            ArrivedCount=0;
-            foreach(var lamp in journey.Lamps)if(IsArrived(lamp))ArrivedCount++;
-            if(openHoleWhenGrounded&&Completed&&journey.LightsOn)journey.floorSurface.OpenHole();
         }
     }
 }

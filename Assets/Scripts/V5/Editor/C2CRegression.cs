@@ -34,14 +34,20 @@ namespace PuzzleApple.V5.Editor
             if(state==PlayModeStateChange.EnteredPlayMode){deadline=EditorApplication.timeSinceStartup+240;EditorApplication.delayCall+=Run;}
         }
         static void Run(){
+            if(!SessionState.GetBool(Key+"active",false))return;
             try{
                 Application.runInBackground=true;
+                var e=UnityEngine.Object.FindFirstObjectByType<WorldEntry>();
+                if(!e || !e.Entered || e.Busy || e.blackBackground.gameObject.activeSelf){
+                    if(EditorApplication.timeSinceStartup>deadline)Finish("FAIL: Chapter I opening never became interactive");
+                    else EditorApplication.delayCall+=Run;
+                    return;
+                }
                 originalInput=UnityEngine.InputSystem.InputSystem.settings;
                 testInput=UnityEngine.Object.Instantiate(originalInput);
                 testInput.backgroundBehavior=UnityEngine.InputSystem.InputSettings.BackgroundBehavior.IgnoreFocus;
                 testInput.editorInputBehaviorInPlayMode=UnityEngine.InputSystem.InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
                 UnityEngine.InputSystem.InputSystem.settings=testInput;
-                var e=UnityEngine.Object.FindFirstObjectByType<WorldEntry>();
                 e.board.SetPeriodMode(SessionState.GetBool(Key+"period",true));
                 var name=SessionState.GetString(Key+"current","").Split('.');
                 current=typeof(C2CRegression).Assembly.GetType("PuzzleApple.V5.Editor."+name[0],true);

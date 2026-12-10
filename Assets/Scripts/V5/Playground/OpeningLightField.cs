@@ -79,7 +79,7 @@ namespace PuzzleApple.V5.Playground
             material.renderQueue=(int)RenderQueue.Transparent;
             return material;
         }
-        public OpeningLight Spawn(Vector3 position,float transferredScale=0,InstanceShape shape=InstanceShape.Cube,WorldDropRegion creator=null)
+        public OpeningLight Spawn(Vector3 position,float authoredDiameter=0,InstanceShape shape=InstanceShape.Cube,WorldDropRegion creator=null)
         {
             if(!stateSource||!stateSource.AppearanceMaterial || creator && (!owner || !owner.LightUnderstood || PlayerInstance.Remaining<=0))return null;
             if(!revealMaterial)
@@ -91,7 +91,7 @@ namespace PuzzleApple.V5.Playground
             go.name="Created "+shape+" light";
             go.transform.position=position;
             if(shape==InstanceShape.Cube)go.transform.rotation=Quaternion.FromToRotation(new Vector3(1,-1,1),Vector3.down);
-            float scale=creator?CreatedDiameter:transferredScale>0?transferredScale:body.SampleDiameter();
+            float scale=creator?CreatedDiameter:authoredDiameter>0?authoredDiameter:body.SampleDiameter();
             if(creator && shape==InstanceShape.Cube)scale/=Mathf.Sqrt(3);
             go.transform.localScale=Vector3.one*scale;
             lamp.appearanceSource=stateSource;
@@ -102,7 +102,7 @@ namespace PuzzleApple.V5.Playground
                 lamp.glow.range=indoorStyle.LampRange(lamp.localOutput);
             }
             var motion=go.GetComponent<LightMotion>();
-            if(transferredScale<=0)lamp.BeginReveal(revealMaterial,Time.time,revealDuration);
+            if(authoredDiameter<=0)lamp.BeginReveal(revealMaterial,Time.time,revealDuration);
             go.SetActive(true);motion.SetMoving(moving);
             if(moving){var d=motion.Direction;d.y=Mathf.Max(.25f,Mathf.Abs(d.y));motion.RestoreDirection(d);}
             if(observer)Physics.IgnoreCollision(go.GetComponent<Collider>(),observer.GetComponentInParent<CharacterController>(),true);

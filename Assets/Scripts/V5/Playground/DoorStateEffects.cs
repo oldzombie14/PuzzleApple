@@ -11,7 +11,7 @@ namespace PuzzleApple.V5.Playground
         [Min(0)] public float fadeDuration=1.8f;
         public float Brightness {get;private set;}=1;
         bool transitionEnabled;
-        public bool PassageEnabled => IsOn && door && door.LandingCompleted;
+        public bool PassageEnabled => IsOn && door && door.Revealed;
         ThresholdDoor door;
         Light[] lights;
         bool[] lightDefaults;

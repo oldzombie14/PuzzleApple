@@ -127,15 +127,14 @@ V5 的 move 句一律 **move 在中间**（A move B）。旧词序**作废**，�
 - **位置**：房间 3 远端墙（正对入口）水平居中（【待确认】B1-Q1）；门洞净宽高沿用 3.6×3.8 米，门底与地面齐平。
 - **门龛**：一层倒 U 形浅凹口，墙面到门扇深 0.30 米，左右和顶部斜面内收 0.20 米，底部地面齐平连续；充能细线沿左、顶、右三边延伸，不加岩石贴图。门面与门龛的发光材质、初始状态及渐变统一见第三轮 §2.4。
 - **门扇**：整块约 0.4 米厚的白色石板，无把手。正面居中浅刻 light、move、door 三个符号（与新词序一致），沿用壁画的 Blender 正交投影烘焙法线 + 凹槽遮蔽方法（`ArtSource/V5/GravityMural/build_mural.py` 流程），符号随门扇升降。
-- **去掉壁画**：`FloorImpactSurface` 增加 `showMural`（默认 false），关闭壁画取样，不再回退加载 `V5/Murals/GravityMuralNormal`。烘焙脚本与源文件保留；不再使用的贴图按 AGENTS.md 清理原则核实引用后再处理。
-- **停用地洞**：`FloorDirectedMotion` 增加 `openHoleWhenGrounded`（默认 false）；`light move floor` 照常落地但不开洞。`PlaygroundPassage` 的地洞窗口与 `TransferLamp` 保留不触发。
+- 飘灯房地面完整，`light move floor` 只驱动灯落地。地洞窗口、玩家和灯的跨场景坠落、旧远墙壁画渲染均已移除。门上刻字使用自己的材质，壁画源文件和六张烘焙贴图保存在 `ArtSource/V5/GravityMural`，不进入游戏资源包。
 - 门扇与门龛在 `journey.WordAt` 返回 `door`。
 
 **验收**
 - [x] 房间 3 远端墙：单层倒 U 形凹口、无把手石板门、门上浅刻三个符号、三边连续充能槽；房间里没有壁画；全部灯落地也不开洞。
 - [x] 门关闭时不可通过；点击门的授句和已知词反馈见第三轮 §2.4、§2.8。
 
-**回归**：FloorImpactChecks（开洞、坠落、壁画相关步骤改为验证「不开洞／无壁画」，不得直接删除）、PlaygroundChecks（调用 `OpenHole()` 的部分改为新路线或标为过时并说明）。
+**回归**：FloorImpactChecks 检查飘灯撞击、落地后地板中央仍可站立及壁画移除；PlaygroundChecks 从白色阶梯进入 Playground，检查到达时室外没有灯。
 
 ### B2 充能计算
 
@@ -223,7 +222,7 @@ RoomThreeChecks 与 ChargeDoorChecks 覆盖授句、能量、发光、冻结及�
 - 落点（【待确认】C3-Q1）：默认室外白门前方几米、背对白门、面向 Playground。
 
 **验收**
-- [x] 点亮后白闪，无黑帧无卡顿地到 Playground，以平视到达，约 3 秒恢复控制；室外持续句、灯、音乐状态与现有地洞路线出门后一致。
+- [x] 点亮后白闪，无黑帧无卡顿地到 Playground，以平视到达，约 3 秒恢复控制；室外持续句、灯、音乐状态按 Playground 的到达状态初始化。
 
 ### C4 一次性状态与回访
 

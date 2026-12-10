@@ -19,7 +19,7 @@ namespace PuzzleApple.V5.Playground
         }
         public void RefreshMotion()
         {
-            if(door && door.Revealed) door.SetMotion(moving,false);
+            if(door && door.Revealed) door.SetMotion(moving);
         }
         void FixedUpdate()
         {

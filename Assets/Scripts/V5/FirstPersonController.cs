@@ -42,9 +42,8 @@ namespace PuzzleApple.V5
             }
             return motor.Move(motion+carrierTravel);
         }
-        Vector3 normalView,launchVelocity;
+        Vector3 normalView;
         public float VerticalVelocity=>vertical;
-        public void Launch(Vector3 velocity){launchVelocity=Vector3.ProjectOnPlane(velocity,Vector3.up);vertical=velocity.y;}
         Quaternion panelRotation;
         float viewRoll;
         float pitch,vertical,idleTime,panelSway,panelPitch;
@@ -88,7 +87,7 @@ namespace PuzzleApple.V5
             if(journey && journey.entry.playground)journey.entry.playground.ResetCrossing();
             transform.SetPositionAndRotation(position,rotation);motor.enabled=active;
             if(journey)journey.RefreshCollisionExclusions();
-            launchVelocity=Vector3.zero;vertical=0;view.localRotation=Quaternion.identity;AdoptCurrentView();
+            vertical=0;view.localRotation=Quaternion.identity;AdoptCurrentView();
         }
         internal void Relocate(Vector3 position, Quaternion turn)
         {
@@ -99,7 +98,6 @@ namespace PuzzleApple.V5
             transform.SetPositionAndRotation(position, turn * transform.rotation);
             motor.enabled = true;
             panelRotation = turn * panelRotation;
-            launchVelocity = turn * launchVelocity;
             journey.entry.playground.ResetCrossing();
         }
         public void AdoptCurrentView()
@@ -139,7 +137,7 @@ namespace PuzzleApple.V5
             float transition=chapter && chapter.layout?chapter.layout.speedTransition:.4f;
             WalkMultiplier=Mathf.MoveTowards(WalkMultiplier,targetSpeed,deltaTime/Mathf.Max(.01f,transition));
             // Lock includes gravity; orientation remains independent.
-            if(deltaTime>0 && MovementLocked){vertical=0;launchVelocity=Vector3.zero;
+            if(deltaTime>0 && MovementLocked){vertical=0;
                 if(carrierTravel.sqrMagnitude>0)MoveWithCarrier(-Vector3.up*motor.skinWidth);
             }
             else if(deltaTime>0)
@@ -156,15 +154,7 @@ namespace PuzzleApple.V5
                     vertical=Mathf.Sqrt(40*jumpHeight);
                 bool starFall = pass && pass.InLesson && pass.Lesson.InStarfield && vertical <= 0;
                 vertical = starFall ? Mathf.Max(-3f, vertical - 3.5f * deltaTime) : vertical - 20 * deltaTime;
-                // Keep the short, visible opening traversable for about a second.
-                if(vertical<0&&journey&&journey.enabled&&journey.InSecondRoom&&journey.floorSurface.HoleOpen)
-                {
-                    var feet=journey.Root.InverseTransformPoint(transform.position);
-                    if(feet.y<.2f&&journey.floorSurface.FitsOpening(feet,motor.radius))
-                        vertical=Mathf.Max(vertical,-2f);
-                }
-                var motion=((transform.right*input.x+transform.forward*input.y)*moveSpeed*WalkMultiplier+launchVelocity+Vector3.up*vertical)*deltaTime;
-                launchVelocity=Vector3.MoveTowards(launchVelocity,Vector3.zero,8*deltaTime);
+                var motion=((transform.right*input.x+transform.forward*input.y)*moveSpeed*WalkMultiplier+Vector3.up*vertical)*deltaTime;
                 if(journey&&journey.enabled)motion=journey.ConstrainMovement(transform.position,motion);
                 if(closedRoom)motion=closedRoom.ConstrainClosedMovement(motor,motion);
                 // Use the same ground contact while riding, including camera and UI locks.

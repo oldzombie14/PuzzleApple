@@ -7,8 +7,7 @@ import bpy, math, pathlib
 import numpy as np
 from mathutils import Vector
 
-ROOT = pathlib.Path(__file__).resolve().parents[3]
-OUT = ROOT / 'Assets/Textures/V5/Resources/V5/Murals'
+OUT = pathlib.Path(__file__).resolve().parent / 'Bakes'
 OUT.mkdir(parents=True, exist_ok=True)
 scene = bpy.data.scenes.get('Gravity Mural Source')
 if scene:

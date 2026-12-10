@@ -37,9 +37,9 @@ namespace PuzzleApple.V5.Editor
             var origin = world.exit.position + Vector3.up * 12;
             var survivor = field.Spawn(origin, 0, InstanceShape.Sphere, pass.DropRegion).GetComponent<LightMotion>();
             var retired = field.Spawn(origin + Vector3.right * 8, 0, InstanceShape.Sphere, pass.DropRegion);
-            survivor.Launch(Vector3.right * 2, world.ground);
+            survivor.RestoreDirection(Vector3.right);
             var saved = JsonUtility.FromJson<LightSentenceEffects.MotionState>(JsonUtility.ToJson(output.CaptureState()));
-            var flight = saved.lamps.Single(l => l.id == survivor.SpawnId).motion;
+            var original = saved.lamps.Single(l => l.id == survivor.SpawnId).motion;
             entry.player.Teleport(retired.transform.position + Vector3.back * 2, Quaternion.identity);
             yield return null;
             yield return new WaitForEndOfFrame();
@@ -52,11 +52,11 @@ namespace PuzzleApple.V5.Editor
             var before = survivor.CaptureMotion();
             Check(!output.TryRestoreState(bad) && survivor.CaptureMotion().pose.position == before.pose.position, "reject duplicate record before moving any lamp");
             Array.Reverse(saved.lamps);
-            Check(output.TryRestoreState(saved) && survivor.Launched && survivor.CaptureMotion().pose.position == flight.pose.position &&
-                survivor.GetComponent<Rigidbody>().linearVelocity == flight.velocity, "surviving lamp restores its own flight");
-            Check(fresh.CaptureMotion().pose.position == freshPose.pose.position && !fresh.Launched && !field.ActiveLamps.Contains(retired),
+            survivor.RestoreDirection(Vector3.left);
+            Check(output.TryRestoreState(saved) && survivor.CaptureMotion().pose.position == original.pose.position &&
+                survivor.Direction == original.pose.direction, "surviving lamp restores its own pose and heading");
+            Check(fresh.CaptureMotion().pose.position == freshPose.pose.position && !field.ActiveLamps.Contains(retired),
                 "recovery and replacement survive restoring the older snapshot");
-            yield return ChargeDoorChecks.Wait(() => !survivor.Launched, "restored flight lands on its own ground");
             entry.sentenceRuntime.presentation.enabledShots = false;
             var words = entry.board.State;
             var group = VitruvianChecks.Say(entry.board, "light", "move");
@@ -71,11 +71,11 @@ namespace PuzzleApple.V5.Editor
             words.Speak(group.Id);
             yield return ChargeDoorChecks.Wait(() => fresh.Moving && Vector3.Dot(fresh.GetComponent<Rigidbody>().position - own.position, own.direction) > .01f,
                 "lamp resumes along its saved heading");
-            Result = "PASS: actual distance reordering, recovery, same-shape replacement, atomic rejection, airborne velocity and landing";
+            Result = "PASS: actual distance reordering, recovery, same-shape replacement, atomic rejection, pose and drift heading";
         }
 
         static IEnumerator Exercise(WorldEntry e,InstanceShape tutorialShape){
-            var keyboard=InputSystem.AddDevice<Keyboard>();var mouse=InputSystem.AddDevice<Mouse>();
+            var mouse=InputSystem.AddDevice<Mouse>();
             try{
             e.OpenWorld(-1);yield return ChargeDoorChecks.Wait(()=>e.room.Opened&&!e.Busy,"unfold");
             var s=e.board.State;s.TryAcquireWord("drop.check.light",e.board.Catalog.Word("light"));
@@ -89,7 +89,7 @@ namespace PuzzleApple.V5.Editor
             board.Panel.SetOpen(true);yield return new WaitForSecondsRealtime(.4f);
             var field=w.field;var region=pass.DropRegion;
             var source=field.Spawn(w.exit.position+Vector3.up*4,.2f);
-            Check(source && !source.GetComponent<PlayerInstance>(),"authored/transfer lamp has no recovery marker");
+            Check(source && !source.GetComponent<PlayerInstance>(),"authored lamp has no recovery marker");
             Check(!pass.TryWorldDrop(board,"door",point),"other nouns rejected");
             var drawer=board.Panel.GetComponentInChildren<LightShapeDrawer>(true);
             var tile=(RectTransform)drawer.transform;
@@ -215,37 +215,6 @@ namespace PuzzleApple.V5.Editor
             Check(Mathf.Approximately(FloorEmission(),.85f),"undo preserves the underlying sentence brightness");
             s.ReturnToLibrary(litFloor.Id,0,true);
             yield return ChargeDoorChecks.Wait(()=>FloorEmission()==0,"removing the sentence restores the original ground");
-            var pickerUI=pass.Picker;
-            bool choseSphere=false;pickerUI.Show(board.Panel,point,region.shapes,shape=>choseSphere=shape==InstanceShape.Sphere);
-            keyboard.MakeCurrent();InputSystem.QueueStateEvent(keyboard,new KeyboardState(Key.Digit1));yield return null;yield return null;
-            InputSystem.QueueStateEvent(keyboard,new KeyboardState());yield return null;
-            Check(choseSphere,"key 1 selects the circle");
-            foreach(var corner in new[]{new Vector2(0,0),new Vector2(Screen.width,0),new Vector2(0,Screen.height),new Vector2(Screen.width,Screen.height)}){
-                pickerUI.Show(board.Panel,corner,region.shapes,_=>{});
-                yield return new WaitForSecondsRealtime(.20f);
-                var corners=new Vector3[4];pickerUI.Bounds.GetWorldCorners(corners);
-                Check(corners.All(v=>v.x>=-1 && v.y>=-1 && v.x<=Screen.width+1 && v.y<=Screen.height+1),"picker clamped at "+corner);
-                pickerUI.Bounds.parent.GetComponent<Button>().onClick.Invoke();
-                Check(!pickerUI.Open,"outside click cancels");
-            }
-            pickerUI.Show(board.Panel,point,region.shapes,_=>{});
-            var cell=pickerUI.Bounds.GetChild(0).GetComponent<Button>();
-            var pointer=new PointerEventData(EventSystem.current);
-            ExecuteEvents.Execute(cell.gameObject,pointer,ExecuteEvents.pointerExitHandler);
-            yield return new WaitForSecondsRealtime(.18f);var normal=cell.targetGraphic.canvasRenderer.GetColor();
-            ExecuteEvents.Execute(cell.gameObject,pointer,ExecuteEvents.pointerEnterHandler);
-            yield return new WaitForSecondsRealtime(.18f);
-            Check(cell.targetGraphic.canvasRenderer.GetColor().r>normal.r+.1f,"hover brightens cell");
-            keyboard.MakeCurrent();InputSystem.QueueStateEvent(keyboard,new KeyboardState(Key.Escape));
-            yield return null;yield return null;
-            InputSystem.QueueStateEvent(keyboard,new KeyboardState());yield return null;
-            Check(!pickerUI.Open && board.Panel.IsOpen,"Escape cancels only picker (picker="+pickerUI.Open+", panel="+board.Panel.IsOpen+", keyboard="+keyboard.enabled+")");
-            pickerUI.Show(board.Panel,point,region.shapes,_=>{});
-            mouse.MakeCurrent();InputSystem.QueueStateEvent(mouse,new MouseState{position=point}.WithButton(MouseButton.Right));
-            yield return null;yield return null;
-            InputSystem.QueueStateEvent(mouse,new MouseState{position=point});yield return null;
-            Check(!pickerUI.Open && field.PlayerCount==3,"right click cancels without recovery");
-            Check(field.ActiveCount==nativeCount && board.Panel.IsOpen,"cancel preserves panel and lamps");
             var fourth=field.Spawn(w.exit.position+Vector3.up*4,0,InstanceShape.Cube,region);
             Check(fourth && PlayerInstance.Remaining==0,"fourth player lamp fills the global allowance");
             Check(!pass.TryDropShape(InstanceShape.Cube,point),"drawer refuses fifth placement");
@@ -302,7 +271,7 @@ namespace PuzzleApple.V5.Editor
             Check(field.PlayerCount==0 && field.ActiveCount==1 && source && !target,"staggered recovery retains original");
             recovery.Advance(null,true,true,false,.4f);Check(recovery.Progress==0,"no empty progress");
             Result="PASS: word then "+tutorialShape+" tutorial, hover takeover, scoped drops, all three shapes, energy and recovery";
-            }finally{InputSystem.RemoveDevice(keyboard);InputSystem.RemoveDevice(mouse);}
+            }finally{InputSystem.RemoveDevice(mouse);}
         }
     }
 }

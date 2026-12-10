@@ -65,20 +65,20 @@ namespace PuzzleApple.V5
             preparedWorld.PrepareResources();
             PreparationMilliseconds=(float)timer.Elapsed.TotalMilliseconds;preparing=false;
         }
-        Playground.AppliedFloorLight previewFloor;
+        Playground.AppliedSurfaceLight previewSurface;
         void LateUpdate()
         {
-            Playground.AppliedFloorLight next=null;
+            Playground.AppliedSurfaceLight next=null;
             var mouse=UnityEngine.InputSystem.Mouse.current;
             if(mouse!=null && entry.board.DraggedWorldWord=="light" && Playground.PlayerLightUse.Remaining>0 &&
-                CanDropAt(mouse.position.ReadValue()) && HitsGround(mouse.position.ReadValue())){
-                var floor=DropFloorTarget;
-                if(floor && !floor.Region)next=floor;
+                CanDropAt(mouse.position.ReadValue())){
+                var surface=LightTargetAt(mouse.position.ReadValue());
+                if(surface && !surface.Region)next=surface;
             }
-            if(next!=previewFloor){
-                if(previewFloor)previewFloor.Preview(false);
+            if(next!=previewSurface){
+                if(previewSurface)previewSurface.Preview(false);
                 if(next)next.Preview(true);
-                previewFloor=next;
+                previewSurface=next;
             }
         }
         void Update()
@@ -337,7 +337,7 @@ namespace PuzzleApple.V5
             ActivationMilliseconds=(float)activation.Elapsed.TotalMilliseconds;
         }
         public Playground.OpeningLightField DropField=>InLesson?Lesson.Field:InChapter?CurrentRoom.Field:IsOutside?World.field:null;
-        Playground.AppliedFloorLight DropFloorTarget=>InLesson?Lesson.FloorTarget:InChapter?CurrentRoom.FloorTarget:IsOutside?World.FloorTarget:null;
+        Playground.AppliedSurfaceLight DropFloorTarget=>InLesson?Lesson.FloorTarget:InChapter?CurrentRoom.FloorTarget:IsOutside?World.FloorTarget:null;
         public WorldDropRegion DropRegion{
             get{
                 if(InLesson)return Lesson.InStarfield?null:Lesson.Region;
@@ -359,12 +359,20 @@ namespace PuzzleApple.V5
                 screen.x>=0 && screen.x<=Screen.width && screen.y>=0 && screen.y<=Screen.height &&
                 !RectTransformUtility.RectangleContainsScreenPoint(panel.ContentRoot,screen);
         }
-        internal event System.Action OutdoorGroundLit, OutdoorShapePlaced;
-        internal bool HitsGround(Vector2 screen)
+        internal event System.Action OutdoorSurfaceLit, OutdoorShapePlaced;
+        internal Playground.AppliedSurfaceLight LightTargetAt(Vector2 screen)
         {
             var ray=entry.player.view.GetComponent<Camera>().ScreenPointToRay(screen);
-            return Physics.Raycast(ray,out var hit,entry.chamberLight.collectionDistance,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore) &&
-                hit.collider==DropField.ground;
+            float range=entry.chamberLight.collectionDistance;
+            bool hitSolid=Physics.Raycast(ray,out var hit,range,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore);
+            if(IsOutside){
+                var rim=World.PictureRimAt(ray,hitSolid ? hit.distance : range);
+                if(rim)return rim;
+            }
+            if(!hitSolid)return null;
+            if(hit.collider==DropField.ground)return DropFloorTarget;
+            return IsOutside && hit.transform.IsChildOf(World.transform)
+                ? hit.collider.GetComponentInParent<Playground.AppliedSurfaceLight>() : null;
         }
         public bool TryDropShape(InstanceShape shape,Vector2 screen)
         {
@@ -388,8 +396,9 @@ namespace PuzzleApple.V5
                 var ray=entry.player.view.GetComponent<Camera>().ScreenPointToRay(screen);
                 if(CurrentRoom.puzzle.DropOnBall(ray))return true;
             }
-            if(HitsGround(screen) && DropFloorTarget.Apply(DropRegion)){
-                if(IsOutside)OutdoorGroundLit?.Invoke();
+            var surface=LightTargetAt(screen);
+            if(surface && surface.Apply(DropRegion)){
+                if(IsOutside)OutdoorSurfaceLit?.Invoke();
                 return true;
             }
             ShowDropFailure(screen);return false;

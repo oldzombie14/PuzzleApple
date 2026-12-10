@@ -34,7 +34,9 @@ namespace PuzzleApple.V5.Playground
         bool ownsMaterials;
         Material groundMaterial, luminousGround;
         float sentenceFloorLight, appliedFloorLight, floorBoost=1;
-        public AppliedFloorLight FloorTarget {get;private set;}
+        public AppliedSurfaceLight FloorTarget {get;private set;}
+        AppliedSurfaceLight returnFrameLight, chapterFrameLight;
+        Bounds pictureBounds;
         // Playground light state: the lamps follow stateSource and the sky follows them into night.
         [System.Serializable]
         public struct LightState
@@ -81,6 +83,11 @@ namespace PuzzleApple.V5.Playground
             appliedFloorLight=value;
             RenderFloorLight();
         }
+        internal void SetFrameLightBoost(float boost)
+        {
+            if (returnFrameLight) returnFrameLight.SetFrameBoost(boost);
+            if (chapterFrameLight) chapterFrameLight.SetFrameBoost(boost);
+        }
         void RenderFloorLight()
         {
             float value=Mathf.Max(sentenceFloorLight,appliedFloorLight)*floorBoost;
@@ -105,7 +112,9 @@ namespace PuzzleApple.V5.Playground
         public void Bind(WorldEntry entry)
         {
             Entry=entry;Active=true;
-            FloorTarget=AppliedFloorLight.Bind(ground,entry,PassageJourney.LightSpace.Playground,this);
+            FloorTarget=AppliedSurfaceLight.BindFloor(ground,entry,PassageJourney.LightSpace.Playground,this);
+            returnFrameLight=AppliedSurfaceLight.BindFrame(door.transform,this);
+            chapterFrameLight=AppliedSurfaceLight.BindFrame(chapterFrame,this);
             field.observer=entry.player.transform;clouds.player=entry.player.transform;
             lights.observer=entry.player.transform;world.player=entry.player;
             door.InitializeAtExit();
@@ -115,11 +124,11 @@ namespace PuzzleApple.V5.Playground
             var sill=FrameBounds(frame,frame.Find("Sill").GetComponent<MeshFilter>());
             var lintel=FrameBounds(frame,frame.Find("Lintel").GetComponent<MeshFilter>());
             var openingCenter=new Vector3((left.max.x+right.min.x)*.5f,(sill.max.y+lintel.min.y)*.5f,(sill.center.z+lintel.center.z)*.5f);
-            var pictureCenter=FrameBounds(chapterFrame,chapterFrame.GetComponentInChildren<MeshFilter>()).center;
+            pictureBounds=FrameBounds(chapterFrame,chapterFrame.GetComponentInChildren<MeshFilter>());
             ChapterOneWord=new GameObject("ChapterOne core word").AddComponent<ChapterWordMarker>();
             ChapterOneWord.transform.SetParent(frame,false);ChapterOneWord.Build("light",chapterOneWordMesh,1.03f,openingCenter,stateSource);
             ChapterWord=new GameObject("Chapter II core word").AddComponent<ChapterWordMarker>();
-            ChapterWord.transform.SetParent(chapterFrame,false);ChapterWord.Build("mirror",chapterWordMesh,.64f,pictureCenter,stateSource);
+            ChapterWord.transform.SetParent(chapterFrame,false);ChapterWord.Build("mirror",chapterWordMesh,.64f,pictureBounds.center,stateSource);
             // The V5 copies are assets. Runtime cloud projection must never dirty them.
             PrepareResources();
             RenderSettings.sun=sun;RenderSettings.skybox=environment.daySky;
@@ -127,6 +136,20 @@ namespace PuzzleApple.V5.Playground
             var data=camera.GetComponent<UnityEngine.Rendering.Universal.UniversalAdditionalCameraData>();if(data)data.renderPostProcessing=true;
             // Keep one board, its acquisition IDs, notes and sentences across the passage.
             SentenceSceneBindings.BindPlayground(this);
+        }
+        internal AppliedSurfaceLight PictureRimAt(Ray ray,float maxDistance)
+        {
+            // The carved rim is 0.24 units wide in the frame's local axes.
+            const float rimWidth=.24f, padding=.16f;
+            var face=pictureBounds.center;
+            face.z+=Vector3.Dot(ray.direction,chapterFrame.forward)<0 ? pictureBounds.extents.z : -pictureBounds.extents.z;
+            var plane=new Plane(chapterFrame.forward,chapterFrame.TransformPoint(face));
+            if(!plane.Raycast(ray,out float distance) || distance>maxDistance)return null;
+            var local=chapterFrame.InverseTransformPoint(ray.GetPoint(distance))-pictureBounds.center;
+            float insetX=pictureBounds.extents.x-Mathf.Abs(local.x);
+            float insetY=pictureBounds.extents.y-Mathf.Abs(local.y);
+            return insetX>=-padding && insetY>=-padding && Mathf.Min(insetX,insetY)<=rimWidth+padding
+                ? chapterFrameLight : null;
         }
         static Bounds FrameBounds(Transform frame,MeshFilter surface)
         {

@@ -74,7 +74,7 @@ namespace PuzzleApple.V5
                 (g,s)=>g.Intent.Moves(c.floor,c.light)&&world.stateSource.IsOff&&world.field.ActiveCount>0,
                 output=>{if(world.world)world.world.Apply(output.HasMotion);},stateType:typeof(Playground.WorldSentenceEffects.MotionState));
             world.world.MotionOutput.BindIllumination(SentenceMotion.Floor,()=>world.FloorTarget.EmitsLight || world.Entry.sentenceRuntime.Emits(c.floor,Space.Playground));
-            world.doors.MotionOutput.BindIllumination(SentenceMotion.Door,()=>world.door.Revealed && world.doors.appearance.SentenceLit);
+            world.doors.MotionOutput.BindIllumination(SentenceMotion.Door,()=>world.door.Revealed && world.doors.appearance.EmitsAppliedOrSentenceLight);
         }
     }
 }

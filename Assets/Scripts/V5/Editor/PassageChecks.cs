@@ -67,9 +67,8 @@ namespace PuzzleApple.V5.Editor
                     Check(horizontal.Count(r=>j.Root.InverseTransformPoint(r.bounds.center).y>h.height-.1f &&
                         Mathf.Abs(j.Root.InverseTransformPoint(r.bounds.center).z)<thickness*.5f+.1f)==2,
                         "the room and passage faces both outline the stair opening");
-                    Check(lowBars.All(r=>r.name=="Rail sill edge" || r.name=="Rail end edge") &&
-                        lowBars.Count(r=>r.name=="Rail sill edge")==1,
-                        "only the platform boarding sill and the rail stop have crosswise floor filaments");
+                    Check(lowBars.Length==1 && lowBars[0].name=="Rail sill edge",
+                        "only the platform boarding sill has a crosswise floor filament");
                     Check(Mathf.Abs(path.localPosition.z+path.localScale.z*.5f-(floor.localPosition.z-floor.localScale.z*.5f))<.0001f,"floors meet without overlap");
                     foreach(bool on in new[]{true,false,true})
                     {

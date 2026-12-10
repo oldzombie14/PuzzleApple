@@ -207,6 +207,7 @@ namespace PuzzleApple.V5
             if(outside)
             {
                 passage.World.doors.appearance.SetIlluminated(doorGlow);
+                passage.World.SetFrameLightBoost(surfaceBoost);
                 passage.World.SetFloorIlluminated(floor,surfaceBoost);
                 passage.World.stateSource.SetLampMultiplier(LampMultiplier);
             }

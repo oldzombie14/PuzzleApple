@@ -2,9 +2,14 @@ using UnityEngine;
 
 namespace PuzzleApple.V5.Playground
 {
-    public sealed class AppliedFloorLight : PlayerLightUse
+    public sealed class AppliedSurfaceLight : PlayerLightUse
     {
         PlaygroundWorld world;
+        DoorStateEffects threshold;
+        bool isFrame;
+        internal const float FrameGlow = .85f;
+        float emissionStrength = .85f;
+        float frameBoost = 1;
         Renderer surface;
         static readonly int BaseColor = Shader.PropertyToID("_BaseColor");
         MaterialPropertyBlock original, highlight;
@@ -20,16 +25,43 @@ namespace PuzzleApple.V5.Playground
         MaterialPropertyBlock properties;
         float level, fadeAfter;
         public bool EmitsLight => level > 0;
-        public static AppliedFloorLight Bind(Collider ground, WorldEntry entry, PassageJourney.LightSpace space, PlaygroundWorld outdoor = null)
+        public static AppliedSurfaceLight BindFloor(Collider ground, WorldEntry entry, PassageJourney.LightSpace space, PlaygroundWorld outdoor = null)
         {
-            if (!ground.TryGetComponent<AppliedFloorLight>(out var floor))
-                floor = ground.gameObject.AddComponent<AppliedFloorLight>();
+            if (!ground.TryGetComponent<AppliedSurfaceLight>(out var floor))
+                floor = ground.gameObject.AddComponent<AppliedSurfaceLight>();
             floor.world = outdoor;
             var properties = SentenceCapabilityCatalog.Default;
             SentenceEntity.Bind(entry.Entities, floor, floor, () => space)
                 .WithProperty(properties.floor)
                 .WithProperty(properties.light, () => floor.EmitsLight);
             return floor;
+        }
+
+        internal static AppliedSurfaceLight BindFrame(Transform frame, PlaygroundWorld outdoor)
+        {
+            if (!frame.TryGetComponent<AppliedSurfaceLight>(out var target))
+                target = frame.gameObject.AddComponent<AppliedSurfaceLight>();
+            target.isFrame = true;
+            target.threshold = frame.GetComponent<DoorStateEffects>();
+            target.surface = frame.GetComponentInChildren<Renderer>();
+            if (!target.threshold)
+            {
+                var stone = outdoor.door.GetComponentInChildren<Renderer>().sharedMaterial;
+                target.emissionStrength = stone.GetColor("_EmissionColor").grayscale + FrameGlow;
+            }
+            var catalog = SentenceCapabilityCatalog.Default;
+            object endpoint = target.threshold ? (object)outdoor : target;
+            SentenceEntity.Bind(outdoor.Entry.Entities, target, endpoint, () => PassageJourney.LightSpace.Playground)
+                .WithProperty(catalog.door)
+                .WithProperty(catalog.light, () => target.EmitsLight || (target.threshold && target.threshold.SentenceLit));
+            return target;
+        }
+
+        internal void SetFrameBoost(float boost)
+        {
+            if (frameBoost == boost) return;
+            frameBoost = boost;
+            if (EmitsLight) RenderLevel(Mathf.SmoothStep(0, 1, level));
         }
 
         void Awake()
@@ -43,6 +75,11 @@ namespace PuzzleApple.V5.Playground
         {
             if (previewing == value || !surface) return;
             previewing = value;
+            if (threshold)
+            {
+                RenderLevel(Mathf.SmoothStep(0, 1, level));
+                return;
+            }
             if (soil)
             {
                 soil.SetColor(BaseColor, value ? Color.Lerp(soilTint, Color.white, .2f) : soilTint);
@@ -90,6 +127,13 @@ namespace PuzzleApple.V5.Playground
         }
         void RenderLevel(float value)
         {
+            if (threshold)
+            {
+                float hover = previewing ? 1f : Region ? 1f-value : 0f;
+                threshold.SetAppliedLight(value*frameBoost, hover);
+                return;
+            }
+            if (isFrame) value *= frameBoost;
             if(world){world.SetAppliedFloorLight(value);return;}
             if(soil){soil.SetFloat("_AppliedFloorLight",value);return;}
             if(surface.sharedMaterial.HasProperty("_AppliedFloorLight")){
@@ -104,8 +148,12 @@ namespace PuzzleApple.V5.Playground
                 originalMaterial=surface.sharedMaterial;
                 emissive=new Material(originalMaterial);
                 emissive.EnableKeyword("_EMISSION");
+                if (isFrame) emissive.SetTexture("_EmissionMap", Texture2D.whiteTexture);
             }
-            emissive.SetColor("_EmissionColor",originalMaterial.GetColor("_EmissionColor")+Color.white*(.85f*value));
+            var emission=originalMaterial.GetColor("_EmissionColor")+Color.white*(emissionStrength*value);
+            if (isFrame && QualitySettings.activeColorSpace==ColorSpace.Linear)
+                emission=emission.linear;
+            emissive.SetColor("_EmissionColor",emission);
             surface.sharedMaterial=value>0?emissive:originalMaterial;
         }
         void OnDisable()

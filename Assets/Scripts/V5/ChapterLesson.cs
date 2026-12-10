@@ -27,7 +27,7 @@ namespace PuzzleApple.V5
         public OpeningLightField Field { get; private set; }
         public WorldDropRegion Region { get; private set; }
         public Collider Ground { get; private set; }
-        public AppliedFloorLight FloorTarget { get; private set; }
+        public AppliedSurfaceLight FloorTarget { get; private set; }
         public bool InStarfield {
             get {
                 if(!entry)return false;
@@ -227,7 +227,7 @@ namespace PuzzleApple.V5
             Region.allowInstantiation=true;
             Field=OpeningLightField.CreateIndoor(room,Ground,entry);
             source=Field.stateSource;
-            FloorTarget=AppliedFloorLight.Bind(Ground,entry,LessonSpace);
+            FloorTarget=AppliedSurfaceLight.BindFloor(Ground,entry,LessonSpace);
             Field.LampAdded+=BindLampSupply;
             Field.Spawn(transform.TransformPoint(new Vector3(HalfSize-1.1f,DoorHeight+.45f,DoorWidth*.5f+.45f)),.42f);
         }

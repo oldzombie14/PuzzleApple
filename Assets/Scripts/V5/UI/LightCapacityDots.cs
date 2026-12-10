@@ -40,11 +40,11 @@ namespace PuzzleApple.V5
             drawer=GetComponent<LightShapeDrawer>();
             drawer.TeachWord();
             step=LessonStep.Word;
-            passage.OutdoorGroundLit+=OnGroundLit;
+            passage.OutdoorSurfaceLit+=OnSurfaceLit;
             passage.OutdoorShapePlaced+=OnShapePlaced;
             StartCoroutine(Lesson());
         }
-        void OnGroundLit(){if(step==LessonStep.Word)step=LessonStep.Shape;}
+        void OnSurfaceLit(){if(step==LessonStep.Word)step=LessonStep.Shape;}
         void OnShapePlaced(){if(step==LessonStep.Shape)step=LessonStep.None;}
         bool OutdoorsReady => passage.IsOutside && !passage.Transitioning && !passage.entry.Busy &&
             !passage.entry.ConfirmingExit && !library.board.Panel.InputBlocked;
@@ -122,7 +122,7 @@ namespace PuzzleApple.V5
                 for(int column=0;column<2;column++){
                     var screen=new Vector2(Screen.width*(column==0?.5f:.76f),Screen.height*(shape?2f/3:.34f-row*.13f));
                     if(!RectTransformUtility.RectangleContainsScreenPoint(library.board.Panel.ContentRoot,screen) &&
-                        (shape || passage.HitsGround(screen)) && RectTransformUtility.ScreenPointToWorldPointInRectangle(canvas,screen,null,out end))return true;
+                        (shape || passage.LightTargetAt(screen)) && RectTransformUtility.ScreenPointToWorldPointInRectangle(canvas,screen,null,out end))return true;
                 }
             }
             end=default;return false;
@@ -158,7 +158,7 @@ namespace PuzzleApple.V5
         void FinishLesson()
         {
             if(passage){
-                passage.OutdoorGroundLit-=OnGroundLit;
+                passage.OutdoorSurfaceLit-=OnSurfaceLit;
                 passage.OutdoorShapePlaced-=OnShapePlaced;
             }
             if(drawer)drawer.EndLesson();

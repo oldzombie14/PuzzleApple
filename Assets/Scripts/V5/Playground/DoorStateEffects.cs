@@ -16,11 +16,20 @@ namespace PuzzleApple.V5.Playground
         Light[] lights;
         bool[] lightDefaults;
         float[] lightIntensities;
-        struct Surface { public Renderer renderer; public int index; public Color emission; public MaterialPropertyBlock original; }
+        struct Surface { public Renderer renderer; public int index; public Color emission, tint; public MaterialPropertyBlock original, working; }
         readonly List<Surface> surfaces = new List<Surface>();
         bool initialized;
         float illuminated;
+        float appliedLight;
+        float dragPreview;
         public bool SentenceLit=>illuminated>0;
+        internal bool EmitsAppliedOrSentenceLight => SentenceLit || appliedLight > 0;
+        internal void SetAppliedLight(float value, float preview)
+        {
+            appliedLight = value;
+            dragPreview = preview;
+            if (initialized) ApplyAppearance();
+        }
         public void SetIlluminated(float value)
         {
             if(illuminated==value)return;
@@ -42,7 +51,9 @@ namespace PuzzleApple.V5.Playground
                     var material=materials[i];
                     if (!material || !material.HasProperty("_EmissionColor")) continue;
                     var original=new MaterialPropertyBlock(); renderer.GetPropertyBlock(original,i);
-                    surfaces.Add(new Surface {renderer=renderer,index=i,emission=material.GetColor("_EmissionColor"),original=original});
+                    var working=new MaterialPropertyBlock(); renderer.GetPropertyBlock(working,i);
+                    var tint=original.HasColor("_BaseColor") ? original.GetColor("_BaseColor") : material.GetColor("_BaseColor");
+                    surfaces.Add(new Surface {renderer=renderer,index=i,emission=material.GetColor("_EmissionColor"),tint=tint,original=original,working=working});
                 }
             }
             initialized=true;
@@ -82,9 +93,19 @@ namespace PuzzleApple.V5.Playground
             foreach(var surface in surfaces)
             {
                 if(!surface.renderer) continue;
-                if (Brightness>=1&&illuminated==0) { surface.renderer.SetPropertyBlock(surface.original,surface.index); continue; }
-                var block=new MaterialPropertyBlock(); surface.renderer.GetPropertyBlock(block,surface.index);
-                block.SetColor("_EmissionColor",surface.emission*intensity+Color.white*(2f*illuminated));
+                if (Brightness>=1 && !EmitsAppliedOrSentenceLight && dragPreview==0) { surface.renderer.SetPropertyBlock(surface.original,surface.index); continue; }
+                var block=surface.working;
+                block.SetColor("_BaseColor",Color.Lerp(surface.tint,Color.white,.42f*dragPreview));
+                var baseEmission=surface.emission*intensity;
+                float added=Mathf.Max(2f*illuminated,AppliedSurfaceLight.FrameGlow*appliedLight);
+                block.SetColor("_EmissionColor",baseEmission+Color.white*added);
+                if (dragPreview>0)
+                {
+                    // The authored HDR emission is already linear. SetColor would convert it again on hover.
+                    Color neutral=Color.white*(baseEmission.grayscale+.23f*intensity);
+                    var hover=Color.Lerp(baseEmission,neutral,.94f)+Color.white*added;
+                    block.SetVector("_EmissionColor",Vector4.Lerp(block.GetVector("_EmissionColor"),hover,dragPreview));
+                }
                 surface.renderer.SetPropertyBlock(block,surface.index);
             }
         }

@@ -44,7 +44,7 @@ namespace PuzzleApple.V5
         public MirrorStructure mirrors;
         public VitruvianPuzzle puzzle;
         public Playground.OpeningLightField Field {get;private set;}
-        public Playground.AppliedFloorLight FloorTarget {get;private set;}
+        public Playground.AppliedSurfaceLight FloorTarget {get;private set;}
         ChapterPaintingLight[] paintings;
         public WorldEntry Entry {get;private set;}
         WorldEntry entry=>Entry;
@@ -123,7 +123,7 @@ namespace PuzzleApple.V5
                 Field = garden.Lamps;
             }
             else Field=puzzle?puzzle.field:Playground.OpeningLightField.CreateIndoor(transform,floor,entry);
-            FloorTarget=Playground.AppliedFloorLight.Bind(floor,entry,Space);
+            FloorTarget=Playground.AppliedSurfaceLight.BindFloor(floor,entry,Space);
             if (Space == PassageJourney.LightSpace.Garden) FloorTarget.BindSoil(entry.playground.Field.SoilMaterial);
             SentenceSceneBindings.BindChapter(this);
             if (framedPainting) framedPainting.Bind(this);

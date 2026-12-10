@@ -315,7 +315,9 @@ namespace PuzzleApple.V5
                     litDoor=entry.playground.Lesson.DoorLit;
                 }else if(entry.playground && entry.playground.IsOutside){
                     var world=entry.playground.World;
-                    litDoor=target.GetComponentInParent<Playground.ThresholdDoor>()==world.door && world.doors.appearance.SentenceLit;
+                    var applied=target.GetComponentInParent<Playground.AppliedSurfaceLight>();
+                    litDoor=(applied && applied.EmitsLight) ||
+                        (target.GetComponentInParent<Playground.ThresholdDoor>()==world.door && world.doors.appearance.SentenceLit);
                 }else if(entry.journey){
                     var j=entry.journey;
                     var door=ChargeDoorAt(target);
@@ -339,7 +341,7 @@ namespace PuzzleApple.V5
                         if(space==0)space=PassageJourney.LightSpace.Chamber;
                     }
                     litFloor=entry.sentenceRuntime.Emits(SentenceCapabilityCatalog.Default.floor,space) ||
-                        (target && target.TryGetComponent<Playground.AppliedFloorLight>(out var applied) && applied.EmitsLight);
+                        (target && target.TryGetComponent<Playground.AppliedSurfaceLight>(out var applied) && applied.EmitsLight);
                 }
                 bool litMirror = word=="mirror" && entry.sentenceRuntime.MirrorGlow(
                     entry.playground && entry.playground.InLesson?ChapterLesson.LessonSpace:entry.journey.PlayerSpace)>0;

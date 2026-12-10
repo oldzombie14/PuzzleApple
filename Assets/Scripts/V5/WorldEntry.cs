@@ -119,6 +119,11 @@ namespace PuzzleApple.V5
             player.enabled=true;
             var destination = requestedStart;
             ResetChapterRequest();
+#if UNITY_EDITOR_WIN || (UNITY_STANDALONE_WIN && !UNITY_EDITOR)
+            var bulb = gameObject.AddComponent<PlaybulbConnection>();
+            bool? initialLight = destination == ChapterStart.ChapterI && chamberLight ? chamberLight.TargetOn : (bool?)null;
+            bulb.Connect(sentenceRuntime.LightCommands, initialLight, chamberLight ? chamberLight.fadeDuration : 1.2f);
+#endif
             if (destination != ChapterStart.ChapterI)
             {
                 Entered=true;

@@ -7,6 +7,7 @@ namespace PuzzleApple.V5
     public sealed class LightStateEffect
     {
         readonly WorldEntry entry;
+        internal event System.Action<bool> CommandApplied;
         readonly Dictionary<SentenceStateOutput,CognitionState.Group> commanded=new Dictionary<SentenceStateOutput,CognitionState.Group>();
         public LightStateEffect(WorldEntry owner){entry=owner;}
         public static bool Commands(CognitionState.Group g,bool on)=>
@@ -35,10 +36,22 @@ namespace PuzzleApple.V5
             foreach(var group in groups.Where(Handles))
                 foreach(var target in Targets(group))if(!next.ContainsKey(target))next.Add(target,group);
             foreach(var pair in commanded)if(!next.ContainsKey(pair.Key))pair.Key.Hold();
-            foreach(var pair in next)
-                if(!commanded.TryGetValue(pair.Key,out var old) || old!=pair.Value || added.Contains(pair.Value))
-                    pair.Key.Command(Commands(pair.Value,true),entry.sentenceRuntime,pair.Value);
+            HashSet<CognitionState.Group> changed = null;
+            foreach (var pair in next)
+            {
+                var group = pair.Value;
+                bool starting = added.Contains(group);
+                if (commanded.TryGetValue(pair.Key, out var old) && old == group && !starting) continue;
+                bool on = Commands(group, true);
+                bool changesLight = starting && pair.Key.WouldChange(on);
+                pair.Key.Command(on, entry.sentenceRuntime, group);
+                if (changesLight && pair.Key.Accepted)
+                    (changed ??= new HashSet<CognitionState.Group>()).Add(group);
+            }
             commanded.Clear();foreach(var pair in next)commanded.Add(pair.Key,pair.Value);
+            if (changed != null)
+                foreach (var group in added)
+                    if (changed.Contains(group)) CommandApplied?.Invoke(Commands(group, true));
         }
     }
 }

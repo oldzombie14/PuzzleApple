@@ -34,11 +34,7 @@ namespace PuzzleApple.V5
         float currentFog;
         bool initialized;
         public static float AdvanceLevel(float current, float target, float step,float finishFraction=0)
-        {
-            float dark = 1 - Mathf.Clamp01(current);
-            if (target < current) step *= 1 + 1.5f*dark*dark;
-            return Mathf.MoveTowards(current,target,Mathf.Max(step,Mathf.Abs(target-current)*finishFraction));
-        }
+            => LampFadeCurve.AdvanceLevel(current, target, step, finishFraction);
         public Color FoldingAmbient(Color unfolded, float blend)=>Color.Lerp(closedAmbient,unfolded,blend);
         public float FoldingIntensity(float unfolded, float blend)=>Mathf.Lerp(closedIntensity,unfolded,blend);
 

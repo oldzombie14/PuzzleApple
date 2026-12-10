@@ -79,6 +79,7 @@ namespace PuzzleApple.V5
         readonly HashSet<long> rejected=new HashSet<long>();
         int revision;
         LightStateEffect lightState;
+        internal LightStateEffect LightCommands => lightState;
         DoorStateEffect doorState;
         MotionEffect motion;
         IlluminationEffects illumination;

@@ -237,7 +237,7 @@ namespace PuzzleApple.V5
         }
         void ApplyEmission()
         {
-            material.SetColor("_EmissionColor",onEmission*Mathf.SmoothStep(0,1,Brightness)*entry.sentenceRuntime.LampBoost(PassageJourney.LightSpace.Chamber));
+            material.SetColor("_EmissionColor",onEmission*LampFadeCurve.Emission(Brightness)*entry.sentenceRuntime.LampBoost(PassageJourney.LightSpace.Chamber));
             material.SetColor("_BaseColor",Color.Lerp(new Color(.015f,.015f,.015f),onColor,Brightness));
         }
 
